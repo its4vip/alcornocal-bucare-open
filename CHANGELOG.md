@@ -1,9 +1,14 @@
 # Changelog
 
 Formato: una línea por cambio relevante, la más reciente arriba. Referencia la pregunta o
-la fuente cuando aplique.
+la fuente cuando aplique. Versionado semántico (`vMAYOR.MENOR.PARCHE`): la versión de cada
+entrada coincide con la etiqueta (`git tag`) y con la *release* de GitHub.
 
-## [v0.1] — plantilla pública del método
+## [Unreleased]
+
+- (sin cambios todavía; añade aquí tu línea antes de abrir un pull request)
+
+## [v0.1.0] — 2026-12-24
 
 - Publicado el método abierto **Proyecto Alcornocal Bucare**: GEDCOM 7 como fuente de
   verdad, confianza por vínculo (`_CONF`), puerta de integridad y flujo de trabajo con
@@ -14,3 +19,6 @@ la fuente cuando aplique.
   incluye vínculos `PROVEN`, `PROVISIONAL` y `REFUTED` con su motivo.
 - Reglas de evidencia, flujo de trabajo, recursos y guía de réplica en `docs/`.
 - Créditos del mantenedor y sección de contribuidores en el README.
+
+[Unreleased]: https://github.com/its4vip/alcornocal-bucare-open/compare/v0.1.0...HEAD
+[v0.1.0]: https://github.com/its4vip/alcornocal-bucare-open/releases/tag/v0.1.0

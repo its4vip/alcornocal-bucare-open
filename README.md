@@ -7,6 +7,8 @@ un proyecto de software: **GEDCOM 7 como única fuente de verdad**, control de v
 Git, **evidencia graduada en cada vínculo** y una puerta de integridad automática que
 impide que una pista disfrazada de prueba entre en el árbol.
 
+**Versión actual: [v0.1.0](CHANGELOG.md) — 2026-12-24.**
+
 No es un árbol familiar: la familia **Robledal–Ibarra** de este repositorio es **ficticia**.
 Es la plantilla y el banco de pruebas para que tú montes el tuyo sin publicar datos reales.
 

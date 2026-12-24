@@ -88,7 +88,7 @@ Los IDs de fuente no se renumeran; una fuente nueva es una ficha nueva.
 | 6 | Segunda lectura y auditoría de manuscritos; marcar `[?]` | proceso |
 | 7 | Publicación del sitio con datos solo si están verificados y redactados | pendiente |
 
-> Nota de la plantilla: el visor de anexos y el sitio de ejemplo no se incluyen en v0.1 a
+> Nota de la plantilla: el visor de anexos y el sitio de ejemplo no se incluyen en la v0.1.0 a
 > propósito. Pesan poco y se pueden reconstruir cuando el árbol tenga algo que mostrar; las
 > herramientas del núcleo son la base que da sentido a todo lo demás.
 
