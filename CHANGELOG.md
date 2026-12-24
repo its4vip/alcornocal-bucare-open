@@ -8,6 +8,25 @@ entrada coincide con la etiqueta (`git tag`) y con la *release* de GitHub.
 
 - (sin cambios todavía; añade aquí tu línea antes de abrir un pull request)
 
+## [v0.2.1] — 2026-12-24
+
+Lecciones del árbol de trabajo real portadas al método (solo documentación y taxonomía).
+
+- `docs/REGLAS-EVIDENCIA.md`: nueva sección **«Homónimos y conflaciones»** (mismo nombre y
+  época no es la misma persona; conflación de un árbol ajeno → `REFUTED` con motivo y tabla
+  «nuestro X vs homónimo Y») y tipo `compilacion_familiar` (revistas y libros de familia →
+  `PROBABLE` como máximo).
+- `docs/RECURSOS.md`: sección **«Notas de campo»** — anotar el identificador completo
+  (colección, `film/item`, *ark*, libro/folio) en `archivo`; portales que bloquean el
+  navegador automático se consultan a mano; fecha de inicio del registro civil y tablas
+  decenales; control de homónimos.
+- `LECCIONES.md`: primeras diez lecciones (antes era una plantilla vacía).
+- Taxonomía de ejemplo ampliada con `compilacion_familiar` (`tools/semilla_ejemplo.py`,
+  `data/fuentes.json`, `01-PLAN-DESARROLLO.md`).
+- Sin cambios en las herramientas ni en el GEDCOM de ejemplo.
+- Pendiente: la actualización de `AGENTS.md` (regla 10 con `RESN`/`exportar_publico.py` y
+  regla 12 de homónimos) sigue bloqueada a la espera de aprobación del editor.
+
 ## [v0.2.0] — 2026-12-24
 
 Privacidad exigible y exportación redactada.
@@ -43,6 +62,7 @@ Privacidad exigible y exportación redactada.
 - Reglas de evidencia, flujo de trabajo, recursos y guía de réplica en `docs/`.
 - Créditos del mantenedor y sección de contribuidores en el README.
 
-[Unreleased]: https://github.com/its4vip/alcornocal-bucare-open/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/its4vip/alcornocal-bucare-open/compare/v0.2.1...HEAD
+[v0.2.1]: https://github.com/its4vip/alcornocal-bucare-open/releases/tag/v0.2.1
 [v0.2.0]: https://github.com/its4vip/alcornocal-bucare-open/releases/tag/v0.2.0
 [v0.1.0]: https://github.com/its4vip/alcornocal-bucare-open/releases/tag/v0.1.0

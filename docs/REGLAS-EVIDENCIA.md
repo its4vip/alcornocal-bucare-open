@@ -43,6 +43,24 @@ Cada vínculo hijo→familia (`1 FAMC @Fx@`) lleva `2 _CONF` y, salvo `REFUTED`,
 - **Memorias y entrevistas**: fiables para lo que solo la familia sabe (fechas y lugares
   exactos de defunción, direcciones, anécdotas); aproximadas para fechas de la línea
   principal. Se cargan como `PROBABLE` y el registro manda en cuanto cubra la fecha.
+- **Compilaciones familiares** (revistas de una familia, libros de un apellido, «costados»
+  encargados por un pariente): `PROBABLE` como máximo; se registran con tipo
+  `compilacion_familiar` y, si no citan el registro, no sostienen `PROVEN`.
+
+## Homónimos y conflaciones
+
+Dos personas con el mismo nombre y la misma época **no son la misma persona**. Antes de
+aceptar un vínculo que viene de un árbol ajeno (o de una compilación):
+
+1. Compara **padres, cónyuge, oficio y lugar** de las dos personas; si algo no encaja, son
+   dos.
+2. Busca al homónimo en los registros: puede tener su propia partida de bautismo, su
+   matrimonio y su entierro, y ser de otra familia.
+3. Si el árbol ajeno **mezcla dos personas** en una (conflación), el vínculo se marca
+   `REFUTED` con `2 NOTE` explicando la conflación, y se anota en la nota de investigación
+   (tabla «nuestro X vs homónimo Y»).
+4. No fusiones nunca dos fichas «porque el nombre coincide»; si dudas, quedan dos fichas
+   separadas y una pregunta en `investigacion/preguntas.md`.
 
 ## Nada se borra
 
@@ -88,7 +106,7 @@ más texto, usa `1 NOTE` en la persona)*
 pertenecer a ella. Valor de partida (amplíala en tu copia y añádela a `tipos`):
 
 `registro_civil`, `registro_parroquial`, `testamento`, `archivo_personal`, `entrevista`,
-`informe_genealogico`, `libro`, `prensa`, `arbol_ajeno`.
+`informe_genealogico`, `compilacion_familiar`, `libro`, `prensa`, `arbol_ajeno`.
 
 Solo `arbol_ajeno` está excluido por código de sostener un `PROVEN`. El resto es juicio
 humano: la taxonomía evita trampas, no sustituye al criterio.

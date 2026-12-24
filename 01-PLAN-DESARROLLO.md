@@ -48,7 +48,8 @@ secundario al dato.
 ```json
 {
   "tipos": ["registro_civil", "registro_parroquial", "testamento", "archivo_personal",
-            "entrevista", "informe_genealogico", "libro", "prensa", "arbol_ajeno"],
+            "entrevista", "informe_genealogico", "compilacion_familiar", "libro", "prensa",
+            "arbol_ajeno"],
   "fuentes": {
     "@S1@": {"tipo": "...", "titulo": "...", "archivo": "...", "paginas": "",
              "url": "", "imagen": "", "consultado": "AAAA-MM-DD",

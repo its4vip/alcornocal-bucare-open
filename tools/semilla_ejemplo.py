@@ -22,6 +22,7 @@ TIPOS = [
     "archivo_personal",
     "entrevista",
     "informe_genealogico",
+    "compilacion_familiar",
     "libro",
     "prensa",
     "arbol_ajeno",

@@ -60,6 +60,20 @@ cita el registro, nunca el directorio.
 - **Privacidad**: los vivos no salen en la versión pública. Al compartir, usa una
   exportación redactada, nunca la carpeta de trabajo ni capturas del visor.
 
+## Notas de campo
+
+- **Identificadores**: cuando la imagen venga de un portal o base de datos, anota en
+  `archivo` el identificador completo (colección, `film/item`, *ark*, libro/folio/acta). Sin
+  él, el hallazgo no se puede volver a abrir y no sirve como cita.
+- **Portales que bloquean**: si un portal rechaza el navegador automático (403, Cloudflare),
+  consúltalo a mano en tu navegador; el bloqueo no significa que el registro no exista.
+  Anota en la bitácora que se consultó a mano.
+- **Cuándo empieza el registro civil**: cada país tiene su fecha. Antes de ella solo hay
+  tablas decenales o índices (nombre y fecha, sin imagen del acta) y registros parroquiales;
+  busca primero el índice, luego el libro.
+- **Homónimos**: antes de dar por buena una coincidencia de nombre, compara padres, cónyuge,
+  oficio y lugar (ver `docs/REGLAS-EVIDENCIA.md`, «Homónimos y conflaciones»).
+
 ## Presupuesto de tiempo realista
 
 - Preparación y primera entrevista: una tarde.
