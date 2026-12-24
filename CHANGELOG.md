@@ -6,7 +6,8 @@ entrada coincide con la etiqueta (`git tag`) y con la *release* de GitHub.
 
 ## [Unreleased]
 
-- (sin cambios todavía; añade aquí tu línea antes de abrir un pull request)
+- Roadmap (wiki): ideas adoptadas de `grod220/genealogy-harness` (MIT) con issues #1–#5 y
+  milestone nuevo `v0.2.3 — Endurecimiento del CI` (PII y secretos en la historia).
 
 ## [v0.2.2] — 2026-12-24
 
