@@ -1,0 +1,77 @@
+# Alcornocal Bucare Project
+
+*[Leer en español](README.md).*
+
+An **open, replicable method** for researching a family's history the way you would run a
+software project: **GEDCOM 7 as the single source of truth**, Git version control,
+**graded evidence on every parent-child link**, and an automated integrity gate that keeps
+leads from sneaking into the tree as if they were proof.
+
+This repository is not a family tree: the **Robledal–Ibarra** family in it is **fictional**.
+It is the template and the test bench so you can build your own without publishing real data.
+
+## The idea in one rule
+
+No parent-child link exists without two things: a **confidence level** and a **source**.
+
+```
+1 FAMC @F2@
+2 _CONF PROVEN
+2 SOUR @S2@
+```
+
+| Level | Meaning | What supports it |
+|---|---|---|
+| `PROVEN` | proven | a primary record (civil, parish, will, file) or a documented report citing it with book/folio |
+| `PROBABLE` | likely | a compiled genealogy or report without a record citation; an interview for exact dates |
+| `PROVISIONAL` | lead | only someone else's tree, an index, or undated oral tradition |
+| `REFUTED` | refuted | the link is kept, with its reason (`2 NOTE`) |
+
+Standard GEDCOM has no such grading: the `_CONF` tag and `2 SOUR` under `FAMC` are this
+method's extension, and `tools/verify.py` is what enforces it.
+
+## Layout
+
+```
+AGENTS.md                  binding rules for AI agents working in the repo
+01-PLAN-DESARROLLO.md      phases, principles, data model, risks            (Spanish)
+02-ENTREVISTA-Y-ACOPIO.md  turning paper, photos and voice into a GEDCOM     (Spanish)
+docs/                      evidence rules, workflow, resources, replication guide
+data/                      example tree (arbol.ged), source catalogue (fuentes.json)
+tools/                     gedcom.py, verify.py, cobertura.py, semilla_ejemplo.py, tests
+investigacion/             research queue, logbook, source directories
+acopio/                    originals: not versioned
+```
+
+## Quick start
+
+Only requirement: **Python 3.11+** (standard library, no dependencies) and Git.
+
+```bash
+git clone <url of your copy>
+cd alcornocal-bucare-open
+python tools/verify.py data/arbol.ged     # ✓ arbol.ged: sin problemas
+python tools/cobertura.py                 # generations table for the example
+python tools/test_tools.py                # 20 tests, OK
+```
+
+The example tree carries all four confidence levels: three `PROVEN` links backed by birth or
+baptism records, one `PROVISIONAL` link resting on a third-party tree, and one `REFUTED`
+link kept (with its reason) after a parish record showed different parents.
+
+## Where to go next
+
+- **Applying it to your family**: read `docs/REGLAS-EVIDENCIA.md`, `docs/FLUJO-DE-TRABAJO.md`
+  and `docs/RECURSOS.md` (Spanish for now; issues/PRs with translations are welcome).
+- **Using AI agents**: start with `AGENTS.md`.
+- **Contributing**: see `CONTRIBUTING.md`.
+
+## Privacy and rights
+
+- Living people never appear in a public export; originals live in `acopio/`, outside Git.
+- Someone else's copyrighted document does not go into the repository: cite its reference.
+- The example family is invented. Any resemblance to real people is coincidental.
+
+## License
+
+Code (`tools/`) under MIT; documentation and method under CC BY 4.0. See [`NOTICE`](NOTICE).

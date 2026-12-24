@@ -1,0 +1,23 @@
+{
+  "grupos": [
+    {
+      "id": "todos",
+      "nombre": "Todos",
+      "criterio": "todas las personas del árbol",
+      "miembros": []
+    },
+    {
+      "id": "robledal",
+      "nombre": "Rama Robledal (paterna)",
+      "criterio": "linaje por vía paterna",
+      "miembros": [
+        "@I2@",
+        "@I4@",
+        "@I5@",
+        "@I9@",
+        "@I10@",
+        "@I11@"
+      ]
+    }
+  ]
+}

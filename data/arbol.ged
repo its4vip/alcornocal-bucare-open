@@ -1,0 +1,190 @@
+0 HEAD
+1 GEDC
+2 VERS 7.0
+2 FORM LINEAGE-LINKED
+1 CHAR UTF-8
+1 SOUR ALCORNOCAL-BUCARE-EJEMPLO
+1 NOTE Árbol de EJEMPLO: familia ficticia (Robledal-Ibarra). Lo genera tools/semilla_ejemplo.py; no editar a mano.
+0 @I1@ INDI
+1 NAME Lucía /Robledal Ibarra/
+1 SEX F
+1 BIRT
+2 DATE 1979-05-14
+1 FAMC @F1@
+2 _CONF PROVEN
+2 SOUR @S1@
+1 NOTE Persona viva: no se exporta a la versión pública.
+0 @I2@ INDI
+1 NAME Andrés /Robledal Vela/
+1 SEX M
+1 BIRT
+2 DATE 1948-03-22
+1 DEAT
+2 DATE 2015-01-09
+1 FAMC @F2@
+2 _CONF PROVEN
+2 SOUR @S2@
+1 FAMS @F1@
+1 SOUR @S7@
+0 @I3@ INDI
+1 NAME Carmen /Ibarra Sanabria/
+1 SEX F
+1 BIRT
+2 DATE 1950-08-30
+1 FAMC @F3@
+2 _CONF PROVEN
+2 SOUR @S3@
+2 SOUR @S6@
+1 FAMS @F1@
+1 NOTE Entrevistada el 2026-11-10 (S6).
+0 @I4@ INDI
+1 NAME Tomás /Robledal Lozano/
+1 SEX M
+1 BIRT
+2 DATE 1918-06-11
+1 DEAT
+2 DATE 1990-02-04
+1 FAMC @F4@
+2 _CONF PROVEN
+2 SOUR @S4@
+1 FAMS @F2@
+1 SOUR @S7@
+1 NOTE Jornalero en Vereda Alta.
+0 @I5@ INDI
+1 NAME Matilde /Vela Pardo/
+1 SEX F
+1 BIRT
+2 DATE 1920-01-27
+1 DEAT
+2 DATE 2001-11-03
+1 FAMS @F2@
+1 SOUR @S7@
+0 @I6@ INDI
+1 NAME Julián /Ibarra Nadal/
+1 SEX M
+1 BIRT
+2 DATE 1915-02-17
+1 DEAT
+2 DATE 1988-07-30
+1 FAMC @F5@
+2 _CONF PROVISIONAL
+2 SOUR @S8@
+2 NOTE Solo un árbol público lo enlaza con sus padres; falta registro.
+1 FAMS @F3@
+1 SOUR @S5@
+0 @I7@ INDI
+1 NAME Antonia /Sanabria Camps/
+1 SEX F
+1 BIRT
+2 DATE 1917-06-05
+1 DEAT
+2 DATE 1995-04-21
+1 FAMS @F3@
+1 SOUR @S5@
+1 SOUR @S7@
+0 @I8@ INDI
+1 NAME Marcos /Robledal Ibarra/
+1 SEX M
+1 BIRT
+2 DATE 1981-09-09
+1 FAMC @F1@
+2 _CONF PROVISIONAL
+2 SOUR @S8@
+2 NOTE Hermano citado en el árbol público (S8); falta partida de nacimiento.
+1 NOTE Persona viva: no se exporta a la versión pública.
+0 @I9@ INDI
+1 NAME Evaristo /Robledal Ansó/
+1 SEX M
+1 BIRT
+2 DATE ABT 1885
+1 DEAT
+2 DATE 1961-03-14
+1 FAMS @F4@
+0 @I10@ INDI
+1 NAME Paula /Lozano Tejera/
+1 SEX F
+1 BIRT
+2 DATE ABT 1887
+1 DEAT
+2 DATE 1972-01-30
+1 FAMS @F4@
+0 @I11@ INDI
+1 NAME Amalia /Robledal Marín/
+1 SEX F
+1 BIRT
+2 DATE 1905-04-02
+1 DEAT
+2 DATE 1978-10-12
+1 FAMC @F4@
+2 _CONF REFUTED
+2 SOUR @S8@
+2 SOUR @S9@
+2 NOTE El árbol público (S8) la da por hija de Evaristo y Paula; el libro de bautismos (S9) la registra como hija de Celestino Robledal y Ángela Marín. Se conserva el enlace para memoria de la pista.
+0 @I12@ INDI
+1 NAME Rufino /Ibarra Godoy/
+1 SEX M
+1 BIRT
+2 DATE ABT 1888
+1 DEAT
+2 DATE 1959-10-10
+1 FAMS @F5@
+0 @I13@ INDI
+1 NAME Dolores /Nadal Vilar/
+1 SEX F
+1 BIRT
+2 DATE ABT 1890
+1 DEAT
+2 DATE 1968-05-22
+1 FAMS @F5@
+0 @F1@ FAM
+1 HUSB @I2@
+1 WIFE @I3@
+1 CHIL @I1@
+1 CHIL @I8@
+1 MARR
+2 DATE 1977-06-18
+0 @F2@ FAM
+1 HUSB @I4@
+1 WIFE @I5@
+1 CHIL @I2@
+1 MARR
+2 DATE 1943-11-20
+0 @F3@ FAM
+1 HUSB @I6@
+1 WIFE @I7@
+1 CHIL @I3@
+1 MARR
+2 DATE 1943-09-12
+1 SOUR @S5@
+0 @F4@ FAM
+1 HUSB @I9@
+1 WIFE @I10@
+1 CHIL @I4@
+1 CHIL @I11@
+1 MARR
+2 DATE ABT 1908
+0 @F5@ FAM
+1 HUSB @I12@
+1 WIFE @I13@
+1 CHIL @I6@
+1 MARR
+2 DATE ABT 1912
+0 @S1@ SOUR
+1 TITL Partida de nacimiento de Lucía Robledal Ibarra (1979)
+0 @S2@ SOUR
+1 TITL Partida de nacimiento de Andrés Robledal Vela (1948)
+0 @S3@ SOUR
+1 TITL Partida de nacimiento de Carmen Ibarra Sanabria (1950)
+0 @S4@ SOUR
+1 TITL Bautismo de Tomás Robledal Lozano (1918)
+0 @S5@ SOUR
+1 TITL Matrimonio de Julián Ibarra Nadal y Antonia Sanabria Camps (1943)
+0 @S6@ SOUR
+1 TITL Entrevista grabada a Carmen Ibarra Sanabria (Vereda Alta, 2026-11-10)
+0 @S7@ SOUR
+1 TITL Costados y entronques de la familia Robledal (1998)
+0 @S8@ SOUR
+1 TITL Familias de Vereda Alta (árbol público de terceros)
+0 @S9@ SOUR
+1 TITL Bautismo de Amalia Robledal Marín (1905)
+0 TRLR

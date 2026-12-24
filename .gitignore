@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+
+# Material de archivo (originales, grabaciones, escaneos): nunca se versionan
+acopio/*
+!acopio/LEEME.md
+
+# Derivados regenerables
+sitio/visor/paginas/
+data/derivados/

@@ -1,0 +1,20 @@
+Licencias — Proyecto Alcornocal Bucare
+======================================
+
+Se aplican dos licencias según el tipo de contenido:
+
+1. Código (`tools/`, `.github/`) — licencia MIT.
+   Texto completo en el archivo LICENSE.
+
+2. Documentación, metodología y textos (README.md, README.en.md, docs/, AGENTS.md,
+   01-PLAN-DESARROLLO.md, 02-ENTREVISTA-Y-ACOPIO.md) — Creative Commons
+   Atribución 4.0 Internacional (CC BY 4.0).
+   Texto legal completo en el archivo LICENSE-DOCS
+   (también en https://creativecommons.org/licenses/by/4.0/legalcode.txt).
+
+Cómo atribuir (CC BY 4.0): cite «Proyecto Alcornocal Bucare — método abierto de
+investigación genealógica con evidencia graduada», con enlace al repositorio de origen
+y mención de las modificaciones si las hubo.
+
+Datos del árbol de ejemplo: la familia Robledal–Ibarra es ficticia; no corresponde a
+personas ni registros reales.

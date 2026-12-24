@@ -1,0 +1,123 @@
+{
+  "tipos": [
+    "registro_civil",
+    "registro_parroquial",
+    "testamento",
+    "archivo_personal",
+    "entrevista",
+    "informe_genealogico",
+    "libro",
+    "prensa",
+    "arbol_ajeno"
+  ],
+  "fuentes": {
+    "@S1@": {
+      "tipo": "registro_civil",
+      "titulo": "Partida de nacimiento de Lucía Robledal Ibarra (1979)",
+      "archivo": "Registro Civil de Vereda Alta, libro 4, folio 12, acta 87",
+      "paginas": "",
+      "url": "",
+      "imagen": "",
+      "consultado": "2026-11-03",
+      "cita": "Nació el día catorce de mayo de mil novecientos setenta y nueve... hija de Andrés Robledal Vela y de Carmen Ibarra Sanabria.",
+      "nota": "Copia simple pedida en ventanilla; falta la imagen escaneada.",
+      "transcripcion": "data/transcripciones/S1.md"
+    },
+    "@S2@": {
+      "tipo": "registro_civil",
+      "titulo": "Partida de nacimiento de Andrés Robledal Vela (1948)",
+      "archivo": "Registro Civil de Vereda Alta, libro 2, folio 31, acta 14",
+      "paginas": "",
+      "url": "",
+      "imagen": "",
+      "consultado": "2026-11-03",
+      "cita": "Nació el día veintidós de marzo de mil novecientos cuarenta y ocho... hijo de Tomás Robledal Lozano y de Matilde Vela Pardo.",
+      "nota": "",
+      "transcripcion": ""
+    },
+    "@S3@": {
+      "tipo": "registro_civil",
+      "titulo": "Partida de nacimiento de Carmen Ibarra Sanabria (1950)",
+      "archivo": "Registro Civil de Vereda Alta, libro 3, folio 4, acta 52",
+      "paginas": "",
+      "url": "",
+      "imagen": "",
+      "consultado": "2026-11-03",
+      "cita": "Nació el día treinta de agosto de mil novecientos cincuenta... hija de Julián Ibarra Nadal y de Antonia Sanabria Camps.",
+      "nota": "",
+      "transcripcion": ""
+    },
+    "@S4@": {
+      "tipo": "registro_parroquial",
+      "titulo": "Bautismo de Tomás Robledal Lozano (1918)",
+      "archivo": "Parroquia de Santa Eulalia, Vereda Alta, libro de bautismos n.º 11, folio 63",
+      "paginas": "",
+      "url": "",
+      "imagen": "",
+      "consultado": "2026-11-20",
+      "cita": "Tomás, hijo de Evaristo Robledal y de Paula Lozano, bautizado el dieciocho de junio de mil novecientos dieciocho.",
+      "nota": "Lectura de la imagen del folio (manuscrito legible).",
+      "transcripcion": ""
+    },
+    "@S5@": {
+      "tipo": "registro_parroquial",
+      "titulo": "Matrimonio de Julián Ibarra Nadal y Antonia Sanabria Camps (1943)",
+      "archivo": "Parroquia de San Roque, Vereda Alta, libro de matrimonios n.º 9, folio 22",
+      "paginas": "",
+      "url": "",
+      "imagen": "",
+      "consultado": "2026-11-20",
+      "cita": "Julián Ibarra Nadal, natural de Vereda Alta, y Antonia Sanabria Camps, contrajeron matrimonio el doce de septiembre de mil novecientos cuarenta y tres.",
+      "nota": "",
+      "transcripcion": ""
+    },
+    "@S6@": {
+      "tipo": "entrevista",
+      "titulo": "Entrevista grabada a Carmen Ibarra Sanabria (Vereda Alta, 2026-11-10)",
+      "archivo": "Archivo familiar, audio de 42 min",
+      "paginas": "",
+      "url": "",
+      "imagen": "",
+      "consultado": "2026-11-10",
+      "cita": "«Mis padres se casaron en San Roque; mi madre era de la casa de los Sanabria Camps, detrás de la plaza.»",
+      "nota": "Fuente oral: fiable para lo que solo la familia sabe; las fechas exactas se confirman con el registro civil.",
+      "transcripcion": ""
+    },
+    "@S7@": {
+      "tipo": "informe_genealogico",
+      "titulo": "Costados y entronques de la familia Robledal (1998)",
+      "archivo": "Compilación de un genealogista local, Vereda Alta",
+      "paginas": "14-17",
+      "url": "",
+      "imagen": "",
+      "consultado": "2026-11-25",
+      "cita": "«Tomás Robledal Lozano, casado con Matilde Vela Pardo; padres de Andrés, Antonio y Manuela.»",
+      "nota": "Compilación sin aparato de citas: sirve de pista, no sostiene PROVEN.",
+      "transcripcion": ""
+    },
+    "@S8@": {
+      "tipo": "arbol_ajeno",
+      "titulo": "Familias de Vereda Alta (árbol público de terceros)",
+      "archivo": "Sitio de genealogía, autor desconocido",
+      "paginas": "",
+      "url": "https://ejemplo.invalid/arbol/robledal",
+      "imagen": "",
+      "consultado": "2026-12-01",
+      "cita": "",
+      "nota": "Árbol sin fuentes citadas: pistas, nunca prueba.",
+      "transcripcion": ""
+    },
+    "@S9@": {
+      "tipo": "registro_parroquial",
+      "titulo": "Bautismo de Amalia Robledal Marín (1905)",
+      "archivo": "Parroquia de Santa Eulalia, Vereda Alta, libro de bautismos n.º 10, folio 8",
+      "paginas": "",
+      "url": "",
+      "imagen": "",
+      "consultado": "2026-11-27",
+      "cita": "Amalia, hija de Celestino Robledal y de Ángela Marín, bautizada el nueve de abril de mil novecientos cinco.",
+      "nota": "",
+      "transcripcion": ""
+    }
+  }
+}

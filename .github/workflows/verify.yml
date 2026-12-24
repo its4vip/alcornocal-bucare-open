@@ -1,0 +1,20 @@
+name: verify
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  puerta:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Pruebas de las herramientas
+        run: python tools/test_tools.py
+      - name: Puerta de integridad del árbol
+        run: python tools/verify.py data/arbol.ged
+      - name: Tabla de cobertura
+        run: python tools/cobertura.py

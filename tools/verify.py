@@ -1,0 +1,177 @@
+"""Puerta de integridad del árbol. Falla (exit 1) si algo no cuadra.
+
+Uso:  python tools/verify.py data/arbol.ged [--fuentes data/fuentes.json]
+
+Comprueba:
+  0. el archivo tiene personas (un GEDCOM vacío no es válido)
+  1. IDs duplicados
+  2. referencias colgantes (FAMC/FAMS/SOUR/HUSB/WIFE/CHIL)
+  3. cada vínculo hijo→familia lleva _CONF válido y al menos una fuente declarada
+     con tipo; PROVEN no puede sostenerse solo en árboles ajenos; REFUTED lleva motivo
+  4. ciclos (nadie es su propio antepasado)
+  5. fechas imposibles (defunción antes del nacimiento, edad de los padres <12 o >70,
+     hijo nacido después de morir el padre/madre)
+"""
+from __future__ import annotations
+
+import json
+import re
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).parent))
+from gedcom import CONFIANZAS, NO_SOSTIENEN_PROVEN, anio, cargar  # noqa: E402
+
+RAIZ = Path(__file__).resolve().parent.parent
+
+
+def _ids_duplicados(ruta: Path) -> list[str]:
+    vistos, dup = set(), []
+    for linea in ruta.read_text(encoding="utf-8").splitlines():
+        m = re.match(r"^0\s+(@[^@]+@)\s+", linea)
+        if m:
+            if m.group(1) in vistos:
+                dup.append(m.group(1))
+            vistos.add(m.group(1))
+    return dup
+
+
+def verificar(ruta: Path, fuentes_json: Path | None = None) -> list[str]:
+    errores: list[str] = []
+    arbol = cargar(ruta)
+    tipos: dict[str, str] = {}
+    permitidos: set[str] = set()
+    if fuentes_json and fuentes_json.exists():
+        datos = json.loads(fuentes_json.read_text(encoding="utf-8"))
+        tipos = {k: v.get("tipo", "") for k, v in datos.get("fuentes", {}).items()}
+        permitidos = set(datos.get("tipos", []))
+
+    # 0. El archivo debe tener personas (un GEDCOM vacío no es válido)
+    if not arbol.personas:
+        errores.append("el archivo no contiene ninguna persona (¿formato de xref incorrecto?)")
+        return errores
+
+    # 1. IDs duplicados
+    for d in _ids_duplicados(ruta):
+        errores.append(f"ID duplicado: {d}")
+
+    # 2. Referencias colgantes
+    for p in arbol.personas.values():
+        for e in p.famc:
+            if e.familia not in arbol.familias:
+                errores.append(f"{p.id}: FAMC apunta a {e.familia} inexistente")
+        for f in p.fams:
+            if f not in arbol.familias:
+                errores.append(f"{p.id}: FAMS apunta a {f} inexistente")
+        for s in p.fuentes:
+            if s not in arbol.fuentes:
+                errores.append(f"{p.id}: SOUR {s} no declarada")
+    for f in arbol.familias.values():
+        for ref in filter(None, [f.marido, f.mujer, *f.hijos]):
+            if ref not in arbol.personas:
+                errores.append(f"{f.id}: referencia a {ref} inexistente")
+
+    # 3. Confianza obligatoria, válida y sostenida por fuentes en cada vínculo hijo→familia
+    for p in arbol.personas.values():
+        for e in p.famc:
+            donde = f"{p.id} ({e.familia})"
+            if not e.confianza:
+                errores.append(f"{donde}: vínculo sin _CONF")
+                continue
+            if e.confianza not in CONFIANZAS:
+                errores.append(f"{donde}: _CONF inválido {e.confianza!r}")
+                continue
+            for s in e.fuentes:
+                if s not in arbol.fuentes:
+                    errores.append(f"{donde}: cita {s} no declarada")
+                elif not tipos.get(s):
+                    errores.append(f"{donde}: fuente {s} sin tipo en fuentes.json")
+                elif permitidos and tipos[s] not in permitidos:
+                    errores.append(f"{donde}: fuente {s} con tipo {tipos[s]!r} fuera de la taxonomía")
+            if e.confianza in ("PROVEN", "PROBABLE", "PROVISIONAL") and not e.fuentes:
+                errores.append(f"{donde}: vínculo {e.confianza} sin ninguna fuente (2 SOUR)")
+            if e.confianza == "PROVEN":
+                validas = [
+                    s for s in e.fuentes
+                    if s in arbol.fuentes and tipos.get(s) not in NO_SOSTIENEN_PROVEN
+                ]
+                if not validas:
+                    errores.append(
+                        f"{donde}: vínculo PROVEN sin fuente propia "
+                        "(un árbol ajeno no puede sostener PROVEN)"
+                    )
+            if e.confianza == "REFUTED" and not e.nota:
+                errores.append(f"{donde}: vínculo REFUTED sin motivo (falta 2 NOTE)")
+
+    # 4. Ciclos: nadie es su propio antepasado
+    def padres(pid: str) -> list[str]:
+        out = []
+        for e in arbol.personas[pid].famc:
+            fam = arbol.familias.get(e.familia)
+            if fam:
+                out += [x for x in (fam.marido, fam.mujer) if x]
+        return out
+
+    for pid in arbol.personas:
+        vistos, pila = set(), list(padres(pid))
+        while pila:
+            x = pila.pop()
+            if x == pid:
+                errores.append(f"{pid}: es su propio antepasado (ciclo)")
+                break
+            if x in vistos:
+                continue
+            vistos.add(x)
+            pila += padres(x)
+
+    # 5. Fechas imposibles
+    for p in arbol.personas.values():
+        n, d = anio(p.nacimiento), anio(p.defuncion)
+        if n and d and d < n:
+            errores.append(f"{p.id}: defunción ({d}) anterior al nacimiento ({n})")
+    for f in arbol.familias.values():
+        for hijo_id in f.hijos:
+            h = arbol.personas.get(hijo_id)
+            if not h:
+                continue
+            hn = anio(h.nacimiento)
+            if not hn:
+                continue
+            for padre_id in (f.marido, f.mujer):
+                if not padre_id or padre_id not in arbol.personas:
+                    continue
+                pa = arbol.personas[padre_id]
+                pn, pd = anio(pa.nacimiento), anio(pa.defuncion)
+                if pn:
+                    edad = hn - pn
+                    if edad < 12 or edad > 70:
+                        errores.append(
+                            f"{h.id}: nace en {hn} y su padre/madre {padre_id} "
+                            f"tiene {edad} años (imposible)"
+                        )
+                if pd and hn > pd:
+                    errores.append(f"{h.id}: nace en {hn} después de morir {padre_id} ({pd})")
+
+    return errores
+
+
+def main() -> int:
+    args = sys.argv[1:]
+    fuentes = RAIZ / "data" / "fuentes.json"
+    if "--fuentes" in args:
+        i = args.index("--fuentes")
+        fuentes = Path(args[i + 1])
+        del args[i:i + 2]
+    ruta = Path(args[0]) if args else RAIZ / "data" / "arbol.ged"
+    errores = verificar(ruta, fuentes)
+    if errores:
+        print(f"✗ {ruta.name}: {len(errores)} problema(s)")
+        for e in errores:
+            print("  -", e)
+        return 1
+    print(f"✓ {ruta.name}: sin problemas")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

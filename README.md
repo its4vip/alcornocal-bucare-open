@@ -1,0 +1,101 @@
+# Proyecto Alcornocal Bucare
+
+*Read this in [English](README.en.md).*
+
+Método **abierto y replicable** para investigar la historia de una familia como si fuera
+un proyecto de software: **GEDCOM 7 como única fuente de verdad**, control de versiones con
+Git, **evidencia graduada en cada vínculo** y una puerta de integridad automática que
+impide que una pista disfrazada de prueba entre en el árbol.
+
+No es un árbol familiar: la familia **Robledal–Ibarra** de este repositorio es **ficticia**.
+Es la plantilla y el banco de pruebas para que tú montes el tuyo sin publicar datos reales.
+
+## La idea en una regla
+
+Ningún vínculo padre-hijo existe sin dos cosas: un **nivel de confianza** y una **fuente**.
+
+```
+1 FAMC @F2@
+2 _CONF PROVEN
+2 SOUR @S2@
+```
+
+| Nivel | Significado | Qué lo sostiene |
+|---|---|---|
+| `PROVEN` | probado | registro primario (civil, parroquial, testamento, expediente) o informe documentado que lo cita con libro/folio |
+| `PROBABLE` | muy probable | compilación o informe genealógico sin cita de registro; entrevista en fechas exactas |
+| `PROVISIONAL` | pista | solo un árbol ajeno, un índice, una tradición oral sin fecha |
+| `REFUTED` | refutado | se conserva el enlace y se anota el motivo (`2 NOTE`) |
+
+Esto no existe en el estándar GEDCOM: las etiquetas `_CONF` y `2 SOUR` bajo `FAMC` son la
+extensión que aporta este método, y `tools/verify.py` es quien la hace cumplir.
+
+## Estructura
+
+```
+AGENTS.md                  reglas obligatorias para los agentes que trabajen en el repo
+01-PLAN-DESARROLLO.md      fases, principios, modelo de datos, riesgos
+02-ENTREVISTA-Y-ACOPIO.md  cómo convertir papel, fotos y voz en un GEDCOM
+docs/
+  REGLAS-EVIDENCIA.md      qué sostiene cada nivel, cómo citar, conflictos entre fuentes
+  FLUJO-DE-TRABAJO.md      ramas por pregunta, sesión con reloj, bitácora, worktrees, agentes
+  RECURSOS.md              hardware, software y fuentes de donde salen los registros
+  REPLICAR.md              lista de pasos para adoptar el método con tu propia familia
+data/
+  arbol.ged                árbol de EJEMPLO (GEDCOM 7, UTF-8) — generado por un script
+  fuentes.json             taxonomía de tipos de fuente + catálogo con citas textuales
+  grupos.json  raiz.txt    grupos curados y persona raíz
+  transcripciones/S1.md    ejemplo de transcripción por anexo
+tools/
+  gedcom.py                lector GEDCOM mínimo (solo biblioteca estándar)
+  verify.py                puerta de integridad
+  cobertura.py             tabla posibles / encontrados / con registro por generación
+  semilla_ejemplo.py       genera el árbol de ejemplo (= el diff y la procedencia)
+  test_tools.py            20 pruebas de las herramientas
+investigacion/             preguntas.md (cola), bitacora.md (diario), directorios.md (guías)
+acopio/                    originales: no versionado
+```
+
+## Arranque en 5 minutos
+
+Requisito único: **Python 3.11 o superior** (sin dependencias; biblioteca estándar) y Git.
+
+```bash
+git clone <url de tu copia>
+cd alcornocal-bucare-open
+python tools/verify.py data/arbol.ged     # ✓ arbol.ged: sin problemas
+python tools/cobertura.py                 # tabla de generaciones del ejemplo
+python tools/test_tools.py                # 20 pruebas, OK
+python tools/semilla_ejemplo.py           # regenera el árbol de ejemplo desde el script
+```
+
+El árbol de ejemplo trae los cuatro niveles para verlos en acción:
+
+| Persona | Vínculo | Nivel | Fuente |
+|---|---|---|---|
+| Lucía Robledal Ibarra | hija de Andrés y Carmen | `PROVEN` | partida de nacimiento S1 |
+| Andrés Robledal Vela | hijo de Tomás y Matilde | `PROVEN` | partida de nacimiento S2 |
+| Tomás Robledal Lozano | hijo de Evaristo y Paula | `PROVEN` | bautismo S4 |
+| Julián Ibarra Nadal | hijo de Rufino y Dolores | `PROVISIONAL` | árbol público S8, sin registro |
+| Amalia Robledal Marín | atribuida a Evaristo y Paula | `REFUTED` | la desmiente el bautismo S9; se conserva con motivo |
+
+## Por dónde seguir
+
+- Si quieres **aplicarlo a tu familia**: [`docs/REPLICAR.md`](docs/REPLICAR.md).
+- Si quieres **entender las reglas**: [`docs/REGLAS-EVIDENCIA.md`](docs/REGLAS-EVIDENCIA.md).
+- Si quieres **trabajar con agentes**: [`AGENTS.md`](AGENTS.md) y
+  [`docs/FLUJO-DE-TRABAJO.md`](docs/FLUJO-DE-TRABAJO.md).
+- Si buscas **por dónde empezar a buscar**: [`docs/RECURSOS.md`](docs/RECURSOS.md).
+- Si vas a **contribuir**: [`CONTRIBUTING.md`](CONTRIBUTING.md).
+
+## Privacidad y derechos
+
+- Los vivos no salen en ninguna exportación pública; los originales viven en `acopio/`,
+  fuera de Git.
+- Un documento con copyright ajeno no entra en el repositorio: se cita su referencia.
+- La familia de ejemplo es inventada. Cualquier parecido con personas reales es casualidad.
+
+## Licencia
+
+Código (`tools/`) bajo MIT; documentación y método bajo CC BY 4.0. Detalle en
+[`NOTICE`](NOTICE).
