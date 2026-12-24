@@ -13,3 +13,4 @@ la fuente cuando aplique.
 - Árbol de EJEMPLO con familia ficticia Robledal–Ibarra: 13 personas, 5 familias, 9 fuentes;
   incluye vínculos `PROVEN`, `PROVISIONAL` y `REFUTED` con su motivo.
 - Reglas de evidencia, flujo de trabajo, recursos y guía de réplica en `docs/`.
+- Créditos del mantenedor y sección de contribuidores en el README.

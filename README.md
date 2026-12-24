@@ -95,6 +95,14 @@ El árbol de ejemplo trae los cuatro niveles para verlos en acción:
 - Un documento con copyright ajeno no entra en el repositorio: se cita su referencia.
 - La familia de ejemplo es inventada. Cualquier parecido con personas reales es casualidad.
 
+## Contribuidores
+
+- **Mantenedor**: Neil Acquatella ([@its4vip](https://github.com/its4vip)) — creador del
+  método y de las herramientas.
+- ¿Quieres aparecer aquí? Mira [`CONTRIBUTING.md`](CONTRIBUTING.md): correcciones a las
+  reglas, pruebas nuevas para la puerta de integridad, traducciones o herramientas
+  opcionales son bienvenidas.
+
 ## Licencia
 
 Código (`tools/`) bajo MIT; documentación y método bajo CC BY 4.0. Detalle en

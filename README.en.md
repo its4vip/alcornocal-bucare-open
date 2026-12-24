@@ -72,6 +72,13 @@ link kept (with its reason) after a parish record showed different parents.
 - Someone else's copyrighted document does not go into the repository: cite its reference.
 - The example family is invented. Any resemblance to real people is coincidental.
 
+## Contributors
+
+- **Maintainer**: Neil Acquatella ([@its4vip](https://github.com/its4vip)) — creator of the
+  method and the tools.
+- Want to be listed here? See [`CONTRIBUTING.md`](CONTRIBUTING.md): fixes to the rules, new
+  tests for the integrity gate, translations or optional tooling are welcome.
+
 ## License
 
 Code (`tools/`) under MIT; documentation and method under CC BY 4.0. See [`NOTICE`](NOTICE).
