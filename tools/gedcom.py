@@ -10,6 +10,9 @@ Convenciones del proyecto (etiquetas propias, prefijo _):
     2 _CONF PROVEN|PROBABLE|PROVISIONAL|REFUTED
     2 SOUR @S1@          cita que sostiene el vínculo
     2 NOTE ...           motivo (obligatorio si el vínculo está REFUTED)
+
+Privacidad (etiqueta estándar de GEDCOM 7):
+    1 RESN privacy       persona viva o privada: queda fuera de la exportación pública
 """
 from __future__ import annotations
 
@@ -21,6 +24,8 @@ LINEA = re.compile(r"^(\d+)\s+(?:(@[^@]+@)\s+)?([A-Za-z_0-9]+)(?:\s(.*))?$")
 CONFIANZAS = ("PROVEN", "PROBABLE", "PROVISIONAL", "REFUTED")
 # Tipos de fuente que nunca sostienen un vínculo PROVEN (son pistas, no pruebas).
 NO_SOSTIENEN_PROVEN = ("", "arbol_ajeno")
+# Valores de RESN que marcan a una persona como privada (viva o no exportable).
+RESN_PRIVADAS = ("privacy", "confidential", "private")
 
 
 @dataclass
@@ -58,6 +63,7 @@ class Persona:
     fams: list[str] = field(default_factory=list)
     fuentes: list[str] = field(default_factory=list)
     nota: str = ""
+    resn: list[str] = field(default_factory=list)
 
 
 @dataclass
@@ -135,6 +141,8 @@ def cargar(ruta: str | Path) -> Arbol:
                     p.fuentes.append(h.valor)
                 elif h.tag == "NOTE":
                     p.nota = h.valor
+                elif h.tag == "RESN":
+                    p.resn = [x.strip().lower() for x in h.valor.split(",") if x.strip()]
             arbol.personas[p.id] = p
         elif r.tag == "FAM" and r.xref:
             f = Familia(id=r.xref)
@@ -158,3 +166,8 @@ def cargar(ruta: str | Path) -> Arbol:
 def anio(fecha: str) -> int | None:
     m = re.search(r"\b(\d{4})\b", fecha or "")
     return int(m.group(1)) if m else None
+
+
+def privada(p: Persona) -> bool:
+    """¿La persona lleva RESN privacy/confidential/private? (queda fuera de la exportación)."""
+    return any(r in RESN_PRIVADAS for r in p.resn)

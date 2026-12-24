@@ -77,4 +77,6 @@ No pases al paso 5 hasta que `verify.py` quede en verde con los vínculos que te
 - [ ] `python tools/test_tools.py` en verde.
 - [ ] Primera pregunta en `investigacion/preguntas.md` y primera sesión con bitácora.
 - [ ] Primer vínculo `PROVEN` con imagen abierta y cita textual.
+- [ ] Toda persona sin fecha de defunción marcada con `1 RESN privacy` y
+      `python tools/exportar_publico.py` revisado (ver `docs/PRIVACIDAD.md`).
 - [ ] Nada de vivos ni de documentos con copyright en el repositorio.

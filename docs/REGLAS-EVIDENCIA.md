@@ -16,7 +16,7 @@ Cada vínculo hijo→familia (`1 FAMC @Fx@`) lleva `2 _CONF` y, salvo `REFUTED`,
 
 | Nivel | Cuándo se usa | Qué lo sostiene |
 |---|---|---|
-| `PROVEN` | el vínculo está probado | registro primario que nombra el vínculo, o informe documentado que lo cita con libro/folio/acta |
+| `PROVEN` | el vínculo está probado | registro primario que nombra el vínculo, o informe documentado que lo cita con libro/folio/acta. La puerta exige que la fuente tenga `cita` textual y `archivo` |
 | `PROBABLE` | muy probable, falta la cita exacta | compilación o informe sin aparato de citas; entrevista o memoria familiar; literatura genealógica |
 | `PROVISIONAL` | es una pista | solo un árbol ajeno, un índice sin imagen, una tradición oral sin fecha |
 | `REFUTED` | se investigó y no cuadra | se conserva el enlace y un `2 NOTE` con el motivo y la fuente que lo desmiente |

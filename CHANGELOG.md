@@ -6,8 +6,30 @@ entrada coincide con la etiqueta (`git tag`) y con la *release* de GitHub.
 
 ## [Unreleased]
 
-- Wiki publicada: portada, roadmap (v0.2.0 – v1.0.0) y versionado/releases; enlace en el
-  README; *milestones* por versión en Issues.
+- (sin cambios todavía; añade aquí tu línea antes de abrir un pull request)
+
+## [v0.2.0] — 2026-12-24
+
+Privacidad exigible y exportación redactada.
+
+- **Privacidad exigible**: las personas vivas (o no publicables) llevan la etiqueta estándar
+  `1 RESN privacy`; `tools/verify.py` falla si una persona sin fecha de defunción no la
+  lleva. Árbol de ejemplo actualizado (`@I1@`, `@I3@`, `@I8@`).
+- `tools/verify.py`: un vínculo `PROVEN` exige que su fuente tenga `cita` textual y
+  `archivo` (dónde está el original) en `fuentes.json`.
+- `tools/exportar_publico.py` (nuevo): genera `export/arbol.ged`, `export/fuentes.json`,
+  `export/INFORME.md` e `export/informe.json` — sin personas con `RESN`, sin referencias a
+  ellas en las familias, sin notas marcadas `privado:`, solo las fuentes citadas y sin rutas
+  locales — y valida el resultado con la puerta de integridad.
+- `tools/gedcom.py`: lee `RESN` (helper `privada()`).
+- `tools/test_tools.py`: 31 pruebas (antes 20): privacidad, citas/archivo del `PROVEN` y
+  exportación (sin fuentes huérfanas, familia con solo hijos, notas privadas, informe).
+- `docs/PRIVACIDAD.md`: qué se marca, qué excluye la exportación, revisión antes de publicar
+  y límites; CI comprueba también la exportación pública; `export/` al `.gitignore`.
+- Wiki publicada (portada, roadmap v0.2.0 – v1.0.0, versionado y releases) y enlazada desde
+  el README; *milestones* por versión en Issues.
+- Pendiente de aprobación: actualizar la regla 10 y la lista de comandos de `AGENTS.md`
+  (referencia a `RESN` y a `tools/exportar_publico.py`).
 
 ## [v0.1.0] — 2026-12-24
 
@@ -21,5 +43,6 @@ entrada coincide con la etiqueta (`git tag`) y con la *release* de GitHub.
 - Reglas de evidencia, flujo de trabajo, recursos y guía de réplica en `docs/`.
 - Créditos del mantenedor y sección de contribuidores en el README.
 
-[Unreleased]: https://github.com/its4vip/alcornocal-bucare-open/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/its4vip/alcornocal-bucare-open/compare/v0.2.0...HEAD
+[v0.2.0]: https://github.com/its4vip/alcornocal-bucare-open/releases/tag/v0.2.0
 [v0.1.0]: https://github.com/its4vip/alcornocal-bucare-open/releases/tag/v0.1.0

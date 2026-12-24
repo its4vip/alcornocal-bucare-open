@@ -150,12 +150,13 @@ FUENTES = {
 # famc: (familia, confianza, [fuentes], motivo/nota)
 PERSONAS = [
     {"id": "@I1@", "nombre": "Lucía /Robledal Ibarra/", "sexo": "F", "nac": "1979-05-14",
-     "famc": [("@F1@", "PROVEN", ["@S1@"], "")],
-     "nota": "Persona viva: no se exporta a la versión pública."},
+     "resn": ["privacy"],
+     "famc": [("@F1@", "PROVEN", ["@S1@"], "")]},
     {"id": "@I2@", "nombre": "Andrés /Robledal Vela/", "sexo": "M", "nac": "1948-03-22",
      "defun": "2015-01-09", "famc": [("@F2@", "PROVEN", ["@S2@"], "")], "fams": ["@F1@"],
      "fuentes": ["@S7@"]},
     {"id": "@I3@", "nombre": "Carmen /Ibarra Sanabria/", "sexo": "F", "nac": "1950-08-30",
+     "resn": ["privacy"],
      "famc": [("@F3@", "PROVEN", ["@S3@", "@S6@"], "")], "fams": ["@F1@"],
      "nota": "Entrevistada el 2026-11-10 (S6)."},
     {"id": "@I4@", "nombre": "Tomás /Robledal Lozano/", "sexo": "M", "nac": "1918-06-11",
@@ -171,9 +172,9 @@ PERSONAS = [
     {"id": "@I7@", "nombre": "Antonia /Sanabria Camps/", "sexo": "F", "nac": "1917-06-05",
      "defun": "1995-04-21", "fams": ["@F3@"], "fuentes": ["@S5@", "@S7@"]},
     {"id": "@I8@", "nombre": "Marcos /Robledal Ibarra/", "sexo": "M", "nac": "1981-09-09",
+     "resn": ["privacy"],
      "famc": [("@F1@", "PROVISIONAL", ["@S8@"],
-               "Hermano citado en el árbol público (S8); falta partida de nacimiento.")],
-     "nota": "Persona viva: no se exporta a la versión pública."},
+               "Hermano citado en el árbol público (S8); falta partida de nacimiento.")]},
     {"id": "@I9@", "nombre": "Evaristo /Robledal Ansó/", "sexo": "M", "nac": "ABT 1885",
      "defun": "1961-03-14", "fams": ["@F4@"]},
     {"id": "@I10@", "nombre": "Paula /Lozano Tejera/", "sexo": "F", "nac": "ABT 1887",
@@ -227,6 +228,8 @@ def gedcom() -> str:
     ]
     for p in PERSONAS:
         l += [f"0 {p['id']} INDI", f"1 NAME {p['nombre']}", f"1 SEX {p['sexo']}"]
+        if p.get("resn"):
+            l.append(f"1 RESN {','.join(p['resn'])}")
         if p.get("nac"):
             l += ["1 BIRT", f"2 DATE {p['nac']}"]
         if p.get("defun"):

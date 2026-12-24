@@ -7,7 +7,9 @@ Comprueba:
   1. IDs duplicados
   2. referencias colgantes (FAMC/FAMS/SOUR/HUSB/WIFE/CHIL)
   3. cada vínculo hijo→familia lleva _CONF válido y al menos una fuente declarada
-     con tipo; PROVEN no puede sostenerse solo en árboles ajenos; REFUTED lleva motivo
+     con tipo; PROVEN no puede sostenerse solo en árboles ajenos y exige que sus fuentes
+     tengan `cita` textual y `archivo`; REFUTED lleva motivo
+  3b. privacidad: toda persona sin fecha de defunción lleva `1 RESN privacy`
   4. ciclos (nadie es su propio antepasado)
   5. fechas imposibles (defunción antes del nacimiento, edad de los padres <12 o >70,
      hijo nacido después de morir el padre/madre)
@@ -20,7 +22,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
-from gedcom import CONFIANZAS, NO_SOSTIENEN_PROVEN, anio, cargar  # noqa: E402
+from gedcom import CONFIANZAS, NO_SOSTIENEN_PROVEN, anio, cargar, privada  # noqa: E402
 
 RAIZ = Path(__file__).resolve().parent.parent
 
@@ -40,10 +42,12 @@ def verificar(ruta: Path, fuentes_json: Path | None = None) -> list[str]:
     errores: list[str] = []
     arbol = cargar(ruta)
     tipos: dict[str, str] = {}
+    fichas: dict[str, dict] = {}
     permitidos: set[str] = set()
     if fuentes_json and fuentes_json.exists():
         datos = json.loads(fuentes_json.read_text(encoding="utf-8"))
-        tipos = {k: v.get("tipo", "") for k, v in datos.get("fuentes", {}).items()}
+        fichas = datos.get("fuentes", {})
+        tipos = {k: v.get("tipo", "") for k, v in fichas.items()}
         permitidos = set(datos.get("tipos", []))
 
     # 0. El archivo debe tener personas (un GEDCOM vacío no es válido)
@@ -100,8 +104,28 @@ def verificar(ruta: Path, fuentes_json: Path | None = None) -> list[str]:
                         f"{donde}: vínculo PROVEN sin fuente propia "
                         "(un árbol ajeno no puede sostener PROVEN)"
                     )
+                for s in validas:
+                    ficha = fichas.get(s, {})
+                    if not str(ficha.get("cita", "")).strip():
+                        errores.append(
+                            f"{donde}: la fuente {s} sostiene un PROVEN pero no tiene "
+                            "«cita» textual en fuentes.json"
+                        )
+                    if not str(ficha.get("archivo", "")).strip():
+                        errores.append(
+                            f"{donde}: la fuente {s} sostiene un PROVEN pero no dice "
+                            "dónde está el original («archivo» en fuentes.json)"
+                        )
             if e.confianza == "REFUTED" and not e.nota:
                 errores.append(f"{donde}: vínculo REFUTED sin motivo (falta 2 NOTE)")
+
+    # 3b. Privacidad: sin fecha de defunción, la persona debe llevar RESN privacy
+    for p in arbol.personas.values():
+        if not p.defuncion.strip() and not privada(p):
+            errores.append(
+                f"{p.id}: sin fecha de defunción y sin `1 RESN privacy` "
+                "(si está viva, márcala privada con `1 RESN privacy`)"
+            )
 
     # 4. Ciclos: nadie es su propio antepasado
     def padres(pid: str) -> list[str]:

@@ -7,7 +7,7 @@ software project: **GEDCOM 7 as the single source of truth**, Git version contro
 **graded evidence on every parent-child link**, and an automated integrity gate that keeps
 leads from sneaking into the tree as if they were proof.
 
-**Current version: [v0.1.0](CHANGELOG.md) — 2026-12-24.**
+**Current version: [v0.2.0](CHANGELOG.md) — 2026-12-24.**
 
 This repository is not a family tree: the **Robledal–Ibarra** family in it is **fictional**.
 It is the template and the test bench so you can build your own without publishing real data.
@@ -40,9 +40,10 @@ AGENTS.md                  binding rules for AI agents working in the repo
 02-ENTREVISTA-Y-ACOPIO.md  turning paper, photos and voice into a GEDCOM     (Spanish)
 docs/                      evidence rules, workflow, resources, replication guide
 data/                      example tree (arbol.ged), source catalogue (fuentes.json)
-tools/                     gedcom.py, verify.py, cobertura.py, semilla_ejemplo.py, tests
+tools/                     gedcom.py, verify.py, cobertura.py, exportar_publico.py, semilla_ejemplo.py, tests
 investigacion/             research queue, logbook, source directories
 acopio/                    originals: not versioned
+export/                    generated public copy: not versioned
 ```
 
 ## Quick start
@@ -54,7 +55,8 @@ git clone <url of your copy>
 cd alcornocal-bucare-open
 python tools/verify.py data/arbol.ged     # ✓ arbol.ged: sin problemas
 python tools/cobertura.py                 # generations table for the example
-python tools/test_tools.py                # 20 tests, OK
+python tools/test_tools.py                # 31 tests, OK
+python tools/exportar_publico.py          # public copy without living people → export/
 ```
 
 The example tree carries all four confidence levels: three `PROVEN` links backed by birth or
@@ -65,13 +67,16 @@ link kept (with its reason) after a parish record showed different parents.
 
 - **Applying it to your family**: read `docs/REGLAS-EVIDENCIA.md`, `docs/FLUJO-DE-TRABAJO.md`
   and `docs/RECURSOS.md` (Spanish for now; issues/PRs with translations are welcome).
+- **Sharing or publishing**: read `docs/PRIVACIDAD.md` (Spanish).
 - **Using AI agents**: start with `AGENTS.md`.
 - **Contributing**: see `CONTRIBUTING.md`; roadmap and release process live in the
   [wiki](https://github.com/its4vip/alcornocal-bucare-open/wiki).
 
 ## Privacy and rights
 
-- Living people never appear in a public export; originals live in `acopio/`, outside Git.
+- Living people carry `1 RESN privacy` in the GEDCOM (the integrity gate requires it for
+  anyone without a death date); `python tools/exportar_publico.py` builds the public copy
+  without them (see `docs/PRIVACIDAD.md`). Originals live in `acopio/`, outside Git.
 - Someone else's copyrighted document does not go into the repository: cite its reference.
 - The example family is invented. Any resemblance to real people is coincidental.
 

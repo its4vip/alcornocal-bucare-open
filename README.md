@@ -7,7 +7,7 @@ un proyecto de software: **GEDCOM 7 como única fuente de verdad**, control de v
 Git, **evidencia graduada en cada vínculo** y una puerta de integridad automática que
 impide que una pista disfrazada de prueba entre en el árbol.
 
-**Versión actual: [v0.1.0](CHANGELOG.md) — 2026-12-24.**
+**Versión actual: [v0.2.0](CHANGELOG.md) — 2026-12-24.**
 
 No es un árbol familiar: la familia **Robledal–Ibarra** de este repositorio es **ficticia**.
 Es la plantilla y el banco de pruebas para que tú montes el tuyo sin publicar datos reales.
@@ -50,12 +50,14 @@ data/
   transcripciones/S1.md    ejemplo de transcripción por anexo
 tools/
   gedcom.py                lector GEDCOM mínimo (solo biblioteca estándar)
-  verify.py                puerta de integridad
+  verify.py                puerta de integridad (incluye privacidad y citas)
   cobertura.py             tabla posibles / encontrados / con registro por generación
+  exportar_publico.py      versión pública: sin vivos (RESN), sin notas privadas → export/
   semilla_ejemplo.py       genera el árbol de ejemplo (= el diff y la procedencia)
-  test_tools.py            20 pruebas de las herramientas
+  test_tools.py            31 pruebas de las herramientas
 investigacion/             preguntas.md (cola), bitacora.md (diario), directorios.md (guías)
 acopio/                    originales: no versionado
+export/                    versión pública generada: no versionado
 ```
 
 ## Arranque en 5 minutos
@@ -67,8 +69,9 @@ git clone <url de tu copia>
 cd alcornocal-bucare-open
 python tools/verify.py data/arbol.ged     # ✓ arbol.ged: sin problemas
 python tools/cobertura.py                 # tabla de generaciones del ejemplo
-python tools/test_tools.py                # 20 pruebas, OK
+python tools/test_tools.py                # 31 pruebas, OK
 python tools/semilla_ejemplo.py           # regenera el árbol de ejemplo desde el script
+python tools/exportar_publico.py          # versión pública sin vivos → export/
 ```
 
 El árbol de ejemplo trae los cuatro niveles para verlos en acción:
@@ -85,6 +88,7 @@ El árbol de ejemplo trae los cuatro niveles para verlos en acción:
 
 - Si quieres **aplicarlo a tu familia**: [`docs/REPLICAR.md`](docs/REPLICAR.md).
 - Si quieres **entender las reglas**: [`docs/REGLAS-EVIDENCIA.md`](docs/REGLAS-EVIDENCIA.md).
+- Si vas a **compartir o publicar**: [`docs/PRIVACIDAD.md`](docs/PRIVACIDAD.md).
 - Si quieres **trabajar con agentes**: [`AGENTS.md`](AGENTS.md) y
   [`docs/FLUJO-DE-TRABAJO.md`](docs/FLUJO-DE-TRABAJO.md).
 - Si buscas **por dónde empezar a buscar**: [`docs/RECURSOS.md`](docs/RECURSOS.md).
@@ -93,7 +97,9 @@ El árbol de ejemplo trae los cuatro niveles para verlos en acción:
 
 ## Privacidad y derechos
 
-- Los vivos no salen en ninguna exportación pública; los originales viven en `acopio/`,
+- Los vivos llevan `1 RESN privacy` en el GEDCOM y la puerta lo exige a quien no tiene fecha
+  de defunción; `python tools/exportar_publico.py` genera la copia pública sin ellos
+  (ver [`docs/PRIVACIDAD.md`](docs/PRIVACIDAD.md)). Los originales viven en `acopio/`,
   fuera de Git.
 - Un documento con copyright ajeno no entra en el repositorio: se cita su referencia.
 - La familia de ejemplo es inventada. Cualquier parecido con personas reales es casualidad.

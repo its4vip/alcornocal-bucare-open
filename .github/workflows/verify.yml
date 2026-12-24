@@ -16,5 +16,9 @@ jobs:
         run: python tools/test_tools.py
       - name: Puerta de integridad del árbol
         run: python tools/verify.py data/arbol.ged
+      - name: Exportación pública y su comprobación
+        run: |
+          python tools/exportar_publico.py
+          python tools/verify.py export/arbol.ged --fuentes export/fuentes.json
       - name: Tabla de cobertura
         run: python tools/cobertura.py

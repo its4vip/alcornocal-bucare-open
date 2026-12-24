@@ -8,12 +8,12 @@
 0 @I1@ INDI
 1 NAME Lucía /Robledal Ibarra/
 1 SEX F
+1 RESN privacy
 1 BIRT
 2 DATE 1979-05-14
 1 FAMC @F1@
 2 _CONF PROVEN
 2 SOUR @S1@
-1 NOTE Persona viva: no se exporta a la versión pública.
 0 @I2@ INDI
 1 NAME Andrés /Robledal Vela/
 1 SEX M
@@ -29,6 +29,7 @@
 0 @I3@ INDI
 1 NAME Carmen /Ibarra Sanabria/
 1 SEX F
+1 RESN privacy
 1 BIRT
 2 DATE 1950-08-30
 1 FAMC @F3@
@@ -85,13 +86,13 @@
 0 @I8@ INDI
 1 NAME Marcos /Robledal Ibarra/
 1 SEX M
+1 RESN privacy
 1 BIRT
 2 DATE 1981-09-09
 1 FAMC @F1@
 2 _CONF PROVISIONAL
 2 SOUR @S8@
 2 NOTE Hermano citado en el árbol público (S8); falta partida de nacimiento.
-1 NOTE Persona viva: no se exporta a la versión pública.
 0 @I9@ INDI
 1 NAME Evaristo /Robledal Ansó/
 1 SEX M

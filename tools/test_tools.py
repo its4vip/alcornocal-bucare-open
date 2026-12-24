@@ -6,6 +6,7 @@ de integridad acepta lo válido y rechaza lo que debe rechazar.
 from __future__ import annotations
 
 import json
+import re
 import sys
 import tempfile
 import unittest
@@ -15,7 +16,8 @@ TOOLS = Path(__file__).resolve().parent
 sys.path.insert(0, str(TOOLS))
 
 from cobertura import cobertura  # noqa: E402
-from gedcom import cargar  # noqa: E402
+from exportar_publico import exportar  # noqa: E402
+from gedcom import cargar, privada  # noqa: E402
 from verify import verificar  # noqa: E402
 
 CABECERA = "0 HEAD\n1 GEDC\n2 VERS 7.0\n1 CHAR UTF-8\n"
@@ -27,15 +29,24 @@ def ged(*cuerpos: str) -> str:
 
 
 PADRES = (
-    "0 @I1@ INDI\n1 NAME Padre /De Ejemplo/\n1 SEX M\n1 BIRT\n2 DATE 1910\n1 FAMS @F1@\n"
-    "0 @I2@ INDI\n1 NAME Madre /De Ejemplo/\n1 SEX F\n1 BIRT\n2 DATE 1912\n1 FAMS @F1@\n"
+    "0 @I1@ INDI\n1 NAME Padre /De Ejemplo/\n1 SEX M\n1 BIRT\n2 DATE 1910\n1 DEAT\n2 DATE 1980\n1 FAMS @F1@\n"
+    "0 @I2@ INDI\n1 NAME Madre /De Ejemplo/\n1 SEX F\n1 BIRT\n2 DATE 1912\n1 DEAT\n2 DATE 1990\n1 FAMS @F1@\n"
     "0 @F1@ FAM\n1 HUSB @I1@\n1 WIFE @I2@\n1 CHIL @I3@\n"
 )
-HIJO = "0 @I3@ INDI\n1 NAME Hijo /De Ejemplo/\n1 SEX M\n1 BIRT\n2 DATE 1940\n1 FAMC @F1@\n"
+HIJO = (
+    "0 @I3@ INDI\n1 NAME Hijo /De Ejemplo/\n1 SEX M\n1 BIRT\n2 DATE 1940\n1 DEAT\n2 DATE 2010\n"
+    "1 FAMC @F1@\n"
+)
 FUENTE = (
     "0 @S1@ SOUR\n1 TITL Partida de nacimiento\n"
     "0 @S2@ SOUR\n1 TITL Árbol público de terceros\n"
 )
+FICHA_S1 = {
+    "tipo": "registro_civil", "titulo": "Partida de nacimiento",
+    "archivo": "Registro Civil, libro 1, folio 2",
+    "cita": "Nació el doce de mayo de mil novecientos cuarenta, hijo de...",
+    "consultado": "2026-11-03", "imagen": "acopio/partida.jpg", "transcripcion": "data/t/S1.md",
+}
 
 
 class Base(unittest.TestCase):
@@ -45,7 +56,7 @@ class Base(unittest.TestCase):
         self.fuentes = self.dir / "fuentes.json"
         self.fuentes.write_text(
             json.dumps({"tipos": TIPOS, "fuentes": {
-                "@S1@": {"tipo": "registro_civil", "titulo": "Partida"},
+                "@S1@": dict(FICHA_S1),
                 "@S2@": {"tipo": "arbol_ajeno", "titulo": "Árbol público"},
             }}, ensure_ascii=False),
             encoding="utf-8",
@@ -128,21 +139,24 @@ class TestPuerta(Base):
         self.assertTrue(any("ID duplicado" in e for e in self.errores(ged(PADRES, HIJO, HIJO, FUENTE))))
 
     def test_referencia_colgante_falla(self):
-        texto = ged("0 @I1@ INDI\n1 NAME Solo /Uno/\n1 FAMC @F9@\n2 _CONF PROVISIONAL\n2 SOUR @S2@\n", FUENTE)
+        texto = ged("0 @I1@ INDI\n1 NAME Solo /Uno/\n1 RESN privacy\n1 FAMC @F9@\n"
+                    "2 _CONF PROVISIONAL\n2 SOUR @S2@\n", FUENTE)
         self.assertTrue(any("inexistente" in e for e in self.errores(texto)))
 
     def test_ciclo_falla(self):
         texto = ged(
-            "0 @I1@ INDI\n1 NAME A /Uno/\n1 FAMC @F1@\n2 _CONF PROVISIONAL\n2 SOUR @S2@\n1 FAMS @F2@\n"
-            "0 @I2@ INDI\n1 NAME B /Dos/\n1 FAMC @F2@\n2 _CONF PROVISIONAL\n2 SOUR @S2@\n1 FAMS @F1@\n"
+            "0 @I1@ INDI\n1 NAME A /Uno/\n1 BIRT\n2 DATE 1900\n1 DEAT\n2 DATE 1970\n1 FAMC @F1@\n"
+            "2 _CONF PROVISIONAL\n2 SOUR @S2@\n1 FAMS @F2@\n"
+            "0 @I2@ INDI\n1 NAME B /Dos/\n1 BIRT\n2 DATE 1902\n1 DEAT\n2 DATE 1972\n1 FAMC @F2@\n"
+            "2 _CONF PROVISIONAL\n2 SOUR @S2@\n1 FAMS @F1@\n"
             "0 @F1@ FAM\n1 HUSB @I2@\n1 CHIL @I1@\n"
             "0 @F2@ FAM\n1 WIFE @I1@\n1 CHIL @I2@\n", FUENTE)
         self.assertTrue(any("ciclo" in e for e in self.errores(texto)))
 
     def test_edad_imposible_falla(self):
         texto = ged(
-            "0 @I1@ INDI\n1 NAME Padre /Viejo/\n1 SEX M\n1 BIRT\n2 DATE 1800\n1 FAMS @F1@\n"
-            "0 @I3@ INDI\n1 NAME Hijo /Tardio/\n1 SEX M\n1 BIRT\n2 DATE 1940\n1 FAMC @F1@\n"
+            "0 @I1@ INDI\n1 NAME Padre /Viejo/\n1 SEX M\n1 BIRT\n2 DATE 1800\n1 DEAT\n2 DATE 1850\n1 FAMS @F1@\n"
+            "0 @I3@ INDI\n1 NAME Hijo /Tardio/\n1 SEX M\n1 BIRT\n2 DATE 1940\n1 DEAT\n2 DATE 2000\n1 FAMC @F1@\n"
             "2 _CONF PROVISIONAL\n2 SOUR @S2@\n"
             "0 @F1@ FAM\n1 HUSB @I1@\n1 CHIL @I3@\n", FUENTE)
         self.assertTrue(any("imposible" in e for e in self.errores(texto)))
@@ -151,6 +165,121 @@ class TestPuerta(Base):
         texto = ged(PADRES, "0 @I3@ INDI\n1 NAME Hijo /De Ejemplo/\n1 BIRT\n2 DATE 1940\n"
                             "1 DEAT\n2 DATE 1930\n1 FAMC @F1@\n2 _CONF PROVISIONAL\n2 SOUR @S2@\n", FUENTE)
         self.assertTrue(any("anterior al nacimiento" in e for e in self.errores(texto)))
+
+
+class TestPrivacidad(Base):
+    VIVO = ("0 @I3@ INDI\n1 NAME Hijo /Vivo/\n1 SEX M\n1 BIRT\n2 DATE 1940\n1 FAMC @F1@\n"
+            "2 _CONF PROVISIONAL\n2 SOUR @S2@\n")
+
+    def test_sin_defuncion_sin_resn_falla(self):
+        errores = self.errores(ged(PADRES, self.VIVO, FUENTE))
+        self.assertTrue(any("RESN privacy" in e for e in errores), errores)
+
+    def test_sin_defuncion_con_resn_pasa(self):
+        texto = ged(PADRES, self.VIVO.replace("1 FAMC", "1 RESN privacy\n1 FAMC"), FUENTE)
+        self.assertEqual(self.errores(texto), [])
+
+    def test_parser_lee_resn_y_privada(self):
+        arbol = cargar(self.escribir(ged("0 @I1@ INDI\n1 NAME X /Y/\n1 RESN privacy,confidential\n", FUENTE)))
+        self.assertEqual(arbol.personas["@I1@"].resn, ["privacy", "confidential"])
+        self.assertTrue(privada(arbol.personas["@I1@"]))
+
+    def test_proven_sin_cita_falla(self):
+        self.fuentes.write_text(json.dumps({"tipos": TIPOS, "fuentes": {
+            "@S1@": {"tipo": "registro_civil", "titulo": "Partida", "archivo": "libro 1, folio 2"},
+            "@S2@": {"tipo": "arbol_ajeno", "titulo": "Árbol"}}}), encoding="utf-8")
+        texto = ged(PADRES, HIJO + "2 _CONF PROVEN\n2 SOUR @S1@\n", FUENTE)
+        self.assertTrue(any("cita" in e for e in self.errores(texto)))
+
+    def test_proven_sin_archivo_falla(self):
+        self.fuentes.write_text(json.dumps({"tipos": TIPOS, "fuentes": {
+            "@S1@": {"tipo": "registro_civil", "titulo": "Partida", "cita": "Nació..."},
+            "@S2@": {"tipo": "arbol_ajeno", "titulo": "Árbol"}}}), encoding="utf-8")
+        texto = ged(PADRES, HIJO + "2 _CONF PROVEN\n2 SOUR @S1@\n", FUENTE)
+        self.assertTrue(any("archivo" in e for e in self.errores(texto)))
+
+
+class TestExport(unittest.TestCase):
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self.dir = Path(self._tmp.name)
+        self.datos = TOOLS.parent / "data"
+
+    def tearDown(self):
+        self._tmp.cleanup()
+
+    def _export_ejemplo(self, nombre: str = "out"):
+        out = self.dir / nombre
+        informe = exportar(self.datos / "arbol.ged", self.datos / "fuentes.json", out, "2026-12-24")
+        return out, informe
+
+    def test_export_saca_privadas_y_pasa_puerta(self):
+        out, _ = self._export_ejemplo()
+        texto = (out / "arbol.ged").read_text(encoding="utf-8")
+        for pid in ("@I1@", "@I3@", "@I8@"):
+            self.assertNotIn(f"0 {pid} INDI", texto)
+        self.assertIsNone(re.search(r"^1 RESN ", texto, re.M))
+        self.assertEqual(verificar(out / "arbol.ged", out / "fuentes.json"), [])
+
+    def test_export_sin_fuentes_huerfanas(self):
+        out, _ = self._export_ejemplo()
+        texto = (out / "arbol.ged").read_text(encoding="utf-8")
+        fuentes = json.loads((out / "fuentes.json").read_text(encoding="utf-8"))["fuentes"]
+        citadas = set(re.findall(r"SOUR (@S\d+@)", texto))
+        self.assertEqual(citadas, set(fuentes))
+        self.assertNotIn("@S1@", fuentes)  # solo la citaba una persona privada
+
+    def test_export_informe_cuenta(self):
+        out, inf = self._export_ejemplo()
+        self.assertEqual(inf["personas_excluidas_resn"], ["@I1@", "@I3@", "@I8@"])
+        self.assertEqual(inf["personas_publicas"], 10)
+        self.assertEqual(inf["fuentes_omitidas"], ["@S1@", "@S3@", "@S6@"])
+        self.assertTrue((out / "INFORME.md").exists())
+
+    def test_export_vacia_rutas_locales(self):
+        out, _ = self._export_ejemplo()
+        fuentes = json.loads((out / "fuentes.json").read_text(encoding="utf-8"))["fuentes"]
+        for f in fuentes.values():
+            self.assertEqual(f["imagen"], "")
+            self.assertEqual(f["transcripcion"], "")
+
+    def test_export_familia_solo_con_hijo(self):
+        g = self.dir / "a.ged"
+        g.write_text(ged(
+            "0 @I1@ INDI\n1 NAME Madre /Privada/\n1 RESN privacy\n1 FAMS @F1@\n"
+            "0 @I2@ INDI\n1 NAME Padre /Privado/\n1 RESN privacy\n1 FAMS @F1@\n"
+            "0 @I3@ INDI\n1 NAME Hijo /Publico/\n1 BIRT\n2 DATE 1940\n1 DEAT\n2 DATE 2010\n"
+            "1 FAMC @F1@\n2 _CONF PROVEN\n2 SOUR @S1@\n"
+            "0 @F1@ FAM\n1 HUSB @I2@\n1 WIFE @I1@\n1 CHIL @I3@\n", FUENTE), encoding="utf-8")
+        f = self.dir / "f.json"
+        f.write_text(json.dumps({"tipos": TIPOS, "fuentes": {"@S1@": dict(FICHA_S1)}},
+                                ensure_ascii=False), encoding="utf-8")
+        out = self.dir / "o"
+        inf = exportar(g, f, out, "2026-12-24")
+        texto = (out / "arbol.ged").read_text(encoding="utf-8")
+        self.assertNotIn("HUSB", texto)
+        self.assertNotIn("WIFE", texto)
+        self.assertIn("1 CHIL @I3@", texto)
+        self.assertIn("2 _CONF PROVEN", texto)
+        self.assertEqual(inf["personas_publicas"], 1)
+        self.assertEqual(verificar(out / "arbol.ged", out / "fuentes.json"), [])
+
+    def test_export_omite_nota_privada(self):
+        g = self.dir / "n.ged"
+        g.write_text(ged(
+            PADRES,
+            "0 @I3@ INDI\n1 NAME Hijo /De Ejemplo/\n1 BIRT\n2 DATE 1940\n1 DEAT\n2 DATE 2010\n"
+            "1 NOTE privado: teléfono 555-0100\n1 NOTE Público: jornalero\n"
+            "1 FAMC @F1@\n2 _CONF PROVEN\n2 SOUR @S1@\n", FUENTE), encoding="utf-8")
+        f = self.dir / "nf.json"
+        f.write_text(json.dumps({"tipos": TIPOS, "fuentes": {
+            "@S1@": dict(FICHA_S1), "@S2@": {"tipo": "arbol_ajeno", "titulo": "Árbol"}}},
+            ensure_ascii=False), encoding="utf-8")
+        out = self.dir / "no"
+        exportar(g, f, out, "2026-12-24")
+        texto = (out / "arbol.ged").read_text(encoding="utf-8")
+        self.assertNotIn("555-0100", texto)
+        self.assertIn("jornalero", texto)
 
 
 class TestEjemploYCoordenadas(Base):
