@@ -8,6 +8,20 @@ entrada coincide con la etiqueta (`git tag`) y con la *release* de GitHub.
 
 - (sin cambios todavía; añade aquí tu línea antes de abrir un pull request)
 
+## [v0.2.2] — 2026-12-24
+
+- **`AGENTS.md` al día** (cierra el pendiente de v0.2.0/v0.2.1): regla 10 con
+  `1 RESN privacy`, la ventana de 110 años y `tools/exportar_publico.py`; nueva **regla 12**
+  de homónimos y conflaciones; `exportar_publico.py` en la lista de comandos.
+- **Regla de privacidad afinada**: `verify.py` exige `1 RESN privacy` solo a las personas sin
+  fecha de defunción **nacidas en los últimos 110 años** (`ANIOS_VIVOS` en `gedcom.py`); los
+  antepasados antiguos sin fecha de defunción (o sin fechas) ya no se marcan privados.
+- `verify.py` acepta la taxonomía en `tipos` o en `tipos_validos` (compatibilidad con
+  catálogos que usan el otro nombre).
+- 33 pruebas (antes 31): antepasado sin fechas no exige `RESN`; nacido hace 100 años sin
+  defunción sí. Documentación alineada (`docs/PRIVACIDAD.md`, `docs/REPLICAR.md`, READMEs).
+- Sin cambios en el GEDCOM de ejemplo ni en la exportación.
+
 ## [v0.2.1] — 2026-12-24
 
 Lecciones del árbol de trabajo real portadas al método (solo documentación y taxonomía).
@@ -62,7 +76,8 @@ Privacidad exigible y exportación redactada.
 - Reglas de evidencia, flujo de trabajo, recursos y guía de réplica en `docs/`.
 - Créditos del mantenedor y sección de contribuidores en el README.
 
-[Unreleased]: https://github.com/its4vip/alcornocal-bucare-open/compare/v0.2.1...HEAD
+[Unreleased]: https://github.com/its4vip/alcornocal-bucare-open/compare/v0.2.2...HEAD
+[v0.2.2]: https://github.com/its4vip/alcornocal-bucare-open/releases/tag/v0.2.2
 [v0.2.1]: https://github.com/its4vip/alcornocal-bucare-open/releases/tag/v0.2.1
 [v0.2.0]: https://github.com/its4vip/alcornocal-bucare-open/releases/tag/v0.2.0
 [v0.1.0]: https://github.com/its4vip/alcornocal-bucare-open/releases/tag/v0.1.0

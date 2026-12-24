@@ -10,6 +10,7 @@ import re
 import sys
 import tempfile
 import unittest
+from datetime import date
 from pathlib import Path
 
 TOOLS = Path(__file__).resolve().parent
@@ -197,6 +198,24 @@ class TestPrivacidad(Base):
             "@S2@": {"tipo": "arbol_ajeno", "titulo": "Árbol"}}}), encoding="utf-8")
         texto = ged(PADRES, HIJO + "2 _CONF PROVEN\n2 SOUR @S1@\n", FUENTE)
         self.assertTrue(any("archivo" in e for e in self.errores(texto)))
+
+    def test_antepasados_sin_defuncion_no_requieren_resn(self):
+        texto = ged(
+            "0 @I1@ INDI\n1 NAME Antiguo /Sin Fechas/\n"
+            "0 @I2@ INDI\n1 NAME Antepasado /Viejo/\n1 SEX M\n1 BIRT\n2 DATE 1700\n1 FAMS @F1@\n"
+            "0 @I3@ INDI\n1 NAME Hijo /Viejo/\n1 SEX M\n1 BIRT\n2 DATE 1730\n1 DEAT\n2 DATE 1800\n"
+            "1 FAMC @F1@\n2 _CONF PROVISIONAL\n2 SOUR @S2@\n"
+            "0 @F1@ FAM\n1 HUSB @I2@\n1 CHIL @I3@\n", FUENTE)
+        self.assertEqual(self.errores(texto), [])
+
+    def test_nacido_hace_cien_anios_sin_defuncion_requiere_resn(self):
+        anio_vivo = date.today().year - 100
+        texto = ged(
+            "0 @I1@ INDI\n1 NAME Antepasado /Viejo/\n1 SEX M\n1 BIRT\n2 DATE 1800\n1 DEAT\n2 DATE 1850\n1 FAMS @F1@\n"
+            "0 @I3@ INDI\n1 NAME Reciente /Sin Defuncion/\n1 SEX M\n"
+            f"1 BIRT\n2 DATE {anio_vivo}\n1 FAMC @F1@\n2 _CONF PROVISIONAL\n2 SOUR @S2@\n"
+            "0 @F1@ FAM\n1 HUSB @I1@\n1 CHIL @I3@\n", FUENTE)
+        self.assertTrue(any("RESN privacy" in e for e in self.errores(texto)))
 
 
 class TestExport(unittest.TestCase):

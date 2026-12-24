@@ -7,7 +7,7 @@ software project: **GEDCOM 7 as the single source of truth**, Git version contro
 **graded evidence on every parent-child link**, and an automated integrity gate that keeps
 leads from sneaking into the tree as if they were proof.
 
-**Current version: [v0.2.1](CHANGELOG.md) — 2026-12-24.**
+**Current version: [v0.2.2](CHANGELOG.md) — 2026-12-24.**
 
 This repository is not a family tree: the **Robledal–Ibarra** family in it is **fictional**.
 It is the template and the test bench so you can build your own without publishing real data.
@@ -55,7 +55,7 @@ git clone <url of your copy>
 cd alcornocal-bucare-open
 python tools/verify.py data/arbol.ged     # ✓ arbol.ged: sin problemas
 python tools/cobertura.py                 # generations table for the example
-python tools/test_tools.py                # 31 tests, OK
+python tools/test_tools.py                # 33 tests, OK
 python tools/exportar_publico.py          # public copy without living people → export/
 ```
 
@@ -75,7 +75,7 @@ link kept (with its reason) after a parish record showed different parents.
 ## Privacy and rights
 
 - Living people carry `1 RESN privacy` in the GEDCOM (the integrity gate requires it for
-  anyone without a death date); `python tools/exportar_publico.py` builds the public copy
+  anyone without a death date born in the last 110 years); `python tools/exportar_publico.py` builds the public copy
   without them (see `docs/PRIVACIDAD.md`). Originals live in `acopio/`, outside Git.
 - Someone else's copyrighted document does not go into the repository: cite its reference.
 - The example family is invented. Any resemblance to real people is coincidental.

@@ -20,8 +20,9 @@ que no debe publicarse) lleva:
 
 - Valores reconocidos: `privacy`, `confidential`, `private` (cualquiera de ellos la excluye).
 - **Regla de la puerta de integridad** (`tools/verify.py`): toda persona **sin fecha de
-  defunción** debe llevar `1 RESN privacy`. Si no la lleva, `verify.py` falla y te dice qué
-  ID arreglar. Así no se cuela un vivo por descuido.
+  defunción nacida en los últimos 110 años** debe llevar `1 RESN privacy`. Si no la lleva,
+  `verify.py` falla y te dice qué ID arreglar. Un antepasado antiguo sin fecha de defunción
+  (o sin fechas) no la necesita; si sabes que sigue vivo, márcalo a mano.
 - También puedes marcar `RESN` a una persona fallecida si publicas algo que la afecte
   (menores, datos sensibles, petición familiar).
 

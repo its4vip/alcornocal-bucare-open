@@ -26,6 +26,8 @@ CONFIANZAS = ("PROVEN", "PROBABLE", "PROVISIONAL", "REFUTED")
 NO_SOSTIENEN_PROVEN = ("", "arbol_ajeno")
 # Valores de RESN que marcan a una persona como privada (viva o no exportable).
 RESN_PRIVADAS = ("privacy", "confidential", "private")
+# Se presume viva a quien no tiene fecha de defunción y nació en los últimos N años.
+ANIOS_VIVOS = 110
 
 
 @dataclass
