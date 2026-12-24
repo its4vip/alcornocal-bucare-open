@@ -66,7 +66,8 @@ link kept (with its reason) after a parish record showed different parents.
 - **Applying it to your family**: read `docs/REGLAS-EVIDENCIA.md`, `docs/FLUJO-DE-TRABAJO.md`
   and `docs/RECURSOS.md` (Spanish for now; issues/PRs with translations are welcome).
 - **Using AI agents**: start with `AGENTS.md`.
-- **Contributing**: see `CONTRIBUTING.md`.
+- **Contributing**: see `CONTRIBUTING.md`; roadmap and release process live in the
+  [wiki](https://github.com/its4vip/alcornocal-bucare-open/wiki).
 
 ## Privacy and rights
 

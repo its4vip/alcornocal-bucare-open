@@ -89,6 +89,7 @@ El árbol de ejemplo trae los cuatro niveles para verlos en acción:
   [`docs/FLUJO-DE-TRABAJO.md`](docs/FLUJO-DE-TRABAJO.md).
 - Si buscas **por dónde empezar a buscar**: [`docs/RECURSOS.md`](docs/RECURSOS.md).
 - Si vas a **contribuir**: [`CONTRIBUTING.md`](CONTRIBUTING.md).
+- Si quieres ver **qué viene después**: [Wiki — Roadmap](https://github.com/its4vip/alcornocal-bucare-open/wiki/Roadmap) y [Versionado y releases](https://github.com/its4vip/alcornocal-bucare-open/wiki/Versionado-y-releases).
 
 ## Privacidad y derechos
 

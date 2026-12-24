@@ -6,7 +6,8 @@ entrada coincide con la etiqueta (`git tag`) y con la *release* de GitHub.
 
 ## [Unreleased]
 
-- (sin cambios todavía; añade aquí tu línea antes de abrir un pull request)
+- Wiki publicada: portada, roadmap (v0.2.0 – v1.0.0) y versionado/releases; enlace en el
+  README; *milestones* por versión en Issues.
 
 ## [v0.1.0] — 2026-12-24
 
