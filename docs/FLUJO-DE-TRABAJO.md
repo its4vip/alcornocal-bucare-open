@@ -88,6 +88,30 @@ Qué NO es: un sustituto de la calidad. Un `PROVEN` falso o una cita copiada de 
 pasan la puerta igual; la puerta mide **cobertura y rigor declarado**, no tu criterio del
 nivel (para eso están `verify.py`, las reglas de evidencia y la revisión humana).
 
+## Informes para la familia
+
+`tools/reporte.py` convierte los datos en documentos legibles e imprimibles (Markdown y
+HTML autocontenido con CSS de impresión; sin `fetch()` ni recursos remotos). Se escriben en
+`informes/` (ignorada por Git):
+
+```bash
+python tools/reporte.py estado  --formato todos   # diagnóstico de situación
+python tools/reporte.py fuentes --formato todos   # anexo bibliográfico numerado
+```
+
+- **estado**: resumen del árbol (personas, familias, fuentes, vínculos por nivel `_CONF`,
+  personas `RESN`), veredicto de las tres fases de la puerta de fase con sus criterios, tabla
+  de cobertura por generación, vínculos `REFUTED` con su motivo, fuentes por tipo, búsquedas
+  negativas abiertas y preguntas abiertas de la cola (`## Q-01 · … — `ESTADO`` o lista de
+  tareas `- [ ] **…**`).
+- **fuentes**: cada fuente numerada (`#1 @S1@ …`) con su cita textual, dónde está el
+  original (`archivo`), páginas, fecha de consulta y enlace a su transcripción.
+- Opciones comunes: `--base DIR` (raíz del repo, por defecto la del script), `--ged`,
+  `--fuentes`, `--raiz`, `--salida DIR`, `--formato md|html|todos`, `--fecha AAAA-MM-DD`.
+- `informes/` es local y privado: no hay modo público todavía (llega con el dossier de
+  persona y el informe de rama, issues #8 y #9). Para imprimir a PDF: abrir el HTML y
+  «Imprimir → Guardar como PDF».
+
 ## Sesiones en paralelo (worktrees)
 
 - Un `git worktree add ../wt-nombre rama` por sesión simultánea (humana o agente).

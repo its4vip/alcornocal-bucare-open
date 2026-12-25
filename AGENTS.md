@@ -75,6 +75,8 @@ python tools/semilla_ejemplo.py            # regenera el árbol de ejemplo
 python tools/exportar_publico.py           # versión pública sin vivos → export/
 python tools/puerta_fase.py --fase 2       # puerta de fase (umbrales en docs/FLUJO-DE-TRABAJO.md)
 python tools/cobertura_negativa.py         # valida la cobertura negativa
+python tools/reporte.py estado --formato todos   # informes legibles → informes/
+python tools/reporte.py fuentes --formato todos
 ```
 
 ## Estilo de las notas

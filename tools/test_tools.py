@@ -21,6 +21,7 @@ from cobertura_negativa import validar as validar_cobertura  # noqa: E402
 from exportar_publico import exportar  # noqa: E402
 from gedcom import anio, cargar, privada  # noqa: E402
 import puerta_fase as pf  # noqa: E402
+import reporte  # noqa: E402
 from verify import verificar  # noqa: E402
 
 CABECERA = "0 HEAD\n1 GEDC\n2 VERS 7.0\n1 CHAR UTF-8\n"
@@ -492,6 +493,72 @@ class TestCoberturaNegativa(unittest.TestCase):
         self._archivo([self._entrada(control="")])  # inválida
         errores = verificar(self.dir / "t.ged", fuentes)
         self.assertTrue(any(e.startswith("cobertura:") for e in errores), errores)
+
+
+class TestReportes(unittest.TestCase):
+    """reporte.py: estado y anexo de fuentes (Markdown + HTML autocontenido)."""
+
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self.dir = Path(self._tmp.name)
+        self.base = TOOLS.parent
+
+    def tearDown(self):
+        self._tmp.cleanup()
+
+    def test_estado_markdown(self):
+        md = reporte.generar_estado(self.base, hoy="2026-12-25").markdown()
+        self.assertIn("# Estado del árbol", md)
+        self.assertIn("## Puerta de fase", md)
+        self.assertIn("Fase 1 — ", md)
+        self.assertIn("NO PASA", md)            # el ejemplo está a medias a propósito
+        self.assertIn("Lucía Robledal Ibarra", md)
+        self.assertIn("| Personas | 13 |", md)
+        self.assertIn("| 1 | 2 | 2 | 2 | 0 | 0 | 100 % | 0/0 |", md)  # fila gen 1 de cobertura
+        self.assertIn("Amalia Robledal Marín", md)   # tabla de REFUTED
+        self.assertIn("## Búsquedas negativas abiertas", md)
+        self.assertIn("| C01 |", md)
+        self.assertNotIn("| C03 |", md)          # C03 está cerrada: no sale en "abiertas"
+        self.assertIn("Q-001", md)               # pregunta abierta
+        # las tablas markdown van pegadas (sin línea en blanco entre filas)
+        self.assertIn("| Métrica | Valor |\n|---|---|", md)
+
+    def test_fuentes_markdown(self):
+        doc = reporte.generar_fuentes(self.base, hoy="2026-12-25")
+        md = doc.markdown()
+        self.assertIn("# Anexo de fuentes", md)
+        self.assertEqual(md.count("\n### #"), 9)          # 9 fuentes numeradas
+        self.assertIn("catorce de mayo", md)              # cita textual de S1
+        self.assertIn("Archivo: Registro Civil de Vereda Alta, libro 4, folio 12", md)
+        self.assertIn("Transcripción: data/transcripciones/S1.md", md)
+
+    def test_html_autocontenido(self):
+        for doc in (reporte.generar_estado(self.base), reporte.generar_fuentes(self.base)):
+            h = doc.html()
+            self.assertTrue(h.startswith("<!DOCTYPE html>"))
+            self.assertIn("<style>", h)
+            self.assertNotIn("<script", h)
+            self.assertNotIn('src="http', h)
+            self.assertNotIn('href="http', h)
+
+    def test_preguntas_formato_checkbox(self):
+        ruta = self.dir / "preguntas.md"
+        ruta.write_text("# Cola\n\n## Prioridad 1 — muros\n\n"
+                        "- [x] **P1 · Hecho** — RESUELTO\n- [ ] **P2 · Pendiente** — falta libro\n",
+                        encoding="utf-8")
+        q = reporte._preguntas(ruta)
+        self.assertEqual([x["texto"] for x in q], ["P1 · Hecho", "P2 · Pendiente"])
+        self.assertEqual([x["abierta"] for x in q], [False, True])
+        self.assertEqual(q[1]["bloque"], "Prioridad 1 — muros")
+
+    def test_cli_escribe_los_cuatro_archivos(self):
+        salida = self.dir / "out"
+        for cmd in ("estado", "fuentes"):
+            rc = reporte.main([cmd, "--base", str(self.base), "--formato", "todos",
+                               "--salida", str(salida), "--fecha", "2026-12-25"])
+            self.assertEqual(rc, 0)
+        for f in ("estado.md", "estado.html", "fuentes.md", "fuentes.html"):
+            self.assertTrue((salida / f).exists(), f)
 
 
 if __name__ == "__main__":

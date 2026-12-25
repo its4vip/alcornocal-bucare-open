@@ -13,6 +13,12 @@ entrada coincide con la etiqueta (`git tag`) y con la *release* de GitHub.
   aplica»); `verify.py` valida el archivo si existe junto al GEDCOM; 6 pruebas nuevas (47 en
   total); `AGENTS.md` regla 5 y comando; `docs/FLUJO-DE-TRABAJO.md`,
   `01-PLAN-DESARROLLO.md`, `docs/REPLICAR.md` y READMEs.
+- **Informes (issue #7, v0.6.0)**: `tools/reporte.py` con `estado` (resumen, puerta de fase,
+  cobertura, `REFUTED`, fuentes por tipo, búsquedas negativas y preguntas abiertas — admite
+  `## Q-01 · … — `ESTADO`` y la lista `- [ ] **…**` del repo privado) y `fuentes` (anexo
+  numerado con cita textual y `archivo`); `Doc` con render Markdown y HTML autocontenido con
+  CSS de impresión; salida a `informes/` (gitignored); 5 pruebas nuevas (52 en total);
+  `AGENTS.md` y READMEs con el comando.
 
 ## [v0.2.3] — 2026-12-24
 

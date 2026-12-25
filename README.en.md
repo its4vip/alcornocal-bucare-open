@@ -40,7 +40,7 @@ AGENTS.md                  binding rules for AI agents working in the repo
 02-ENTREVISTA-Y-ACOPIO.md  turning paper, photos and voice into a GEDCOM     (Spanish)
 docs/                      evidence rules, workflow, resources, replication guide
 data/                      example tree (arbol.ged), source catalogue (fuentes.json)
-tools/                     gedcom.py, verify.py, cobertura.py, cobertura_negativa.py, exportar_publico.py, puerta_fase.py, semilla_ejemplo.py, tests
+tools/                     gedcom.py, verify.py, cobertura.py, cobertura_negativa.py, exportar_publico.py, puerta_fase.py, reporte.py, semilla_ejemplo.py, tests
 investigacion/             research queue, logbook, source directories
 acopio/                    originals: not versioned
 export/                    generated public copy: not versioned
@@ -55,10 +55,11 @@ git clone <url of your copy>
 cd alcornocal-bucare-open
 python tools/verify.py data/arbol.ged     # ✓ arbol.ged: sin problemas
 python tools/cobertura.py                 # generations table for the example
-python tools/test_tools.py                # 47 tests, OK
+python tools/test_tools.py                # 52 tests, OK
 python tools/exportar_publico.py          # public copy without living people → export/
 python tools/puerta_fase.py --todas       # phase gate (docs/FLUJO-DE-TRABAJO.md)
 python tools/cobertura_negativa.py        # validate negative-search coverage ledger
+python tools/reporte.py estado --formato todos  # readable reports → informes/
 ```
 
 The example tree carries all four confidence levels: three `PROVEN` links backed by birth or
