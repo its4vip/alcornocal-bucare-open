@@ -7,7 +7,7 @@ un proyecto de software: **GEDCOM 7 como única fuente de verdad**, control de v
 Git, **evidencia graduada en cada vínculo** y una puerta de integridad automática que
 impide que una pista disfrazada de prueba entre en el árbol.
 
-**Versión actual: [v0.2.2](CHANGELOG.md) — 2026-12-24.**
+**Versión actual: [v0.2.3](CHANGELOG.md) — 2026-12-24.**
 
 No es un árbol familiar: la familia **Robledal–Ibarra** de este repositorio es **ficticia**.
 Es la plantilla y el banco de pruebas para que tú montes el tuyo sin publicar datos reales.
@@ -53,8 +53,9 @@ tools/
   verify.py                puerta de integridad (incluye privacidad y citas)
   cobertura.py             tabla posibles / encontrados / con registro por generación
   exportar_publico.py      versión pública: sin vivos (RESN), sin notas privadas → export/
+  puerta_fase.py           puerta de fase: ¿hay base mínima para la siguiente fase?
   semilla_ejemplo.py       genera el árbol de ejemplo (= el diff y la procedencia)
-  test_tools.py            33 pruebas de las herramientas
+  test_tools.py            41 pruebas de las herramientas
 investigacion/             preguntas.md (cola), bitacora.md (diario), directorios.md (guías)
 acopio/                    originales: no versionado
 export/                    versión pública generada: no versionado
@@ -69,9 +70,10 @@ git clone <url de tu copia>
 cd alcornocal-bucare-open
 python tools/verify.py data/arbol.ged     # ✓ arbol.ged: sin problemas
 python tools/cobertura.py                 # tabla de generaciones del ejemplo
-python tools/test_tools.py                # 33 pruebas, OK
+python tools/test_tools.py                # 41 pruebas, OK
 python tools/semilla_ejemplo.py           # regenera el árbol de ejemplo desde el script
 python tools/exportar_publico.py          # versión pública sin vivos → export/
+python tools/puerta_fase.py --todas       # puerta de fase (ver docs/FLUJO-DE-TRABAJO.md)
 ```
 
 El árbol de ejemplo trae los cuatro niveles para verlos en acción:
@@ -94,6 +96,7 @@ El árbol de ejemplo trae los cuatro niveles para verlos en acción:
 - Si buscas **por dónde empezar a buscar**: [`docs/RECURSOS.md`](docs/RECURSOS.md).
 - Si vas a **contribuir**: [`CONTRIBUTING.md`](CONTRIBUTING.md).
 - Si quieres ver **qué viene después**: [Wiki — Roadmap](https://github.com/its4vip/alcornocal-bucare-open/wiki/Roadmap) y [Versionado y releases](https://github.com/its4vip/alcornocal-bucare-open/wiki/Versionado-y-releases).
+- Si dudas **si ya puedes pasar a la siguiente fase**: `python tools/puerta_fase.py --todas` (umbrales en [`docs/FLUJO-DE-TRABAJO.md`](docs/FLUJO-DE-TRABAJO.md#puerta-de-fase)).
 
 ## Privacidad y derechos
 

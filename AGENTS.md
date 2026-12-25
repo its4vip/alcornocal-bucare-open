@@ -57,6 +57,9 @@ cambios versionados, verificación automática. Lee también `LECCIONES.md`, `do
 - Cada cambio: editar el GEDCOM (o el script semilla que lo genera), correr
   `python tools/verify.py data/arbol.ged` y `python tools/test_tools.py`, añadir entrada a
   `CHANGELOG.md`, commit.
+- **Puerta de fase**: antes de cambiar de fase de trabajo (documentar → sitio → escalado con
+  agentes) corre `python tools/puerta_fase.py --fase N` y no avances si no está en verde.
+  Umbrales y convención de muros (`1 NOTE MURO: …`) en `docs/FLUJO-DE-TRABAJO.md`.
 - Si algo sale mal, escribe la lección en `LECCIONES.md` (una línea, imperativa).
 - Subagentes: cada uno con una pregunta concreta y un presupuesto; todos escriben en
   `investigacion/bitacora.md` (qué buscó, qué encontró, qué salió vacío).
@@ -68,6 +71,7 @@ python tools/cobertura.py                  # tabla de generaciones desde la raí
 python tools/test_tools.py                 # pruebas de las herramientas
 python tools/semilla_ejemplo.py            # regenera el árbol de ejemplo
 python tools/exportar_publico.py           # versión pública sin vivos → export/
+python tools/puerta_fase.py --fase 2       # puerta de fase (umbrales en docs/FLUJO-DE-TRABAJO.md)
 ```
 
 ## Estilo de las notas

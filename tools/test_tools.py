@@ -18,7 +18,8 @@ sys.path.insert(0, str(TOOLS))
 
 from cobertura import cobertura  # noqa: E402
 from exportar_publico import exportar  # noqa: E402
-from gedcom import cargar, privada  # noqa: E402
+from gedcom import anio, cargar, privada  # noqa: E402
+import puerta_fase as pf  # noqa: E402
 from verify import verificar  # noqa: E402
 
 CABECERA = "0 HEAD\n1 GEDC\n2 VERS 7.0\n1 CHAR UTF-8\n"
@@ -322,6 +323,106 @@ class TestEjemploYCoordenadas(Base):
 
     def test_raiz_en_archivo(self):
         self.assertEqual((TOOLS.parent / "data" / "raiz.txt").read_text(encoding="utf-8").strip(), "@I1@")
+
+
+def arbol_binario(gen: int, conf_nivel: dict[int, str] | None = None,
+                  muros_nivel: dict[int, bool] | None = None) -> str:
+    """GEDCOM de un árbol binario completo de `gen` generaciones (nivel 0 = raíz).
+    conf_nivel[nivel] fuerza la confianza del enlace FAMC de las personas de ese nivel
+    (el que trae a la generación siguiente; por defecto PROVEN);
+    muros_nivel[nivel] añade `1 NOTE MURO: …` a las personas de ese nivel."""
+    conf_nivel = conf_nivel or {}
+    muros_nivel = muros_nivel or {}
+    indi: list[str] = []
+    for n in range(gen + 1):
+        for i in range(2 ** n):
+            nac = 2000 - 30 * n
+            l = [f"0 @I{n}_{i}@ INDI", f"1 NAME P{n} /{i}/", "1 SEX M",
+                 "1 BIRT", f"2 DATE {nac}", "1 DEAT", f"2 DATE {nac + 80}"]
+            if n < gen:
+                l += [f"1 FAMC @F{n + 1}_{i}@", f"2 _CONF {conf_nivel.get(n, 'PROVEN')}", "2 SOUR @S1@"]
+            if n > 0:
+                l.append(f"1 FAMS @F{n}_{i // 2}@")
+            if muros_nivel.get(n):
+                l.append("1 NOTE MURO: sin registros anteriores; búsqueda de control hecha")
+            indi.append("\n".join(l))
+    fam = [f"0 @F{n}_{i}@ FAM\n1 HUSB @I{n}_{2 * i}@\n1 WIFE @I{n}_{2 * i + 1}@\n1 CHIL @I{n - 1}_{i}@"
+           for n in range(1, gen + 1) for i in range(2 ** (n - 1))]
+    return ged(*indi, *fam, FUENTE)
+
+
+class TestPuertaFase(unittest.TestCase):
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self.dir = Path(self._tmp.name)
+        self.fuentes = self.dir / "fuentes.json"
+        self.fuentes.write_text(json.dumps({"tipos": TIPOS, "fuentes": {
+            "@S1@": dict(FICHA_S1), "@S2@": {"tipo": "arbol_ajeno", "titulo": "Árbol"}}},
+            ensure_ascii=False), encoding="utf-8")
+
+    def tearDown(self):
+        self._tmp.cleanup()
+
+    def _evaluar(self, texto: str, fase: int):
+        ruta = self.dir / "t.ged"
+        ruta.write_text(texto, encoding="utf-8")
+        arbol = cargar(ruta)
+        ok_verify = not verificar(ruta, self.fuentes)
+        gens = pf.generaciones(arbol, "@I0_0@")
+        return pf.evaluar(arbol, gens, fase, ok_verify)
+
+    def _pasa(self, crit) -> bool:
+        return all(ok for ok, _ in crit)
+
+    def test_es_muro_por_prefijo(self):
+        ruta = self.dir / "m.ged"
+        ruta.write_text(ged("0 @I1@ INDI\n1 NAME A /B/\n1 BIRT\n2 DATE 1800\n1 DEAT\n2 DATE 1850\n"
+                            "1 NOTE MURO: sin registros anteriores\n",
+                            "0 @I2@ INDI\n1 NAME C /D/\n1 BIRT\n2 DATE 1800\n1 DEAT\n2 DATE 1850\n"
+                            "1 NOTE muro de piedra en la pared\n",
+                            "0 @I3@ INDI\n1 NAME E /F/\n1 BIRT\n2 DATE 1800\n1 DEAT\n2 DATE 1850\n"), encoding="utf-8")
+        arbol = cargar(ruta)
+        self.assertTrue(pf.es_muro(arbol.personas["@I1@"]))
+        self.assertTrue(pf.es_muro(arbol.personas["@I2@"]))
+        self.assertFalse(pf.es_muro(arbol.personas["@I3@"]))
+
+    def test_fase1_pasa_con_3_generaciones_completas(self):
+        crit = self._evaluar(arbol_binario(3), 1)
+        self.assertTrue(self._pasa(crit), [t for ok, t in crit if not ok])
+
+    def test_fase1_falla_si_gen3_no_llega_al_80(self):
+        crit = self._evaluar(arbol_binario(3, conf_nivel={2: "PROBABLE"}), 1)
+        self.assertFalse(self._pasa(crit))
+        self.assertTrue(any("gen 3" in t for ok, t in crit if not ok))
+
+    def test_fase2_pasa_con_4_generaciones_completas(self):
+        crit = self._evaluar(arbol_binario(4), 2)
+        self.assertTrue(self._pasa(crit), [t for ok, t in crit if not ok])
+
+    def test_fase2_falla_si_gen4_todo_probable(self):
+        crit = self._evaluar(arbol_binario(4, conf_nivel={3: "PROBABLE"}), 2)
+        self.assertFalse(self._pasa(crit))
+
+    def test_fase3_pasa_con_6_generaciones_completas(self):
+        crit = self._evaluar(arbol_binario(6), 3)
+        self.assertTrue(self._pasa(crit), [t for ok, t in crit if not ok])
+
+    def test_fase3_huecos_sin_muro_fallan_y_con_muro_se_justifican(self):
+        sin = self._evaluar(arbol_binario(5), 3)
+        txt = [t for ok, t in sin if "huecos de gen 6" in t][0]
+        self.assertIn(", 64 sin justificar", txt)
+        con = self._evaluar(arbol_binario(5, muros_nivel={5: True}), 3)
+        txt2 = [t for ok, t in con if "huecos de gen 6" in t][0]
+        self.assertIn("64 justificados, 0 sin justificar", txt2)
+        # pero sin gen 6 hallada sigue sin pasar la fase
+        self.assertFalse(self._pasa(con))
+
+    def test_ejemplo_del_repo_no_pasa_fase2(self):
+        datos = TOOLS.parent / "data"
+        arbol = cargar(datos / "arbol.ged")
+        gens = pf.generaciones(arbol, "@I1@")
+        crit = pf.evaluar(arbol, gens, 2, not verificar(datos / "arbol.ged", datos / "fuentes.json"))
+        self.assertFalse(self._pasa(crit))
 
 
 if __name__ == "__main__":

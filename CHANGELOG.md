@@ -6,8 +6,31 @@ entrada coincide con la etiqueta (`git tag`) y con la *release* de GitHub.
 
 ## [Unreleased]
 
-- Roadmap (wiki): ideas adoptadas de `grod220/genealogy-harness` (MIT) con issues #1–#5 y
-  milestone nuevo `v0.2.3 — Endurecimiento del CI` (PII y secretos en la historia).
+- (sin cambios todavía; añade aquí tu línea antes de abrir un pull request)
+
+## [v0.2.3] — 2026-12-24
+
+Puerta de fase: umbrales de generaciones para pasar de fase de trabajo.
+
+- **`tools/puerta_fase.py`** (nuevo): tabla por generación (puestos, hallados, `PROVEN`,
+  `PROBABLE`, `PROVISIONAL`, % `PROVEN`, huecos) y veredicto de tres fases con salida 0/1:
+  - Fase 1 (método y semilla, 3 generaciones): gen 1–2 al 100 % `PROVEN`, gen 3 ≥ 80 %.
+  - Fase 2 (documentación publicable, 4 generaciones): gen 1–3 al 100 % `PROVEN`,
+    gen 4 ≥ 60 %, toda persona de gen 1–3 con ambos padres en el árbol.
+  - Fase 3 (escalado y publicación, 6 generaciones): gen 1–5 al 100 % `PROVEN`, gen 6 con
+    ≥ 50 % de los 64 puestos y ningún hueco sin justificar, cada línea de abuelo (gen 2)
+    a 4 generaciones con ≥ 50 % `PROVEN`, cobertura negativa registrada.
+  - `--fase N` (por defecto 2), `--todas`, `--ged`, `--fuentes`, `--raiz`.
+- **Muros**: un hueco se justifica con `1 NOTE MURO: <motivo; búsqueda de control>` en la
+  persona frontera; la puerta comprueba el prefijo.
+- `docs/FLUJO-DE-TRABAJO.md`: sección «Puerta de fase» con umbrales, convención de muros y
+  advertencia de lo que la puerta no mide. `AGENTS.md` (comando + flujo), READMEs,
+  `docs/REPLICAR.md` actualizados.
+- `tools/test_tools.py`: 41 pruebas (antes 33), incluido un generador de árbol binario en
+  memoria para probar 3/4/5/6 generaciones, muros, y que el árbol de ejemplo (a medias a
+  propósito) no pasa la fase 2.
+- Roadmap (wiki): ideas adoptadas de `grod220/genealogy-harness` (MIT) con issues #1–#5;
+  milestone `v0.2.3` y reordenado el endurecimiento del CI a v0.2.4.
 
 ## [v0.2.2] — 2026-12-24
 
@@ -77,7 +100,8 @@ Privacidad exigible y exportación redactada.
 - Reglas de evidencia, flujo de trabajo, recursos y guía de réplica en `docs/`.
 - Créditos del mantenedor y sección de contribuidores en el README.
 
-[Unreleased]: https://github.com/its4vip/alcornocal-bucare-open/compare/v0.2.2...HEAD
+[Unreleased]: https://github.com/its4vip/alcornocal-bucare-open/compare/v0.2.3...HEAD
+[v0.2.3]: https://github.com/its4vip/alcornocal-bucare-open/releases/tag/v0.2.3
 [v0.2.2]: https://github.com/its4vip/alcornocal-bucare-open/releases/tag/v0.2.2
 [v0.2.1]: https://github.com/its4vip/alcornocal-bucare-open/releases/tag/v0.2.1
 [v0.2.0]: https://github.com/its4vip/alcornocal-bucare-open/releases/tag/v0.2.0

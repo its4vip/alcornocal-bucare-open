@@ -7,7 +7,7 @@ software project: **GEDCOM 7 as the single source of truth**, Git version contro
 **graded evidence on every parent-child link**, and an automated integrity gate that keeps
 leads from sneaking into the tree as if they were proof.
 
-**Current version: [v0.2.2](CHANGELOG.md) — 2026-12-24.**
+**Current version: [v0.2.3](CHANGELOG.md) — 2026-12-24.**
 
 This repository is not a family tree: the **Robledal–Ibarra** family in it is **fictional**.
 It is the template and the test bench so you can build your own without publishing real data.
@@ -40,7 +40,7 @@ AGENTS.md                  binding rules for AI agents working in the repo
 02-ENTREVISTA-Y-ACOPIO.md  turning paper, photos and voice into a GEDCOM     (Spanish)
 docs/                      evidence rules, workflow, resources, replication guide
 data/                      example tree (arbol.ged), source catalogue (fuentes.json)
-tools/                     gedcom.py, verify.py, cobertura.py, exportar_publico.py, semilla_ejemplo.py, tests
+tools/                     gedcom.py, verify.py, cobertura.py, exportar_publico.py, puerta_fase.py, semilla_ejemplo.py, tests
 investigacion/             research queue, logbook, source directories
 acopio/                    originals: not versioned
 export/                    generated public copy: not versioned
@@ -55,8 +55,9 @@ git clone <url of your copy>
 cd alcornocal-bucare-open
 python tools/verify.py data/arbol.ged     # ✓ arbol.ged: sin problemas
 python tools/cobertura.py                 # generations table for the example
-python tools/test_tools.py                # 33 tests, OK
+python tools/test_tools.py                # 41 tests, OK
 python tools/exportar_publico.py          # public copy without living people → export/
+python tools/puerta_fase.py --todas       # phase gate (docs/FLUJO-DE-TRABAJO.md)
 ```
 
 The example tree carries all four confidence levels: three `PROVEN` links backed by birth or

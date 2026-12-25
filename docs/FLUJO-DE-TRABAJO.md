@@ -38,6 +38,42 @@ Reglas de la sesión:
   Cada una con: pregunta, por qué importa, dónde se buscaría, estado, siguiente paso.
 - `investigacion/directorios.md`: guías de fondos por país/archivo aplicables a tu familia.
 
+## Puerta de fase
+
+Antes de cambiar de fase de trabajo (de «tener el método» a «documentar», de «documentar» a
+«escalar/publicar») el árbol debe pasar una **puerta** con umbrales de generaciones. Se
+cuenta desde la persona raíz: gen 1 = padres, gen 2 = abuelos… Cada generación tiene `2^n`
+**puestos de antepasado**; la puerta mide qué porcentaje está ocupado por un vínculo
+`PROVEN`.
+
+| Fase | Para qué | Umbral |
+|---|---|---|
+| **1** | método, pipeline y semilla | gen 1–2 al 100 % `PROVEN` · gen 3 ≥ 80 % `PROVEN` · `verify.py` en verde |
+| **2** | documentación «publicable» (sitio familiar privado) | gen 1–3 al 100 % `PROVEN` · gen 4 ≥ 60 % `PROVEN` · toda persona de gen 1–3 con ambos padres en el árbol · `verify.py` en verde |
+| **3** | automatización, agentes en paralelo, publicación | gen 1–5 al 100 % `PROVEN` · gen 6 con ≥ 50 % de los 64 puestos hallados y **ningún hueco sin justificar** · cada una de las 4 líneas de abuelo (gen 2) llega 4 generaciones más arriba con ≥ 50 % `PROVEN` · cobertura negativa registrada · `verify.py` en verde |
+
+Se cumplen (equivalente a lo que hacía «3 generaciones / 4 / 6»): **3 generaciones** son 14
+puestos, **4** son 30, **6** son 63.
+
+**Muros.** Un *hueco* de la generación `n` es un puesto de padre/madre que falta a una
+persona de gen `n-1`. Se justifica si esa persona **declara el muro** en su nota:
+
+```
+1 NOTE MURO: sin registros anteriores a 1700; búsqueda de control hecha (libro 3, folios 1-40)
+```
+
+La puerta comprueba la nota (prefijo `MURO`); que la búsqueda de control se haya hecho de
+verdad es responsabilidad de quien la escribe, como en la regla 5.
+
+```bash
+python tools/puerta_fase.py --fase 2      # por defecto; salida 0 si pasa, 1 si no
+python tools/puerta_fase.py --todas       # las tres fases en una pasada
+```
+
+Qué NO es: un sustituto de la calidad. Un `PROVEN` falso o una cita copiada de un índice
+pasan la puerta igual; la puerta mide **cobertura y rigor declarado**, no tu criterio del
+nivel (para eso están `verify.py`, las reglas de evidencia y la revisión humana).
+
 ## Sesiones en paralelo (worktrees)
 
 - Un `git worktree add ../wt-nombre rama` por sesión simultánea (humana o agente).
