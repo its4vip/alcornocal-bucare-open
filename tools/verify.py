@@ -14,6 +14,8 @@ Comprueba:
   4. ciclos (nadie es su propio antepasado)
   5. fechas imposibles (defunción antes del nacimiento, edad de los padres <12 o >70,
      hijo nacido después de morir el padre/madre)
+  6. cobertura negativa (si `cobertura_busquedas.json` existe junto al GEDCOM):
+     valida el registro con `tools/cobertura_negativa.py`
 """
 from __future__ import annotations
 
@@ -24,6 +26,7 @@ from datetime import date
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
+from cobertura_negativa import validar as validar_cobertura  # noqa: E402
 from gedcom import ANIOS_VIVOS, CONFIANZAS, NO_SOSTIENEN_PROVEN, anio, cargar, privada  # noqa: E402
 
 RAIZ = Path(__file__).resolve().parent.parent
@@ -183,6 +186,11 @@ def verificar(ruta: Path, fuentes_json: Path | None = None) -> list[str]:
                         )
                 if pd and hn > pd:
                     errores.append(f"{h.id}: nace en {hn} después de morir {padre_id} ({pd})")
+
+    # 6. Cobertura negativa: si el registro está junto al GEDCOM, debe ser válido
+    cob = ruta.parent / "cobertura_busquedas.json"
+    if cob.exists():
+        errores += [f"cobertura: {e}" for e in validar_cobertura(cob, ruta)]
 
     return errores
 

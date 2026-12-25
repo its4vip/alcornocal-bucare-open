@@ -37,6 +37,20 @@ Reglas de la sesión:
 - `investigacion/preguntas.md`: la cola priorizada de preguntas, no un listado de deseos.
   Cada una con: pregunta, por qué importa, dónde se buscaría, estado, siguiente paso.
 - `investigacion/directorios.md`: guías de fondos por país/archivo aplicables a tu familia.
+- `data/cobertura_busquedas.json`: **cobertura negativa** — registro estructurado de las
+  búsquedas que salieron vacías, cada una con su **búsqueda de control** (regla 5) y su
+  estado (`abierta: …`, `cerrada`). Antes de buscar, consulta qué bandas ya están agotadas;
+  después de una búsqueda vacía, anota la entrada (id `C01`, `C02`…, fecha ISO, personas,
+  objetivo, archivo, consultas, resultado, control, estado). Valida y resume con:
+
+  ```bash
+  python tools/cobertura_negativa.py            # valida y resume
+  python tools/cobertura_negativa.py --check    # salida 1 si hay problemas
+  ```
+
+  `verify.py` lo valida automáticamente si el archivo existe junto al GEDCOM. El campo
+  `control` debe empezar por «Sí» (control hecho y con resultado) o decir «pendiente» /
+  «No aplica»; sin eso, la entrada no sirve para concluir ausencia.
 
 ## Puerta de fase
 

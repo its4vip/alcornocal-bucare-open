@@ -6,7 +6,13 @@ entrada coincide con la etiqueta (`git tag`) y con la *release* de GitHub.
 
 ## [Unreleased]
 
-- (sin cambios todavía; añade aquí tu línea antes de abrir un pull request)
+- **Cobertura negativa** (issue #2, adelanto de v0.4.0; portada del repo privado, donde entró
+  en `0e6b716`): `data/cobertura_busquedas.json` con 3 búsquedas ficticias de ejemplo;
+  `tools/cobertura_negativa.py` valida y resume (`--check`, fechas ISO, ids `C01`…, personas
+  existentes en el GEDCOM, regla del `control`: empieza por «Sí» o dice «pendiente»/«No
+  aplica»); `verify.py` valida el archivo si existe junto al GEDCOM; 6 pruebas nuevas (47 en
+  total); `AGENTS.md` regla 5 y comando; `docs/FLUJO-DE-TRABAJO.md`,
+  `01-PLAN-DESARROLLO.md`, `docs/REPLICAR.md` y READMEs.
 
 ## [v0.2.3] — 2026-12-24
 

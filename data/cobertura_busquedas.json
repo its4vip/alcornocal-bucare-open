@@ -1,0 +1,50 @@
+{
+  "version": 1,
+  "actualizado": "2026-12-02",
+  "descripcion": "Cobertura negativa de EJEMPLO (datos ficticios): búsquedas hechas y vacías, con la búsqueda de control que demuestra que el índice responde cuando el dato existe (regla 5). Una entrada = una pregunta de persona o pareja; lo que no tiene control queda como «pendiente» y no se usa para concluir ausencia.",
+  "busquedas": [
+    {
+      "id": "C01",
+      "fecha": "2026-12-01",
+      "personas": ["I6"],
+      "objetivo": "Bautismo de Julián Ibarra Nadal (I6, n. 1915) que nombre a sus padres",
+      "archivo": "Parroquia de San Roque, Vereda Alta — libro de bautismos 1914-1916",
+      "consultas": [
+        "índice parroquial 1915: Ibarra, Ibara, Ybarra",
+        "índice 1915: Nadal (apellido materno)"
+      ],
+      "resultado": "Sin anotación de Julián en el índice de 1915; el libro de bautismos de ese año no está en el archivo parroquial (falta el tomo).",
+      "control": "Sí: el mismo índice de 1914 devuelve bautismos de la familia Sanabria Camps con el mismo formato.",
+      "estado": "abierta: pedir imagen del libro de bautismos 1910-1916 al archivo diocesano"
+    },
+    {
+      "id": "C02",
+      "fecha": "2026-12-01",
+      "personas": ["I5"],
+      "objetivo": "Nacimiento de Matilde Vela Pardo (I5, n. 1920) en el Registro Civil",
+      "archivo": "Registro Civil de Vereda Alta — libro 1 de nacimientos (1920)",
+      "consultas": [
+        "índice del libro 1 (1920): apellidos Vela y Pardo",
+        "índice del libro 1 (1920): variante Bela"
+      ],
+      "resultado": "No aparece; el libro 1 solo cubre inscripciones desde julio de 1920 y Matilde nació en enero.",
+      "control": "Sí: el índice del libro 2 (otra serie de 1920) devuelve inscripciones de Vereda Alta correctamente.",
+      "estado": "abierta: revisar el libro 0 (1919-1920) en ventanilla"
+    },
+    {
+      "id": "C03",
+      "fecha": "2026-12-02",
+      "personas": ["I9", "I10"],
+      "objetivo": "Matrimonio de Evaristo Robledal Ansó (I9) × Paula Lozano Tejera (I10), hacia 1908",
+      "archivo": "Parroquia de Santa Eulalia, Vereda Alta — libro de matrimonios 1900-1910",
+      "consultas": [
+        "libro de matrimonios 1900-1910: Robledal × Lozano",
+        "libro de matrimonios 1900-1910: Robledo × Lozano"
+      ],
+      "resultado": "Sin asiento de ese matrimonio en la década; la pareja solo consta como padres en los bautismos de sus hijos (S4).",
+      "control": "No aplica: el libro de matrimonios 1900-1910 no se conserva en la parroquia (el primer tomo es de 1911).",
+      "estado": "cerrada",
+      "nota": "Se intentó en el Archivo Diocesano sin resultado; no repetir sin nuevos datos."
+    }
+  ]
+}

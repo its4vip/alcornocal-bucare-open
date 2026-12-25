@@ -64,6 +64,9 @@ Los IDs de fuente no se renumeran; una fuente nueva es una ficha nueva.
 
 - `data/grupos.json`: grupos curados (linaje, migraciones, profesiones…).
 - `data/raiz.txt`: ID de la persona raíz (usado por `cobertura.py`).
+- `data/cobertura_busquedas.json`: cobertura negativa (`tools/cobertura_negativa.py`; ver
+  `docs/FLUJO-DE-TRABAJO.md`); esquema por entrada: `id` (C01…), `fecha` ISO, `personas`,
+  `objetivo`, `archivo`, `consultas`, `resultado`, `control`, `estado`, `nota` opcional.
 - `data/transcripciones/S<n>.md`: una página = un bloque `## Página N · método`.
 
 ## Herramientas (fase 0 y 1, incluidas)

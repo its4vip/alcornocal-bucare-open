@@ -17,6 +17,7 @@ TOOLS = Path(__file__).resolve().parent
 sys.path.insert(0, str(TOOLS))
 
 from cobertura import cobertura  # noqa: E402
+from cobertura_negativa import validar as validar_cobertura  # noqa: E402
 from exportar_publico import exportar  # noqa: E402
 from gedcom import anio, cargar, privada  # noqa: E402
 import puerta_fase as pf  # noqa: E402
@@ -423,6 +424,74 @@ class TestPuertaFase(unittest.TestCase):
         gens = pf.generaciones(arbol, "@I1@")
         crit = pf.evaluar(arbol, gens, 2, not verificar(datos / "arbol.ged", datos / "fuentes.json"))
         self.assertFalse(self._pasa(crit))
+
+
+class TestCoberturaNegativa(unittest.TestCase):
+    """data/cobertura_busquedas.json: formato, regla del control y gancho en verify.py."""
+
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self.dir = Path(self._tmp.name)
+
+    def tearDown(self):
+        self._tmp.cleanup()
+
+    def _archivo(self, busquedas):
+        ruta = self.dir / "cobertura_busquedas.json"
+        ruta.write_text(json.dumps({"version": 1, "busquedas": busquedas}, ensure_ascii=False),
+                        encoding="utf-8")
+        return ruta
+
+    def _entrada(self, **cambios):
+        b = {
+            "id": "C01", "fecha": "2026-12-25", "personas": ["I6"],
+            "objetivo": "prueba", "archivo": "Archivo de ejemplo",
+            "consultas": ["libro 1, índice"], "resultado": "vacío",
+            "control": "Sí: la misma consulta da resultado cuando el dato existe",
+            "estado": "abierta",
+        }
+        b.update(cambios)
+        return b
+
+    def test_cobertura_de_ejemplo_valida(self):
+        datos = TOOLS.parent / "data"
+        self.assertEqual(
+            validar_cobertura(datos / "cobertura_busquedas.json", datos / "arbol.ged"), []
+        )
+
+    def test_rechaza_sin_control(self):
+        errores = validar_cobertura(self._archivo([self._entrada(control="")]))
+        self.assertTrue(any("control" in e for e in errores))
+
+    def test_rechaza_control_sin_forma(self):
+        errores = validar_cobertura(self._archivo([self._entrada(control="lo busqué y nada")]))
+        self.assertTrue(any("«Sí»" in e for e in errores))
+
+    def test_rechaza_persona_inexistente(self):
+        errores = validar_cobertura(
+            self._archivo([self._entrada(personas=["I9999"])]),
+            TOOLS.parent / "data" / "arbol.ged",
+        )
+        self.assertTrue(any("I9999" in e for e in errores))
+
+    def test_rechaza_fecha_no_iso_e_id_duplicado(self):
+        errores = validar_cobertura(self._archivo([
+            self._entrada(fecha="25/12/2026"),
+            self._entrada(id="C02"),
+            self._entrada(id="C02"),
+        ]))
+        self.assertTrue(any("fecha" in e for e in errores))
+        self.assertTrue(any("duplicado" in e for e in errores))
+
+    def test_verify_valida_la_cobertura_junto_al_gedcom(self):
+        (self.dir / "t.ged").write_text(ged(PADRES, HIJO, FUENTE), encoding="utf-8")
+        fuentes = self.dir / "fuentes.json"
+        fuentes.write_text(json.dumps({"tipos": TIPOS, "fuentes": {
+            "@S1@": dict(FICHA_S1), "@S2@": {"tipo": "arbol_ajeno", "titulo": "Árbol"}}},
+            ensure_ascii=False), encoding="utf-8")
+        self._archivo([self._entrada(control="")])  # inválida
+        errores = verificar(self.dir / "t.ged", fuentes)
+        self.assertTrue(any(e.startswith("cobertura:") for e in errores), errores)
 
 
 if __name__ == "__main__":

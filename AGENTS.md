@@ -23,7 +23,9 @@ cambios versionados, verificación automática. Lee también `LECCIONES.md`, `do
 4. **Nada se borra.** Un vínculo refutado se marca `REFUTED` y se anota el motivo en
    `2 NOTE` (la puerta de integridad lo exige).
 5. **No concluyas ausencia sin control.** Antes de escribir «no existe», corre una búsqueda
-   que sabes que debe dar resultado; si falla, la búsqueda estaba mal, no el archivo.
+   que sabes que debe dar resultado; si falla, la búsqueda estaba mal, no el archivo. Toda
+   búsqueda vacía se anota en `data/cobertura_busquedas.json` con su control y su estado
+   (`python tools/cobertura_negativa.py`; `verify.py` lo valida).
 6. **Variantes de nombre.** Prueba el nombre en el idioma local, con la grafía antigua, con
    acentos y sin ellos, y con los apellidos invertidos. Dos grafías = dos búsquedas.
 7. **Páginas contiguas.** Al encontrar un registro, mira el reverso y las páginas vecinas.
@@ -72,6 +74,7 @@ python tools/test_tools.py                 # pruebas de las herramientas
 python tools/semilla_ejemplo.py            # regenera el árbol de ejemplo
 python tools/exportar_publico.py           # versión pública sin vivos → export/
 python tools/puerta_fase.py --fase 2       # puerta de fase (umbrales en docs/FLUJO-DE-TRABAJO.md)
+python tools/cobertura_negativa.py         # valida la cobertura negativa
 ```
 
 ## Estilo de las notas

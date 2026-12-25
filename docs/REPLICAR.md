@@ -82,4 +82,6 @@ No pases al paso 5 hasta que `verify.py` quede en verde con los vínculos que te
 - [ ] Toda persona sin fecha de defunción nacida en los últimos 110 años marcada con
       `1 RESN privacy` y
       `python tools/exportar_publico.py` revisado (ver `docs/PRIVACIDAD.md`).
+- [ ] Cada búsqueda vacía anotada en `data/cobertura_busquedas.json` con su control
+      (`python tools/cobertura_negativa.py`; ver `docs/FLUJO-DE-TRABAJO.md`).
 - [ ] Nada de vivos ni de documentos con copyright en el repositorio.
