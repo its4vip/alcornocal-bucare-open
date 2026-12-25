@@ -78,6 +78,7 @@ python tools/cobertura_negativa.py         # valida la cobertura negativa
 python tools/reporte.py estado --formato todos   # informes legibles → informes/
 python tools/reporte.py fuentes --formato todos
 python tools/reporte.py persona @I4@ --formato todos   # dossier (--publico para compartir)
+python tools/reporte.py rama --formato todos --pdf     # línea directa (+ PDF opcional)
 ```
 
 ## Estilo de las notas

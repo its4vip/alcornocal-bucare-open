@@ -637,5 +637,72 @@ class TestDossierPersona(unittest.TestCase):
                                        "--salida", str(salida)]), 1)
 
 
+class TestInformeRama(unittest.TestCase):
+    """reporte.py rama: línea directa, cobertura, muros, negativas, preguntas y --publico."""
+
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self.dir = Path(self._tmp.name)
+        self.base = TOOLS.parent
+
+    def tearDown(self):
+        self._tmp.cleanup()
+
+    def _md(self, raiz="@I1@", **kw):
+        return reporte.generar_rama(self.base, raiz, hoy="2026-12-25", **kw).markdown()
+
+    def test_rama_cadena_directa(self):
+        md = self._md("@I1@", hasta=3)
+        self.assertIn("# Informe de línea directa", md)
+        self.assertIn("### Generación 1 — 2 de 2 puesto(s)", md)
+        self.assertIn("| Padre de Lucía Robledal Ibarra (@I1@) | Andrés Robledal Vela (@I2@) | "
+                      "1948-03-22 – 2015-01-09 | PROVEN | #1 (@S1@) |", md)
+        self.assertIn("| Padre de Julián Ibarra Nadal (@I6@) | Rufino Ibarra Godoy (@I12@) | "
+                      "ABT 1888 – 1959-10-10 | PROVISIONAL | #8 (@S8@) |", md)
+        self.assertIn("### Generación 3 — 4 de 8 puesto(s)", md)
+        self.assertNotIn("### Generación 4", md)
+
+    def test_rama_secciones_y_conteos(self):
+        md = self._md("@I1@", hasta=3)
+        self.assertIn("## Cobertura por generación", md)
+        self.assertIn("| 3 | 8 | 4 | 2 | 0 | 2 | 25 % | 0/4 |", md)
+        self.assertIn("Frontera PROVEN: **generación 2**", md)
+        self.assertIn("| Fase 1 — método y semilla (3 generaciones) | NO PASA (1 criterio(s)) |", md)
+        self.assertIn("## Muros declarados", md)
+        self.assertIn("## Búsquedas negativas de la línea", md)
+        self.assertIn("C01 — Bautismo de Julián Ibarra Nadal", md)
+        self.assertIn("C02 — Nacimiento de Matilde Vela Pardo", md)
+        self.assertIn("## Preguntas abiertas de la cola", md)
+        self.assertIn("Q-001", md)
+        self.assertIn("## Vínculos REFUTED en la línea", md)
+
+    def test_rama_publica_oculta_privados(self):
+        md = self._md("@I4@", publico=True)
+        self.assertIn("edición pública", md)
+        self.assertIn("Evaristo Robledal Ansó (@I9@)", md)
+        for privado in ("Lucía", "Carmen", "Marcos"):
+            self.assertNotIn(privado, md)
+
+    def test_rama_publica_rechaza_raiz_privada(self):
+        with self.assertRaises(reporte.PrivadaError):
+            self._md("@I1@", publico=True)
+
+    def test_rama_cli_y_pdf(self):
+        salida = self.dir / "out"
+        rc = reporte.main(["rama", "--raiz", "@I1@", "--hasta", "2", "--formato", "todos",
+                           "--base", str(self.base), "--salida", str(salida), "--fecha", "2026-12-25"])
+        self.assertEqual(rc, 0)
+        self.assertTrue((salida / "rama-i1.md").exists())
+        self.assertTrue((salida / "rama-i1.html").exists())
+        self.assertEqual(reporte.main(["rama", "--raiz", "@I1@", "--base", str(self.base),
+                                       "--publico", "--salida", str(salida)]), 2)
+        rc = reporte.main(["rama", "--raiz", "@I1@", "--hasta", "1", "--pdf",
+                           "--base", str(self.base), "--salida", str(salida), "--fecha", "2026-12-25"])
+        self.assertEqual(rc, 0)                       # --pdf es opcional: sale 0 aunque no haya navegador
+        pdf = salida / "rama-i1.pdf"
+        if pdf.exists():
+            self.assertGreater(pdf.stat().st_size, 0)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

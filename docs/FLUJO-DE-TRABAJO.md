@@ -98,6 +98,8 @@ HTML autocontenido con CSS de impresión; sin `fetch()` ni recursos remotos). Se
 python tools/reporte.py estado  --formato todos   # diagnóstico de situación
 python tools/reporte.py fuentes --formato todos   # anexo bibliográfico numerado
 python tools/reporte.py persona @I4@ --formato todos   # dossier de una persona
+python tools/reporte.py rama --formato todos           # informe de la línea directa
+python tools/reporte.py rama --pdf                     # ... y PDF con Edge/Chrome (opcional)
 ```
 
 - **estado**: resumen del árbol (personas, familias, fuentes, vínculos por nivel `_CONF`,
@@ -115,6 +117,15 @@ python tools/reporte.py persona @I4@ --formato todos   # dossier de una persona
   (padres, cónyuge, hijos, fuentes citadas solo por ellos) y las notas `privado:`; si la
   persona consultada es `RESN`, no se genera (salida 2). Persona inexistente: salida 1.
   Salida: `persona-<id>.md|html` (y `-publico` si aplica).
+- **rama** (informe de línea directa, por defecto desde `data/raiz.txt`): **cadena directa**
+  generación a generación (posición, persona, fechas, nivel `_CONF`, fuentes del enlace);
+  **cobertura**; **frontera `PROVEN`** y veredicto de las tres fases con los criterios de la
+  siguiente puerta; **muros declarados** (`1 NOTE MURO:`); **búsquedas negativas de la
+  línea** (las de `cobertura_busquedas.json` que tocan a sus personas, ids con o sin `@`);
+  **preguntas abiertas** de la cola; **`REFUTED`** de la línea. Opciones: `--raiz @Ix@`,
+  `--hasta N` (generaciones), `--publico` (oculta `RESN`; raíz `RESN` → salida 2), `--pdf`
+  (tras el HTML intenta `--print-to-pdf` con Edge/Chrome en perfil temporal; si no hay
+  navegador avisa y deja el HTML; nunca cambia la salida 0). Salida: `rama-<id>.md|html|pdf`.
 - Opciones comunes: `--base DIR` (raíz del repo, por defecto la del script), `--ged`,
   `--fuentes`, `--raiz`, `--salida DIR`, `--formato md|html|todos`, `--fecha AAAA-MM-DD`.
 - `informes/` es local y privado salvo que se pase `--publico`. Para imprimir a PDF: abrir

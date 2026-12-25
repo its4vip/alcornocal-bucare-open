@@ -6,6 +6,14 @@ entrada coincide con la etiqueta (`git tag`) y con la *release* de GitHub.
 
 ## [Unreleased]
 
+_Nada pendiente._
+
+## [v0.6.0] — 2026-12-25
+
+**Informes para la familia** (`tools/reporte.py`): estado, anexo de fuentes, dossier de
+persona e informe de línea directa; Markdown + HTML autocontenido con CSS de impresión;
+modo `--publico`; PDF opcional. 64 pruebas.
+
 - **Cobertura negativa** (issue #2, adelanto de v0.4.0; portada del repo privado, donde entró
   en `0e6b716`): `data/cobertura_busquedas.json` con 3 búsquedas ficticias de ejemplo;
   `tools/cobertura_negativa.py` valida y resume (`--check`, fechas ISO, ids `C01`…, personas
@@ -24,6 +32,14 @@ entrada coincide con la etiqueta (`git tag`) y con la *release* de GitHub.
   fuente»), `REFUTED` fuera de la lista de padres y con su motivo, fuentes citadas numeradas
   como el anexo, notas; `--publico` oculta personas `RESN` y notas `privado:` y rechaza (salida
   2) una persona privada; 7 pruebas nuevas (59 en total); docs y wiki.
+- **Informe de línea directa (issue #9, v0.6.0)**: `reporte.py rama [--raiz @I1@] [--hasta N]`
+  — cadena de antepasados generación a generación con nivel `_CONF` y fuente de cada enlace
+  (o «sin fuente»), cobertura, frontera `PROVEN`, veredicto de la puerta de fase con los
+  criterios de la siguiente puerta, muros declarados, búsquedas negativas de la línea
+  (`cobertura_busquedas.json`, ids con o sin `@`), preguntas abiertas de la cola y vínculos
+  `REFUTED` de la línea; `--publico` (si la raíz es `RESN`, sale 2) y `--pdf` (Edge/Chrome
+  headless con perfil temporal y sondeo del PDF; si no hay navegador, avisa y deja el HTML);
+  5 pruebas nuevas (64 en total); docs y wiki.
 
 ## [v0.2.3] — 2026-12-24
 
@@ -117,7 +133,8 @@ Privacidad exigible y exportación redactada.
 - Reglas de evidencia, flujo de trabajo, recursos y guía de réplica en `docs/`.
 - Créditos del mantenedor y sección de contribuidores en el README.
 
-[Unreleased]: https://github.com/its4vip/alcornocal-bucare-open/compare/v0.2.3...HEAD
+[Unreleased]: https://github.com/its4vip/alcornocal-bucare-open/compare/v0.6.0...HEAD
+[v0.6.0]: https://github.com/its4vip/alcornocal-bucare-open/releases/tag/v0.6.0
 [v0.2.3]: https://github.com/its4vip/alcornocal-bucare-open/releases/tag/v0.2.3
 [v0.2.2]: https://github.com/its4vip/alcornocal-bucare-open/releases/tag/v0.2.2
 [v0.2.1]: https://github.com/its4vip/alcornocal-bucare-open/releases/tag/v0.2.1

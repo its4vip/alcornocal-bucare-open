@@ -4,6 +4,7 @@ Uso:
     python tools/reporte.py estado  [--formato md|html|todos] [--salida DIR]
     python tools/reporte.py fuentes [--formato md|html|todos] [--salida DIR]
     python tools/reporte.py persona @I6@ [--publico] [--formato md|html|todos]
+    python tools/reporte.py rama [--raiz @I1@] [--hasta N] [--publico] [--pdf]
 
 - `estado`   situación del árbol: conteos, puerta de fase (las tres fases), tabla de
              cobertura por generación, vínculos REFUTED con su motivo, fuentes por tipo,
@@ -15,6 +16,12 @@ Uso:
              vínculos `REFUTED` que la tocan y notas. `--publico` redacta como
              `exportar_publico.py` (sin personas `RESN privacy`, sin notas `privado:`); una
              persona privada no puede tener dossier público (sale 2).
+- `rama`     informe de línea directa desde la raíz: cadena de antepasados generación a
+             generación con nivel `_CONF` y fuente de cada enlace; cobertura; frontera
+             `PROVEN` y veredicto de la puerta de fase; muros declarados; búsquedas negativas
+             de la línea; preguntas abiertas; vínculos `REFUTED` de la línea. `--hasta N`
+             limita las generaciones; `--publico` redacta personas `RESN` (si la raíz es
+             `RESN`, sale 2); `--pdf` intenta `--print-to-pdf` con Edge/Chrome (opcional).
 
 Salida: `informes/estado.md|html`, `informes/fuentes.md|html` (carpeta `--salida`; por
 defecto `informes/` en la raíz del repo, ignorada por Git). `--formato` por defecto `md`.
@@ -580,10 +587,288 @@ def generar_persona(base: Path, pid: str, ged: Path | None = None, fuentes: Path
 
 
 
+# ----------------------------------------------------------------------------- rama
+def _detalle(arbol, raiz_id: str, max_gen: int = pf.MAX_GEN) -> list[dict]:
+    """niveles[n][pid] = {hijo, familia, confianza, fuentes, rol} — el enlace que trajo a
+    ese antepasado desde su hijo en el nivel n-1. niveles[0] = {raiz_id: None}."""
+    niveles: list[dict] = [{raiz_id: None}]
+    for _ in range(max_gen):
+        sig: dict = {}
+        for child in niveles[-1]:
+            for e in arbol.personas[child].famc:
+                if e.confianza == "REFUTED":
+                    continue
+                fam = arbol.familias.get(e.familia)
+                if not fam:
+                    continue
+                for rol, padre in (("Padre", fam.marido), ("Madre", fam.mujer)):
+                    if padre and padre in arbol.personas and padre not in sig:
+                        sig[padre] = {"hijo": child, "familia": e.familia,
+                                      "confianza": e.confianza or "SIN_CONF",
+                                      "fuentes": list(e.fuentes), "rol": rol}
+        if not sig:
+            break
+        niveles.append(sig)
+    return niveles
+
+
+def _frontera(gens: list[dict[str, str]]) -> int:
+    """Mayor n tal que las generaciones 1..n tienen todos sus puestos en PROVEN."""
+    frontera = 0
+    for k in range(1, len(gens)):
+        s = pf.stats(gens, k)
+        if s["hallados"] < s["slots"] or s["PROVEN"] < s["slots"]:
+            break
+        frontera = k
+    return frontera
+
+
+def generar_rama(base: Path, raiz: str | None = None, ged: Path | None = None,
+                 fuentes: Path | None = None, hasta: int | None = None,
+                 publico: bool = False, hoy: str | None = None) -> Doc:
+    """Informe de línea directa desde `raiz` (por defecto `data/raiz.txt`)."""
+    hoy = hoy or date.today().isoformat()
+    ged = ged or base / "data" / "arbol.ged"
+    fuentes = fuentes or base / "data" / "fuentes.json"
+    arbol = cargar(ged)
+    fichas = (_leer_json(fuentes) or {}).get("fuentes", {})
+    num = _numeracion(fichas)
+    if raiz is None:
+        f = ged.parent / "raiz.txt"
+        raiz = f.read_text(encoding="utf-8").strip() if f.exists() else None
+    if not raiz or raiz not in arbol.personas:
+        raise KeyError(raiz or "(sin raíz)")
+    p_raiz = arbol.personas[raiz]
+    if publico and privada(p_raiz):
+        raise PrivadaError(f"{raiz} está marcada `1 RESN privacy`")
+
+    def visible(x) -> bool:
+        return (not publico) or (not privada(x))
+
+    def fechas(per) -> str:
+        if not per.nacimiento and not per.defuncion:
+            return "—"
+        return f"{per.nacimiento or '?'} – {per.defuncion or '?'}"
+
+    edicion = "edición pública (sin personas privadas)" if publico else "edición privada — uso local"
+    doc = Doc("Informe de línea directa",
+              f"{p_raiz.nombre} ({raiz}) · {edicion} · generado el {hoy} por tools/reporte.py")
+    if privada(p_raiz) and not publico:
+        doc.p("**Aviso:** la raíz lleva `1 RESN privacy` (viva o no publicable). "
+              "No compartir fuera del ámbito privado.")
+
+    niveles = _detalle(arbol, raiz)
+    gens_full = pf.generaciones(arbol, raiz)
+    if hasta is not None:
+        if hasta < 0:
+            raise ValueError("--hasta debe ser >= 0")
+        niveles = niveles[: hasta + 1]
+        gens = gens_full[: hasta + 1]
+    else:
+        gens = gens_full
+    errores = verificar(ged, fuentes)
+    ok_verify = not errores
+
+    # 1. Cadena directa
+    doc.h2("Cadena directa")
+    if len(niveles) == 1:
+        doc.p("Sin antepasados en el árbol.")
+    for n in range(1, len(niveles)):
+        doc.h3(f"Generación {n} — {len(niveles[n])} de {2 ** n} puesto(s)")
+        filas = []
+        for pid, d in niveles[n].items():
+            per = arbol.personas[pid]
+            if not visible(per):
+                continue
+            hijo = arbol.personas.get(d["hijo"])
+            pos = (f"{d['rol']} de {_nombre_publico(hijo)}" if hijo and visible(hijo)
+                   else f"{d['rol']} de una persona privada")
+            filas.append([pos, _nombre_publico(per), fechas(per), d["confianza"],
+                          _cita_fuentes(d["fuentes"], num, fichas)])
+        if filas:
+            doc.tabla(["Posición", "Persona", "Fechas", "Nivel", "Fuentes"], filas)
+        else:
+            doc.p("Sin antepasados visibles en esta edición.")
+
+    # 2. Cobertura
+    doc.h2("Cobertura por generación")
+    filas = []
+    for n in range(0, len(gens)):
+        s = pf.stats(gens, n)
+        if n == 0:
+            filas.append(["0", "1", "1", "—", "—", "—", "—", "—"])
+            continue
+        just, inj = pf.huecos(arbol, gens, n)
+        filas.append([str(n), str(s["slots"]), str(s["hallados"]), str(s["PROVEN"]),
+                      str(s["PROBABLE"]), str(s["PROVISIONAL"]),
+                      _pct(s["PROVEN"], s["slots"]), f"{just}/{inj}"])
+    doc.tabla(["Gen", "Puestos", "Hallados", "PROVEN", "PROBABLE", "PROVISIONAL", "% PROVEN",
+               "Huecos (muro/sin)"], filas)
+
+    # 3. Frontera PROVEN y puerta de fase
+    doc.h2("Frontera PROVEN y puerta de fase")
+    fr = _frontera(gens_full)
+    if fr >= 1:
+        doc.p(f"Frontera PROVEN: **generación {fr}** — las generaciones 1–{fr} están completas "
+              f"y al 100 % `PROVEN`.")
+    else:
+        doc.p("Frontera PROVEN: **generación 0** — la generación 1 no está completa en `PROVEN`.")
+    s_sig = pf.stats(gens_full, fr + 1)
+    doc.p(f"Siguiente puesto por probar (generación {fr + 1}): {s_sig['PROVEN']}/{s_sig['slots']} "
+          f"`PROVEN`, {s_sig['hallados']} hallado(s).")
+    filas_pf, primera_fallada = [], None
+    for fase in (1, 2, 3):
+        crit = pf.evaluar(arbol, gens_full, fase, ok_verify)
+        fallan = [t for ok, t in crit if not ok]
+        filas_pf.append([f"Fase {fase} — {pf.NOMBRE_FASE[fase]}",
+                         "PASA" if not fallan else f"NO PASA ({len(fallan)} criterio(s))"])
+        if fallan and primera_fallada is None:
+            primera_fallada = (fase, crit)
+    doc.tabla(["Fase", "Veredicto"], filas_pf)
+    if primera_fallada:
+        fase, crit = primera_fallada
+        doc.p(f"Criterios de la siguiente puerta (Fase {fase}):")
+        doc.lista([f"[x] {t}" if ok else f"[ ] {t}" for ok, t in crit])
+    else:
+        doc.p("Las tres fases de la puerta se cumplen.")
+    if not ok_verify:
+        doc.p(f"`verify.py` no está en verde: {len(errores)} problema(s).")
+
+    # 4. Muros declarados
+    doc.h2("Muros declarados")
+    filas = []
+    for n in range(1, len(niveles)):
+        for pid in niveles[n]:
+            per = arbol.personas[pid]
+            if pf.es_muro(per) and visible(per):
+                filas.append([str(n), _nombre_publico(per), per.nota])
+    if filas:
+        doc.tabla(["Generación", "Persona", "Nota (motivo y búsqueda de control)"], filas)
+    else:
+        doc.p("Ninguno.")
+
+    # 5. Búsquedas negativas de la línea
+    doc.h2("Búsquedas negativas de la línea")
+    pids_linea = {pid.strip("@") for niv in niveles for pid in niv}
+    cob = _leer_json(base / "data" / "cobertura_busquedas.json")
+    if not cob or not cob.get("busquedas"):
+        doc.p("Sin `data/cobertura_busquedas.json`.")
+    else:
+        rel = [b for b in cob["busquedas"]
+               if {str(x).strip("@") for x in (b.get("personas") or [])} & pids_linea]
+        if not rel:
+            doc.p("Sin búsquedas negativas registradas para los antepasados de esta línea.")
+        for b in rel:
+            doc.h3(f"{b.get('id', '')} — {b.get('objetivo', '')}")
+            doc.p(f"Fecha: {b.get('fecha', '—')} · Personas: {', '.join(b.get('personas') or [])} "
+                  f"· Estado: {b.get('estado', '—')}")
+            if b.get("archivo"):
+                doc.p(f"Archivo: {b['archivo']}")
+            doc.p(f"Resultado: {b.get('resultado', '—')}")
+            doc.p(f"Control: {b.get('control', '—')}")
+            consultas = b.get("consultas") or []
+            if consultas:
+                doc.lista([str(c) for c in consultas])
+
+    # 6. Preguntas abiertas
+    doc.h2("Preguntas abiertas de la cola")
+    ruta_preg = base / "investigacion" / "preguntas.md"
+    preg = _preguntas(ruta_preg)
+    if not ruta_preg.exists():
+        doc.p("Sin `investigacion/preguntas.md`.")
+    elif not preg:
+        doc.p("Sin preguntas reconocibles.")
+    else:
+        abiertas = [q for q in preg if q["abierta"]]
+        if abiertas:
+            doc.tabla(["Bloque", "Pregunta", "Estado"], [
+                [q["bloque"] or "—",
+                 (f"{q['id']} · {q['texto']}" if q["id"] else q["texto"]),
+                 q["estado"]] for q in abiertas])
+        else:
+            doc.p("Ninguna abierta.")
+        doc.p(f"Total en la cola: {len(preg)} "
+              f"({len(preg) - len(abiertas)} resueltas).")
+
+    # 7. Conflictos REFUTED de la línea
+    doc.h2("Vínculos REFUTED en la línea")
+    refs = []
+    for niv in niveles:
+        for pid in niv:
+            per = arbol.personas[pid]
+            for e in per.famc:
+                if e.confianza == "REFUTED":
+                    refs.append([_nombre_publico(per), e.familia,
+                                 _cita_fuentes(e.fuentes, num, fichas), e.nota or "—"])
+    if refs:
+        doc.tabla(["Persona", "Familia", "Fuentes", "Motivo"], refs)
+    else:
+        doc.p("Ninguno.")
+
+    doc.p(f"_Fin del informe · {edicion} · verify.py: "
+          f"{'sin problemas' if ok_verify else f'{len(errores)} problema(s)'}._")
+    return doc
+
+
+# ----------------------------------------------------------------------------- PDF
+def _navegador() -> str | None:
+    """Ruta a Edge/Chrome si está instalado (para `--pdf`), o None."""
+    import shutil
+    for nombre in ("msedge", "microsoft-edge", "google-chrome", "google-chrome-stable",
+                   "chromium", "chromium-browser", "chrome"):
+        ruta = shutil.which(nombre)
+        if ruta:
+            return ruta
+    for c in (r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe",
+              r"C:\Program Files\Microsoft\Edge\Application\msedge.exe",
+              r"C:\Program Files\Google\Chrome\Application\chrome.exe",
+              r"C:\Program Files (x86)\Google\Chrome\Application\chrome.exe",
+              "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+              "/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge"):
+        if Path(c).exists():
+            return c
+    return None
+
+
+def exportar_pdf(html_path: Path, pdf_path: Path) -> tuple[bool, str]:
+    """Convierte un HTML a PDF con Edge/Chrome headless (`--print-to-pdf`). Opcional:
+    si no hay navegador, devuelve (False, motivo) y el HTML queda listo para imprimir."""
+    import subprocess
+    import tempfile
+    import time
+    exe = _navegador()
+    if not exe:
+        return False, "no se encontró Edge/Chrome (el HTML queda listo para imprimir a mano)"
+    uri = Path(html_path).resolve().as_uri()
+    perfil = tempfile.mkdtemp(prefix="reporte-pdf-")   # perfil propio: no choca con el navegador abierto
+    try:
+        for modo in ("--headless=new", "--headless"):
+            pdf_path.unlink(missing_ok=True)
+            try:
+                # En Windows el lanzador devuelve el control antes de escribir el PDF: se sondea.
+                subprocess.run(
+                    [exe, modo, "--disable-gpu", "--no-first-run", "--disable-extensions",
+                     f"--user-data-dir={perfil}", "--no-pdf-header-footer",
+                     f"--print-to-pdf={pdf_path}", uri],
+                    capture_output=True, text=True, timeout=90,
+                )
+            except Exception as e:  # noqa: BLE001
+                return False, f"error llamando al navegador: {e}"
+            limite = time.time() + 30
+            while time.time() < limite:
+                if pdf_path.exists() and pdf_path.stat().st_size > 0:
+                    return True, str(pdf_path)
+                time.sleep(0.25)
+    finally:
+        import shutil
+        shutil.rmtree(perfil, ignore_errors=True)
+    return False, "el navegador no generó el PDF (se intentó --headless=new y --headless)"
+
+
 def main(argv: list[str] | None = None) -> int:
-    ap = argparse.ArgumentParser(description="Informes legibles: estado, fuentes y persona.")
+    ap = argparse.ArgumentParser(description="Informes legibles: estado, fuentes, persona y rama.")
     sub = ap.add_subparsers(dest="cmd", required=True)
-    for nombre in ("estado", "fuentes", "persona"):
+    for nombre in ("estado", "fuentes", "persona", "rama"):
         p = sub.add_parser(nombre)
         p.add_argument("--base", default=str(RAIZ))
         p.add_argument("--ged", default=None)
@@ -596,18 +881,26 @@ def main(argv: list[str] | None = None) -> int:
             p.add_argument("pid", help="ID de la persona, p. ej. @I6@")
             p.add_argument("--publico", action="store_true",
                            help="edición pública: sin personas RESN ni notas privadas")
+        if nombre == "rama":
+            p.add_argument("--hasta", type=int, default=None,
+                           help="número máximo de generaciones hacia arriba (por defecto todas)")
+            p.add_argument("--publico", action="store_true",
+                           help="edición pública: sin personas RESN ni notas privadas")
+            p.add_argument("--pdf", action="store_true",
+                           help="además del HTML, intenta generar PDF con Edge/Chrome headless (opcional)")
     a = ap.parse_args(argv)
     base = Path(a.base)
     salida = Path(a.salida) if a.salida else base / "informes"
     ged = Path(a.ged) if a.ged else None
     fuentes = Path(a.fuentes) if a.fuentes else None
+    formato = a.formato
     if a.cmd == "estado":
         doc = generar_estado(base, ged, fuentes, a.raiz, a.fecha)
         nombre = "estado"
     elif a.cmd == "fuentes":
         doc = generar_fuentes(base, fuentes, a.fecha)
         nombre = "fuentes"
-    else:
+    elif a.cmd == "persona":
         try:
             doc = generar_persona(base, a.pid, ged, fuentes, publico=a.publico, hoy=a.fecha)
         except KeyError:
@@ -617,9 +910,37 @@ def main(argv: list[str] | None = None) -> int:
             print(f"No se genera el dossier público: {e}", file=sys.stderr)
             return 2
         nombre = "persona-" + re.sub(r"\W", "", a.pid.lower()) + ("-publico" if a.publico else "")
-    rutas = _guardar(doc, salida, nombre, a.formato)
+    else:  # rama
+        raiz_arg = a.raiz
+        if raiz_arg is None:
+            f = (ged.parent if ged else base / "data") / "raiz.txt"
+            raiz_arg = f.read_text(encoding="utf-8").strip() if f.exists() else None
+        try:
+            doc = generar_rama(base, a.raiz, ged, fuentes, hasta=a.hasta,
+                               publico=a.publico, hoy=a.fecha)
+        except KeyError as e:
+            print(f"Sin raíz válida ({e}); indica --raiz @I1@ o crea data/raiz.txt",
+                  file=sys.stderr)
+            return 1
+        except PrivadaError as e:
+            print(f"No se genera el informe público: {e}", file=sys.stderr)
+            return 2
+        if a.pdf:
+            formato = "todos" if formato == "md" else formato
+        nombre = "rama-" + re.sub(r"\W", "", (raiz_arg or "raiz").lower()) + (
+            "-publico" if a.publico else "")
+    rutas = _guardar(doc, salida, nombre, formato)
     for r in rutas:
         print(f"escrito: {r}")
+    if a.cmd == "rama" and a.pdf:
+        html_path = next((r for r in rutas if r.suffix == ".html"), None) or (salida / f"{nombre}.html")
+        if not html_path.exists():
+            _guardar(doc, salida, nombre, "html")
+        ok, msg = exportar_pdf(html_path, salida / f"{nombre}.pdf")
+        if ok:
+            print(f"escrito: {msg}")
+        else:
+            print(f"· sin PDF: {msg}", file=sys.stderr)
     return 0
 
 

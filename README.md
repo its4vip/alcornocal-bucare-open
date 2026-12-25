@@ -7,7 +7,7 @@ un proyecto de software: **GEDCOM 7 como única fuente de verdad**, control de v
 Git, **evidencia graduada en cada vínculo** y una puerta de integridad automática que
 impide que una pista disfrazada de prueba entre en el árbol.
 
-**Versión actual: [v0.2.3](CHANGELOG.md) — 2026-12-24.**
+**Versión actual: [v0.6.0](CHANGELOG.md) — 2026-12-25.**
 
 No es un árbol familiar: la familia **Robledal–Ibarra** de este repositorio es **ficticia**.
 Es la plantilla y el banco de pruebas para que tú montes el tuyo sin publicar datos reales.
@@ -55,9 +55,9 @@ tools/
   cobertura_negativa.py    valida y resume data/cobertura_busquedas.json (búsquedas vacías)
   exportar_publico.py      versión pública: sin vivos (RESN), sin notas privadas → export/
   puerta_fase.py           puerta de fase: ¿hay base mínima para la siguiente fase?
-  reporte.py               informes legibles: estado, fuentes y dossier de persona → informes/
+  reporte.py               informes legibles: estado, fuentes, persona y rama → informes/
   semilla_ejemplo.py       genera el árbol de ejemplo (= el diff y la procedencia)
-  test_tools.py            59 pruebas de las herramientas
+  test_tools.py            64 pruebas de las herramientas
 investigacion/             preguntas.md (cola), bitacora.md (diario), directorios.md (guías)
 acopio/                    originales: no versionado
 export/                    versión pública generada: no versionado
@@ -73,7 +73,7 @@ git clone <url de tu copia>
 cd alcornocal-bucare-open
 python tools/verify.py data/arbol.ged     # ✓ arbol.ged: sin problemas
 python tools/cobertura.py                 # tabla de generaciones del ejemplo
-python tools/test_tools.py                # 59 pruebas, OK
+python tools/test_tools.py                # 64 pruebas, OK
 python tools/semilla_ejemplo.py           # regenera el árbol de ejemplo desde el script
 python tools/exportar_publico.py          # versión pública sin vivos → export/
 python tools/puerta_fase.py --todas       # puerta de fase (ver docs/FLUJO-DE-TRABAJO.md)
@@ -81,6 +81,8 @@ python tools/cobertura_negativa.py        # valida la cobertura negativa
 python tools/reporte.py estado --formato todos   # informes legibles → informes/
 python tools/reporte.py fuentes --formato todos
 python tools/reporte.py persona @I4@ --formato todos  # dossier de una persona
+python tools/reporte.py rama --hasta 3 --formato todos  # informe de línea directa
+python tools/reporte.py rama --pdf            # ... y además PDF (si hay Edge/Chrome)
 ```
 
 El árbol de ejemplo trae los cuatro niveles para verlos en acción:

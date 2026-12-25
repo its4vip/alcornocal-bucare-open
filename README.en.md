@@ -7,7 +7,7 @@ software project: **GEDCOM 7 as the single source of truth**, Git version contro
 **graded evidence on every parent-child link**, and an automated integrity gate that keeps
 leads from sneaking into the tree as if they were proof.
 
-**Current version: [v0.2.3](CHANGELOG.md) — 2026-12-24.**
+**Current version: [v0.6.0](CHANGELOG.md) — 2026-12-25.**
 
 This repository is not a family tree: the **Robledal–Ibarra** family in it is **fictional**.
 It is the template and the test bench so you can build your own without publishing real data.
@@ -55,12 +55,13 @@ git clone <url of your copy>
 cd alcornocal-bucare-open
 python tools/verify.py data/arbol.ged     # ✓ arbol.ged: sin problemas
 python tools/cobertura.py                 # generations table for the example
-python tools/test_tools.py                # 59 tests, OK
+python tools/test_tools.py                # 64 tests, OK
 python tools/exportar_publico.py          # public copy without living people → export/
 python tools/puerta_fase.py --todas       # phase gate (docs/FLUJO-DE-TRABAJO.md)
 python tools/cobertura_negativa.py        # validate negative-search coverage ledger
 python tools/reporte.py estado --formato todos  # readable reports → informes/
 python tools/reporte.py persona @I4@ --formato todos  # person dossier
+python tools/reporte.py rama --formato todos --pdf    # direct-line report (+ PDF if Edge/Chrome)
 ```
 
 The example tree carries all four confidence levels: three `PROVEN` links backed by birth or
