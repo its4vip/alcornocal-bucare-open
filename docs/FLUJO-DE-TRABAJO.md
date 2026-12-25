@@ -97,6 +97,7 @@ HTML autocontenido con CSS de impresión; sin `fetch()` ni recursos remotos). Se
 ```bash
 python tools/reporte.py estado  --formato todos   # diagnóstico de situación
 python tools/reporte.py fuentes --formato todos   # anexo bibliográfico numerado
+python tools/reporte.py persona @I4@ --formato todos   # dossier de una persona
 ```
 
 - **estado**: resumen del árbol (personas, familias, fuentes, vínculos por nivel `_CONF`,
@@ -106,11 +107,18 @@ python tools/reporte.py fuentes --formato todos   # anexo bibliográfico numerad
   tareas `- [ ] **…**`).
 - **fuentes**: cada fuente numerada (`#1 @S1@ …`) con su cita textual, dónde está el
   original (`archivo`), páginas, fecha de consulta y enlace a su transcripción.
+- **persona** (dossier): datos y cronología (nacimiento, matrimonios, defunción); **padres**,
+  **cónyuge** e **hijos** con el **nivel `_CONF` y las fuentes de cada vínculo** (`#n (@Sx@)`,
+  o «sin fuente» si el `FAMC` no cita ninguna; los `REFUTED` no se listan como padres y
+  aparecen en su sección con el motivo); **fuentes citadas** con su número de anexo y la cita
+  textual; notas. Con `--publico`: edición pública, se ocultan las personas `RESN privacy`
+  (padres, cónyuge, hijos, fuentes citadas solo por ellos) y las notas `privado:`; si la
+  persona consultada es `RESN`, no se genera (salida 2). Persona inexistente: salida 1.
+  Salida: `persona-<id>.md|html` (y `-publico` si aplica).
 - Opciones comunes: `--base DIR` (raíz del repo, por defecto la del script), `--ged`,
   `--fuentes`, `--raiz`, `--salida DIR`, `--formato md|html|todos`, `--fecha AAAA-MM-DD`.
-- `informes/` es local y privado: no hay modo público todavía (llega con el dossier de
-  persona y el informe de rama, issues #8 y #9). Para imprimir a PDF: abrir el HTML y
-  «Imprimir → Guardar como PDF».
+- `informes/` es local y privado salvo que se pase `--publico`. Para imprimir a PDF: abrir
+  el HTML y «Imprimir → Guardar como PDF».
 
 ## Sesiones en paralelo (worktrees)
 

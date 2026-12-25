@@ -55,9 +55,9 @@ tools/
   cobertura_negativa.py    valida y resume data/cobertura_busquedas.json (búsquedas vacías)
   exportar_publico.py      versión pública: sin vivos (RESN), sin notas privadas → export/
   puerta_fase.py           puerta de fase: ¿hay base mínima para la siguiente fase?
-  reporte.py               informes legibles: estado y anexo de fuentes → informes/
+  reporte.py               informes legibles: estado, fuentes y dossier de persona → informes/
   semilla_ejemplo.py       genera el árbol de ejemplo (= el diff y la procedencia)
-  test_tools.py            52 pruebas de las herramientas
+  test_tools.py            59 pruebas de las herramientas
 investigacion/             preguntas.md (cola), bitacora.md (diario), directorios.md (guías)
 acopio/                    originales: no versionado
 export/                    versión pública generada: no versionado
@@ -73,13 +73,14 @@ git clone <url de tu copia>
 cd alcornocal-bucare-open
 python tools/verify.py data/arbol.ged     # ✓ arbol.ged: sin problemas
 python tools/cobertura.py                 # tabla de generaciones del ejemplo
-python tools/test_tools.py                # 52 pruebas, OK
+python tools/test_tools.py                # 59 pruebas, OK
 python tools/semilla_ejemplo.py           # regenera el árbol de ejemplo desde el script
 python tools/exportar_publico.py          # versión pública sin vivos → export/
 python tools/puerta_fase.py --todas       # puerta de fase (ver docs/FLUJO-DE-TRABAJO.md)
 python tools/cobertura_negativa.py        # valida la cobertura negativa
-python tools/reporte.py estado --formato todos  # informes legibles → informes/
+python tools/reporte.py estado --formato todos   # informes legibles → informes/
 python tools/reporte.py fuentes --formato todos
+python tools/reporte.py persona @I4@ --formato todos  # dossier de una persona
 ```
 
 El árbol de ejemplo trae los cuatro niveles para verlos en acción:

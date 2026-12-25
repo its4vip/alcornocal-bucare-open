@@ -55,11 +55,12 @@ git clone <url of your copy>
 cd alcornocal-bucare-open
 python tools/verify.py data/arbol.ged     # ✓ arbol.ged: sin problemas
 python tools/cobertura.py                 # generations table for the example
-python tools/test_tools.py                # 52 tests, OK
+python tools/test_tools.py                # 59 tests, OK
 python tools/exportar_publico.py          # public copy without living people → export/
 python tools/puerta_fase.py --todas       # phase gate (docs/FLUJO-DE-TRABAJO.md)
 python tools/cobertura_negativa.py        # validate negative-search coverage ledger
 python tools/reporte.py estado --formato todos  # readable reports → informes/
+python tools/reporte.py persona @I4@ --formato todos  # person dossier
 ```
 
 The example tree carries all four confidence levels: three `PROVEN` links backed by birth or

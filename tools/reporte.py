@@ -3,12 +3,18 @@
 Uso:
     python tools/reporte.py estado  [--formato md|html|todos] [--salida DIR]
     python tools/reporte.py fuentes [--formato md|html|todos] [--salida DIR]
+    python tools/reporte.py persona @I6@ [--publico] [--formato md|html|todos]
 
 - `estado`   situación del árbol: conteos, puerta de fase (las tres fases), tabla de
              cobertura por generación, vínculos REFUTED con su motivo, fuentes por tipo,
              búsquedas negativas abiertas y preguntas abiertas.
 - `fuentes`  anexo bibliográfico numerado: cada fuente con su cita textual, dónde está el
              original (`archivo`), páginas, fecha de consulta y enlace a su transcripción.
+- `persona`  dossier de una persona: datos, cronología, padres/cónyuge/hijos con el nivel
+             `_CONF` y la fuente de cada vínculo, fuentes citadas (con su número de anexo),
+             vínculos `REFUTED` que la tocan y notas. `--publico` redacta como
+             `exportar_publico.py` (sin personas `RESN privacy`, sin notas `privado:`); una
+             persona privada no puede tener dossier público (sale 2).
 
 Salida: `informes/estado.md|html`, `informes/fuentes.md|html` (carpeta `--salida`; por
 defecto `informes/` en la raíz del repo, ignorada por Git). `--formato` por defecto `md`.
@@ -354,11 +360,230 @@ def generar_fuentes(base: Path, fuentes: Path | None = None, hoy: str | None = N
     return doc
 
 
-# ----------------------------------------------------------------------------- CLI
+# ----------------------------------------------------------------------------- persona
+class PrivadaError(Exception):
+    """Se pidió un informe público de una persona con `1 RESN privacy`."""
+
+
+def _numeracion(fichas: dict) -> dict[str, int]:
+    """Número de cita de cada fuente, igual que en el anexo `fuentes` (#1, #2…)."""
+    orden = sorted(fichas, key=lambda s: int(re.sub(r"\D", "", s) or 0))
+    return {sid: n for n, sid in enumerate(orden, 1)}
+
+
+def _cita_fuentes(ids: list[str], num: dict[str, int], fichas: dict) -> str:
+    if not ids:
+        return "sin fuente"
+    partes = []
+    for s in ids:
+        if s in num:
+            partes.append(f"#{num[s]} ({s})")
+        else:
+            partes.append(f"{s} (no declarada)")
+    return ", ".join(partes)
+
+
+def _nombre_publico(p) -> str:
+    return f"{p.nombre} ({p.id})"
+
+
+def generar_persona(base: Path, pid: str, ged: Path | None = None, fuentes: Path | None = None,
+                    publico: bool = False, hoy: str | None = None) -> Doc:
+    """Dossier de una persona. En modo `publico` redacta como `exportar_publico.py`:
+    no aparecen personas `RESN privacy`, ni notas `privado:`, y la persona consultada no
+    puede ser privada (`PrivadaError`)."""
+    hoy = hoy or date.today().isoformat()
+    ged = ged or base / "data" / "arbol.ged"
+    fuentes = fuentes or base / "data" / "fuentes.json"
+    arbol = cargar(ged)
+    datos_f = _leer_json(fuentes) or {}
+    fichas = datos_f.get("fuentes", {})
+    num = _numeracion(fichas)
+    if pid not in arbol.personas:
+        raise KeyError(pid)
+    p = arbol.personas[pid]
+    if publico and privada(p):
+        raise PrivadaError(f"{pid} está marcada `1 RESN privacy`")
+
+    def visible(x) -> bool:
+        return (not publico) or (not privada(x))
+
+    edicion = "edición pública (sin personas privadas)" if publico else "edición privada — uso local"
+    doc = Doc(f"Dossier: {p.nombre}", f"{p.id} · {edicion} · generado el {hoy} por tools/reporte.py")
+    if privada(p) and not publico:
+        doc.p("**Aviso:** esta persona lleva `1 RESN privacy` (viva o no publicable). "
+              "No compartir fuera del ámbito privado.")
+
+    # Datos
+    doc.h2("Datos")
+    filas = [["Nombre", p.nombre], ["Sexo", p.sexo or "—"]]
+    if p.nacimiento:
+        filas.append(["Nacimiento", p.nacimiento])
+    if p.defuncion:
+        filas.append(["Defunción", p.defuncion])
+    if not p.nacimiento and not p.defuncion:
+        filas.append(["Fechas", "sin fechas de nacimiento ni defunción en el árbol"])
+    if privada(p):
+        filas.append(["Restricción", "`1 RESN privacy`"])
+    doc.tabla(["Campo", "Valor"], filas)
+
+    # Cronología
+    eventos = []
+    if p.nacimiento:
+        eventos.append((p.nacimiento, "Nacimiento"))
+    for fid in p.fams:
+        fam = arbol.familias.get(fid)
+        if fam and fam.matrimonio:
+            otro = fam.mujer if fam.marido == pid else fam.marido
+            otro_p = arbol.personas.get(otro) if otro else None
+            if otro_p and visible(otro_p):
+                eventos.append((fam.matrimonio, f"Matrimonio con {otro_p.nombre} ({otro_p.id})"))
+    if p.defuncion:
+        eventos.append((p.defuncion, "Defunción"))
+    if eventos:
+        doc.h2("Cronología")
+        doc.tabla(["Fecha", "Hecho"], [[a, b] for a, b in sorted(eventos)])
+
+    # Padres
+    doc.h2("Padres")
+    filas = []
+    refutados = []
+    for e in p.famc:
+        fam = arbol.familias.get(e.familia)
+        nivel = e.confianza or "SIN_CONF"
+        fuentes_txt = _cita_fuentes(e.fuentes, num, fichas)
+        if e.confianza == "REFUTED":
+            refutados.append((e.familia, e.fuentes, e.nota or "—"))
+            continue
+        if not fam:
+            filas.append(["—", f"familia {e.familia} no existe en el árbol", nivel, fuentes_txt])
+            continue
+        for rol, quien in (("Padre", fam.marido), ("Madre", fam.mujer)):
+            if not quien:
+                continue
+            otro = arbol.personas.get(quien)
+            if not otro:
+                filas.append([rol, f"{quien} (no está en el árbol)", nivel, fuentes_txt])
+            elif visible(otro):
+                filas.append([rol, _nombre_publico(otro), nivel, fuentes_txt])
+    if filas:
+        doc.tabla(["Rol", "Persona", "Nivel del vínculo", "Fuentes"], filas)
+    elif p.famc and publico:
+        doc.p("Sin padres visibles en esta edición pública.")
+    elif p.famc:
+        doc.p("Sin padres activos: el vínculo con la familia es `REFUTED` (ver más abajo).")
+    else:
+        doc.p("Sin vínculo de padres (FAMC) en el árbol.")
+
+    # Cónyuges y matrimonios
+    doc.h2("Matrimonios y cónyuge")
+    filas = []
+    for fid in p.fams:
+        fam = arbol.familias.get(fid)
+        if not fam:
+            filas.append([fid, "familia inexistente en el árbol", "—", "—"])
+            continue
+        otro = fam.mujer if fam.marido == pid else fam.marido
+        otro_p = arbol.personas.get(otro) if otro else None
+        if otro_p is None:
+            filas.append([fid, f"{otro or '—'} (no está en el árbol)", fam.matrimonio or "—", "—"])
+        elif visible(otro_p):
+            filas.append([fid, _nombre_publico(otro_p), fam.matrimonio or "s. f.", "—"])
+    if filas:
+        doc.tabla(["Familia", "Cónyuge", "Matrimonio", "Notas"], filas)
+    else:
+        doc.p("Sin matrimonios registrados en el árbol.")
+
+    # Hijos
+    doc.h2("Hijos")
+    filas = []
+    for fid in p.fams:
+        fam = arbol.familias.get(fid)
+        if not fam:
+            continue
+        for cid in fam.hijos:
+            h = arbol.personas.get(cid)
+            if not h:
+                filas.append([f"{cid} (no está en el árbol)", "—", "—", "—"])
+                continue
+            if not visible(h):
+                continue
+            e = next((x for x in h.famc if x.familia == fid), None)
+            nivel = (e.confianza if e and e.confianza else "SIN_CONF") if e else "sin FAMC"
+            f_txt = _cita_fuentes(e.fuentes if e else [], num, fichas)
+            filas.append([_nombre_publico(h), h.nacimiento or "—", nivel, f_txt])
+    if filas:
+        doc.tabla(["Hijo/a", "Nacimiento", "Nivel del vínculo", "Fuentes"], filas)
+    else:
+        doc.p("Sin hijos visibles en el árbol.")
+
+    # Fuentes citadas
+    citadas: list[str] = []
+    for s in list(p.fuentes):
+        if s not in citadas:
+            citadas.append(s)
+    for e in p.famc:
+        for s in e.fuentes:
+            if s not in citadas:
+                citadas.append(s)
+    for fid in p.fams:
+        fam = arbol.familias.get(fid)
+        for cid in (fam.hijos if fam else []):
+            h = arbol.personas.get(cid)
+            if not h or not visible(h):
+                continue
+            for e in h.famc:
+                if e.familia == fid:
+                    for s in e.fuentes:
+                        if s not in citadas:
+                            citadas.append(s)
+    doc.h2("Fuentes citadas")
+    if not citadas:
+        doc.p("Sin fuentes citadas.")
+    else:
+        citadas.sort(key=lambda s: num.get(s, 9999))
+        for s in citadas:
+            f = fichas.get(s)
+            if not f:
+                doc.p(f"- {s}: fuente no declarada en fuentes.json")
+                continue
+            cab = f"**#{num[s]} · {s}** — {f.get('titulo', '')} ({f.get('tipo', 'sin tipo')})"
+            doc.p(cab)
+            if f.get("archivo"):
+                doc.p(f"Archivo: {f['archivo']}" + (f" · {f['paginas']}" if f.get("paginas") else "")
+                      + (f" · consultado {f['consultado']}" if f.get("consultado") else ""))
+            if str(f.get("cita", "")).strip():
+                doc.cita(str(f["cita"]))
+            else:
+                doc.p("_Sin cita textual._")
+        doc.p("El anexo completo de fuentes se genera con `python tools/reporte.py fuentes`.")
+
+    # REFUTED
+    doc.h2("Vínculos REFUTED que la tocan")
+    if refutados:
+        doc.tabla(["Familia", "Fuentes", "Motivo"],
+                  [[fid, _cita_fuentes(fu, num, fichas), nota] for fid, fu, nota in refutados])
+    else:
+        doc.p("Ninguno.")
+
+    # Notas
+    notas = [n for n in [p.nota] if n and not (publico and n.strip().lower().startswith("privado:"))]
+    doc.h2("Notas")
+    if notas:
+        for n in notas:
+            doc.p(n)
+    else:
+        doc.p("Sin notas.")
+
+    doc.p(f"_Fin del dossier · {edicion}._")
+    return doc
+
+
+
 def main(argv: list[str] | None = None) -> int:
-    ap = argparse.ArgumentParser(description="Informes legibles: estado y anexo de fuentes.")
+    ap = argparse.ArgumentParser(description="Informes legibles: estado, fuentes y persona.")
     sub = ap.add_subparsers(dest="cmd", required=True)
-    for nombre in ("estado", "fuentes"):
+    for nombre in ("estado", "fuentes", "persona"):
         p = sub.add_parser(nombre)
         p.add_argument("--base", default=str(RAIZ))
         p.add_argument("--ged", default=None)
@@ -367,15 +592,32 @@ def main(argv: list[str] | None = None) -> int:
         p.add_argument("--formato", choices=("md", "html", "todos"), default="md")
         p.add_argument("--salida", default=None)
         p.add_argument("--fecha", default=None)
+        if nombre == "persona":
+            p.add_argument("pid", help="ID de la persona, p. ej. @I6@")
+            p.add_argument("--publico", action="store_true",
+                           help="edición pública: sin personas RESN ni notas privadas")
     a = ap.parse_args(argv)
     base = Path(a.base)
     salida = Path(a.salida) if a.salida else base / "informes"
+    ged = Path(a.ged) if a.ged else None
+    fuentes = Path(a.fuentes) if a.fuentes else None
     if a.cmd == "estado":
-        doc = generar_estado(base, Path(a.ged) if a.ged else None,
-                             Path(a.fuentes) if a.fuentes else None, a.raiz, a.fecha)
+        doc = generar_estado(base, ged, fuentes, a.raiz, a.fecha)
+        nombre = "estado"
+    elif a.cmd == "fuentes":
+        doc = generar_fuentes(base, fuentes, a.fecha)
+        nombre = "fuentes"
     else:
-        doc = generar_fuentes(base, Path(a.fuentes) if a.fuentes else None, a.fecha)
-    rutas = _guardar(doc, salida, a.cmd, a.formato)
+        try:
+            doc = generar_persona(base, a.pid, ged, fuentes, publico=a.publico, hoy=a.fecha)
+        except KeyError:
+            print(f"No existe la persona {a.pid} en el árbol", file=sys.stderr)
+            return 1
+        except PrivadaError as e:
+            print(f"No se genera el dossier público: {e}", file=sys.stderr)
+            return 2
+        nombre = "persona-" + re.sub(r"\W", "", a.pid.lower()) + ("-publico" if a.publico else "")
+    rutas = _guardar(doc, salida, nombre, a.formato)
     for r in rutas:
         print(f"escrito: {r}")
     return 0

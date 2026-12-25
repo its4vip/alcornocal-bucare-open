@@ -19,6 +19,11 @@ entrada coincide con la etiqueta (`git tag`) y con la *release* de GitHub.
   numerado con cita textual y `archivo`); `Doc` con render Markdown y HTML autocontenido con
   CSS de impresión; salida a `informes/` (gitignored); 5 pruebas nuevas (52 en total);
   `AGENTS.md` y READMEs con el comando.
+- **Dossier de persona (issue #8, v0.6.0)**: `reporte.py persona @ID` — datos, cronología,
+  padres/cónyuge/hijos con nivel `_CONF` y fuentes de cada vínculo (`#n (@Sx@)` o «sin
+  fuente»), `REFUTED` fuera de la lista de padres y con su motivo, fuentes citadas numeradas
+  como el anexo, notas; `--publico` oculta personas `RESN` y notas `privado:` y rechaza (salida
+  2) una persona privada; 7 pruebas nuevas (59 en total); docs y wiki.
 
 ## [v0.2.3] — 2026-12-24
 

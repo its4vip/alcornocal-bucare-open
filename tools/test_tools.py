@@ -561,5 +561,81 @@ class TestReportes(unittest.TestCase):
             self.assertTrue((salida / f).exists(), f)
 
 
+class TestDossierPersona(unittest.TestCase):
+    """reporte.py persona: dossier con nivel y fuentes, REFUTED y modo público."""
+
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self.dir = Path(self._tmp.name)
+        self.base = TOOLS.parent
+
+    def tearDown(self):
+        self._tmp.cleanup()
+
+    def _md(self, pid, publico=False):
+        return reporte.generar_persona(self.base, pid, publico=publico, hoy="2026-12-25").markdown()
+
+    def test_persona_proven(self):
+        md = self._md("@I4@")
+        self.assertIn("# Dossier: Tomás Robledal Lozano", md)
+        self.assertIn("| Padre | Evaristo Robledal Ansó (@I9@) | PROVEN | #4 (@S4@) |", md)
+        self.assertIn("| Madre | Paula Lozano Tejera (@I10@) | PROVEN | #4 (@S4@) |", md)
+        self.assertIn("| Andrés Robledal Vela (@I2@) | 1948-03-22 | PROVEN | #2 (@S2@) |", md)
+        self.assertIn("| 1943-11-20 | Matrimonio con Matilde Vela Pardo (@I5@) |", md)
+        self.assertIn("#4 · @S4@", md)
+        self.assertIn("bautizado el dieciocho de junio", md)   # cita textual de la fuente
+        self.assertIn("Jornalero en Vereda Alta.", md)        # nota
+
+    def test_persona_provisional(self):
+        md = self._md("@I6@")
+        self.assertIn("PROVISIONAL", md)
+        self.assertIn("Rufino Ibarra Godoy (@I12@)", md)
+        self.assertIn("#8 (@S8@)", md)                        # árbol público = pista
+        self.assertIn("## Vínculos REFUTED que la tocan", md)
+        self.assertIn("Ninguno.", md)
+
+    def test_persona_refuted_no_lista_al_padre_refutado(self):
+        md = self._md("@I11@")
+        self.assertIn("Sin padres activos: el vínculo con la familia es `REFUTED`", md)
+        self.assertNotIn("| Padre |", md)
+        self.assertIn("| @F4@ | #8 (@S8@), #9 (@S9@) |", md)  # motivo conservado
+        self.assertIn("Celestino Robledal", md)               # en el motivo / cita
+
+    def test_persona_publica_oculta_privados(self):
+        md = self._md("@I2@", publico=True)
+        self.assertIn("edición pública", md)
+        self.assertIn("Andrés Robledal Vela", md)
+        self.assertIn("Tomás Robledal Lozano (@I4@)", md)
+        for privado in ("Carmen", "Lucía", "Marcos"):
+            self.assertNotIn(privado, md)                     # ni de pasada
+        self.assertIn("Sin hijos visibles en el árbol.", md)
+
+    def test_persona_publica_rechaza_privada(self):
+        with self.assertRaises(reporte.PrivadaError):
+            self._md("@I1@", publico=True)
+
+    def test_persona_sin_fuente_lo_dice(self):
+        (self.dir / "data").mkdir()
+        (self.dir / "data" / "arbol.ged").write_text(ged(
+            "0 @I1@ INDI\n1 NAME Padre /Sin Fuente/\n1 SEX M\n1 BIRT\n2 DATE 1900\n1 DEAT\n2 DATE 1950\n1 FAMS @F1@\n"
+            "0 @I2@ INDI\n1 NAME Hijo /Sin Fuente/\n1 SEX M\n1 BIRT\n2 DATE 1930\n1 DEAT\n2 DATE 2000\n"
+            "1 FAMC @F1@\n2 _CONF PROVISIONAL\n"
+            "0 @F1@ FAM\n1 HUSB @I1@\n1 CHIL @I2@\n", FUENTE), encoding="utf-8")
+        (self.dir / "data" / "fuentes.json").write_text(json.dumps({"fuentes": {}}), encoding="utf-8")
+        md = reporte.generar_persona(self.dir, "@I2@", hoy="2026-12-25").markdown()
+        self.assertIn("sin fuente", md)
+
+    def test_persona_cli(self):
+        salida = self.dir / "out"
+        self.assertEqual(reporte.main(["persona", "@I4@", "--formato", "todos", "--base", str(self.base),
+                                       "--salida", str(salida), "--fecha", "2026-12-25"]), 0)
+        self.assertTrue((salida / "persona-i4.md").exists())
+        self.assertTrue((salida / "persona-i4.html").exists())
+        self.assertEqual(reporte.main(["persona", "@I1@", "--publico", "--base", str(self.base),
+                                       "--salida", str(salida)]), 2)
+        self.assertEqual(reporte.main(["persona", "@I999@", "--base", str(self.base),
+                                       "--salida", str(salida)]), 1)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
