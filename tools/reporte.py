@@ -34,6 +34,7 @@ from __future__ import annotations
 import argparse
 import html as _html
 import json
+import os
 import re
 import sys
 from collections import Counter
@@ -841,6 +842,7 @@ def exportar_pdf(html_path: Path, pdf_path: Path) -> tuple[bool, str]:
         return False, "no se encontró Edge/Chrome (el HTML queda listo para imprimir a mano)"
     uri = Path(html_path).resolve().as_uri()
     perfil = tempfile.mkdtemp(prefix="reporte-pdf-")   # perfil propio: no choca con el navegador abierto
+    extra = ["--no-sandbox"] if hasattr(os, "geteuid") and os.geteuid() == 0 else []  # CI/root
     try:
         for modo in ("--headless=new", "--headless"):
             pdf_path.unlink(missing_ok=True)
@@ -848,7 +850,7 @@ def exportar_pdf(html_path: Path, pdf_path: Path) -> tuple[bool, str]:
                 # En Windows el lanzador devuelve el control antes de escribir el PDF: se sondea.
                 subprocess.run(
                     [exe, modo, "--disable-gpu", "--no-first-run", "--disable-extensions",
-                     f"--user-data-dir={perfil}", "--no-pdf-header-footer",
+                     *extra, f"--user-data-dir={perfil}", "--no-pdf-header-footer",
                      f"--print-to-pdf={pdf_path}", uri],
                     capture_output=True, text=True, timeout=90,
                 )

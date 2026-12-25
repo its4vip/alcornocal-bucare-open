@@ -6,7 +6,9 @@ entrada coincide con la etiqueta (`git tag`) y con la *release* de GitHub.
 
 ## [Unreleased]
 
-_Nada pendiente._
+- **PDF en CI/root**: `exportar_pdf` añade `--no-sandbox` cuando se ejecuta como root
+  (runners Linux de GitHub Actions), para que Edge/Chrome headless escriba el PDF en vez de
+  agotar el sondeo. Sin cambio de interfaz.
 
 ## [v0.6.0] — 2026-12-25
 
