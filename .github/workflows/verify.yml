@@ -16,6 +16,8 @@ jobs:
         run: python tools/test_tools.py
       - name: Puerta de integridad del árbol
         run: python tools/verify.py data/arbol.ged
+      - name: Canario de fuga (secretos ficticios que no deben salir)
+        run: python tools/canario.py
       - name: Exportación pública y su comprobación
         run: |
           python tools/exportar_publico.py

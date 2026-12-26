@@ -204,12 +204,40 @@ class TestPrivacidad(Base):
 
     def test_antepasados_sin_defuncion_no_requieren_resn(self):
         texto = ged(
-            "0 @I1@ INDI\n1 NAME Antiguo /Sin Fechas/\n"
+            "0 @I1@ INDI\n1 NAME Antiguo /Sin Fechas/\n1 RESN privacy\n"
             "0 @I2@ INDI\n1 NAME Antepasado /Viejo/\n1 SEX M\n1 BIRT\n2 DATE 1700\n1 FAMS @F1@\n"
             "0 @I3@ INDI\n1 NAME Hijo /Viejo/\n1 SEX M\n1 BIRT\n2 DATE 1730\n1 DEAT\n2 DATE 1800\n"
             "1 FAMC @F1@\n2 _CONF PROVISIONAL\n2 SOUR @S2@\n"
             "0 @F1@ FAM\n1 HUSB @I2@\n1 CHIL @I3@\n", FUENTE)
         self.assertEqual(self.errores(texto), [])
+
+    def test_sin_fechas_ni_datos_se_presume_viva(self):
+        # fail-closed: sin nacimiento, defunción ni hijos de quien tirar, no se puede probar
+        # que murió hace más de 110 años → se presume viva y exige RESN
+        texto = ged("0 @I1@ INDI\n1 NAME Antiguo /Sin Fechas/\n", FUENTE)
+        errores = self.errores(texto)
+        self.assertTrue(any("se presume viva" in e and "RESN privacy" in e for e in errores), errores)
+        texto = ged("0 @I1@ INDI\n1 NAME Antiguo /Sin Fechas/\n1 RESN privacy\n", FUENTE)
+        self.assertEqual(self.errores(texto), [])
+
+    def test_sin_fecha_propia_pero_hijo_antiguo_no_requiere_resn(self):
+        # cota por el hijo más joven: 1730 - 12 = 1718, hace más de 110 años → no es viva
+        texto = ged(
+            "0 @I1@ INDI\n1 NAME Sin /Fecha Propia/\n1 SEX M\n1 FAMS @F1@\n"
+            "0 @I2@ INDI\n1 NAME Hijo /Antiguo/\n1 SEX M\n1 BIRT\n2 DATE 1730\n1 DEAT\n2 DATE 1800\n"
+            "1 FAMC @F1@\n2 _CONF PROVISIONAL\n2 SOUR @S2@\n"
+            "0 @F1@ FAM\n1 HUSB @I1@\n1 CHIL @I2@\n", FUENTE)
+        self.assertEqual(self.errores(texto), [])
+
+    def test_sin_fecha_propia_pero_hijo_reciente_se_presume_viva(self):
+        anio_hijo = date.today().year - 30
+        texto = ged(
+            "0 @I1@ INDI\n1 NAME Sin /Fecha Propia/\n1 SEX M\n1 FAMS @F1@\n"
+            "0 @I2@ INDI\n1 NAME Hijo /Reciente/\n1 SEX M\n1 RESN privacy\n"
+            f"1 BIRT\n2 DATE {anio_hijo}\n1 FAMC @F1@\n2 _CONF PROVISIONAL\n2 SOUR @S2@\n"
+            "0 @F1@ FAM\n1 HUSB @I1@\n1 CHIL @I2@\n", FUENTE)
+        errores = self.errores(texto)
+        self.assertTrue(any("@I1@" in e and "descendientes" in e for e in errores), errores)
 
     def test_nacido_hace_cien_anios_sin_defuncion_requiere_resn(self):
         anio_vivo = date.today().year - 100
@@ -705,6 +733,293 @@ class TestInformeRama(unittest.TestCase):
             pdf = salida / "rama-i1.pdf"
             if pdf.exists():
                 self.assertGreater(pdf.stat().st_size, 0)
+
+
+class TestVivos(unittest.TestCase):
+    """es_vivo / cota de nacimiento (fail-closed; hijo más joven − 12)."""
+
+    def _p(self, nac="", defu="", resn=()):
+        from gedcom import Persona
+        return Persona(id="@I1@", nombre="X", nacimiento=nac, defuncion=defu, resn=list(resn))
+
+    def test_defuncion_basta(self):
+        from gedcom import es_vivo
+        self.assertFalse(es_vivo(self._p("1950-01-01", "2020-02-02"), None, 2026))
+
+    def test_antiguo_sin_defuncion_no_es_vivo(self):
+        from gedcom import es_vivo
+        self.assertFalse(es_vivo(self._p("1700"), None, 2026))
+
+    def test_reciente_sin_defuncion_es_vivo(self):
+        from gedcom import es_vivo
+        self.assertTrue(es_vivo(self._p("1950"), None, 2026))
+
+    def test_sin_fechas_ni_datos_se_presume_viva(self):
+        from gedcom import es_vivo
+        self.assertTrue(es_vivo(self._p(), None, 2026))
+
+    def test_cota_por_hijo_mas_joven(self):
+        from gedcom import Arbol, Familia, Persona, anio_nacimiento_cota, es_vivo
+        abuelo = Persona(id="@I1@", nombre="Sin fecha")
+        h1 = Persona(id="@I2@", nombre="Mayor", nacimiento="1900", defuncion="1980")
+        h2 = Persona(id="@I3@", nombre="Menor", nacimiento="1950", defuncion="2020")
+        fam = Familia(id="@F1@", marido="@I1@", hijos=["@I2@", "@I3@"])
+        a = Arbol(personas={"@I1@": abuelo, "@I2@": h1, "@I3@": h2}, familias={"@F1@": fam})
+        abuelo.fams = ["@F1@"]
+        self.assertEqual(anio_nacimiento_cota(abuelo, a), 1938)   # 1950 − 12 (hijo más joven)
+        self.assertEqual(anio_nacimiento_cota(h1, a), 1900)       # su propia fecha manda
+        self.assertTrue(es_vivo(abuelo, a, 2026))                 # 1938 > 1916 → se presume viva
+
+    def test_cota_transitiva_por_nieto(self):
+        from gedcom import Arbol, Familia, Persona, anio_nacimiento_cota, es_vivo
+        abuelo = Persona(id="@I1@", nombre="Sin fecha", fams=["@F1@"])
+        hijo = Persona(id="@I2@", nombre="Sin fecha tambien", fams=["@F2@"])
+        hijo.famc = []
+        nieto = Persona(id="@I3@", nombre="Nieto datado", nacimiento="1800", defuncion="1870")
+        nieto.famc = []
+        a = Arbol(personas={"@I1@": abuelo, "@I2@": hijo, "@I3@": nieto},
+                  familias={"@F1@": Familia(id="@F1@", marido="@I1@", hijos=["@I2@"]),
+                            "@F2@": Familia(id="@F2@", marido="@I2@", hijos=["@I3@"])})
+        hijo.fams = ["@F2@"]
+        self.assertEqual(anio_nacimiento_cota(abuelo, a), 1800 - 24)   # dos generaciones × 12
+        self.assertFalse(es_vivo(abuelo, a, 2026))
+
+    def test_cota_por_hijo_antiguo_no_es_vivo(self):
+        from gedcom import Arbol, Familia, Persona, es_vivo
+        abuelo = Persona(id="@I1@", nombre="Sin fecha", fams=["@F1@"])
+        hijo = Persona(id="@I2@", nombre="Antiguo", nacimiento="1730", defuncion="1800")
+        fam = Familia(id="@F1@", marido="@I1@", hijos=["@I2@"])
+        a = Arbol(personas={"@I1@": abuelo, "@I2@": hijo}, familias={"@F1@": fam})
+        self.assertFalse(es_vivo(abuelo, a, 2026))                # 1718 ≤ 1916
+
+
+class TestCanario(unittest.TestCase):
+    """Canario de fuga: los secretos ficticios no salen en export/ ni en informes públicos."""
+
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self.dir = Path(self._tmp.name)
+
+    def tearDown(self):
+        self._tmp.cleanup()
+
+    def test_canario_no_se_fuga_y_el_control_aparece(self):
+        import canario
+        base = self.dir / "base"
+        res = canario.auditar(base, self.dir / "export")
+        self.assertEqual(res["fugas"], [])
+        self.assertEqual(res["control"], ["CANARIO-CONTROL-0K9K"])
+        self.assertGreaterEqual(res["revisados"], 8)
+        # la búsqueda de control debe estar en la exportación misma, no solo en los informes
+        exportado = (self.dir / "export" / "arbol.ged").read_text(encoding="utf-8") + \
+            (self.dir / "export" / "fuentes.json").read_text(encoding="utf-8")
+        self.assertIn("CANARIO-CONTROL-0K9K", exportado)
+        self.assertIn("Abuelo /Publico/", exportado)
+        for tok in canario.TOKENS_SECRETOS:
+            self.assertNotIn(tok, exportado)
+
+    def test_el_escaner_detecta_una_fuga_plantada(self):
+        import canario
+        self.assertEqual(canario.escanear([("ok.md", "texto limpio sin nada")]), [])
+        hallados = canario.escanear([("a.md", "limpio"), ("fuga.txt", "x CANARIO-VIVO-7F3A y")])
+        self.assertEqual(hallados, [("fuga.txt", "CANARIO-VIVO-7F3A")])
+
+    def test_canario_cli(self):
+        import canario
+        self.assertEqual(canario.main(), 0)
+
+
+def _arbol_aleatorio(rng, hoy=None):
+    """Genera un árbol GEDCOM válido por construcción. Devuelve (texto, fuentes, meta)."""
+    from datetime import date as _date
+    ref = hoy.year if isinstance(hoy, _date) else _date.today().year
+    P, F = [], []
+    fuentes = {"tipos": TIPOS, "fuentes": {
+        "@S1@": {"tipo": "registro_civil", "titulo": "Partida", "archivo": "Registro Civil, libro 1, folio 1",
+                 "cita": "Acta de control del árbol aleatorio.", "consultado": "2026-01-01"},
+        "@S2@": {"tipo": "entrevista", "titulo": "Entrevista familiar", "cita": "Relato familiar de control."},
+        "@S3@": {"tipo": "arbol_ajeno", "titulo": "Árbol público de terceros"},
+        "@S4@": {"tipo": "entrevista", "titulo": "Entrevista privada", "cita": "nota privada de viva"},
+    }}
+    nseq = [0]
+
+    def nueva(nombre, nac, defu="", resn=False, nota="", sour=()):
+        nseq[0] += 1
+        pid = f"@I{nseq[0]}@"
+        P.append({"id": pid, "nombre": nombre, "nac": nac, "defu": defu, "resn": resn,
+                  "nota": nota, "sour": list(sour), "famc": [], "fams": []})
+        return pid
+
+    def familia(padre, madre, hijos):
+        fid = f"@F{nseq[0] + 1}@"
+        F.append({"id": fid, "husb": padre, "wife": madre, "hijos": hijos})
+        for h in hijos:
+            next(x for x in P if x["id"] == h)["famc"].append(fid)
+        for p in (padre, madre):
+            if p:
+                next(x for x in P if x["id"] == p)["fams"].append(fid)
+        return fid
+
+    y0 = rng.randint(1910, 1950)
+    probando = nueva(f"Probando {rng.randint(1, 99)} Robledal",
+                     y0, y0 + rng.randint(60, 90))
+    nivel = [probando]
+    for g in range(1, rng.randint(2, 4) + 1):
+        siguiente = []
+        for cid in nivel:
+            hijo = next(x for x in P if x["id"] == cid)
+            yn = int(hijo["nac"])
+            padre, madre = None, None
+            for rol, sexo in (("Padre", "M"), ("Madre", "F")):
+                yp = yn - rng.randint(20, 45)
+                yd = max(yp + rng.randint(55, 95), yn + rng.randint(1, 20))
+                pid = nueva(f"{rol} {g} {nseq[0]} Apellido{g}", yp, yd)
+                next(x for x in P if x["id"] == pid)["sexo"] = sexo
+                if rol == "Padre":
+                    padre = pid
+                else:
+                    madre = pid
+                siguiente.append(pid)
+            familia(padre, madre, [cid])
+        nivel = siguiente
+
+    # Un antepasado sin fecha propia pero con hijos antiguos: cota derivada válida
+    if rng.random() < 0.7:
+        candidatos = [x for x in P if x["defu"] and (x["famc"] or x["fams"])]
+        if candidatos:
+            elegido = rng.choice(candidatos)
+            hijos = [h for fam in F for h in fam["hijos"]
+                     if elegido["id"] in (fam["husb"], fam["wife"])]
+            ys = [int(next(y for y in P if y["id"] == h)["nac"]) for h in hijos
+                  if next((y for y in P if y["id"] == h), {}).get("nac")]
+            if ys and max(ys) <= 1890:        # cota ≤ 1878: no se presume viva
+                elegido["nac"] = ""
+
+    # Tutor público fallecido + personas vivas (RESN) colgando de él
+    vivos = []
+    tutor = nueva("Tutor Publico", ref - 82, ref - 2)
+    for k in range(rng.randint(1, 2)):
+        yv = rng.randint(ref - 60, ref - 20)          # edad del tutor al nacer: 22–62 años
+        vid = nueva(f"Vivo {k} {rng.randint(10, 99)} Reservado", yv, "", True,
+                    "privado: nota privada de la persona viva", ["@S4@"])
+        familia(tutor, None, [vid])
+        vivos.append(vid)
+
+    # Enlaces con confianza y fuente variadas
+    for x in P:
+        if not x["famc"]:
+            continue
+        conf = rng.choice(["PROVEN", "PROBABLE", "PROVISIONAL"])
+        src = {"PROVEN": "@S1@", "PROBABLE": "@S2@", "PROVISIONAL": "@S3@"}[conf]
+        x["enlace"] = {fid: (conf, src) for fid in x["famc"]}
+
+    lineas = ["0 HEAD", "1 GEDC", "2 VERS 7.0", "1 CHAR UTF-8"]
+    for x in P:
+        lineas += [f"0 {x['id']} INDI", f"1 NAME {x['nombre']}"]
+        if x["nac"]:
+            lineas += ["1 BIRT", f"2 DATE {x['nac']}"]
+        if x["defu"]:
+            lineas += ["1 DEAT", f"2 DATE {x['defu']}"]
+        if x["resn"]:
+            lineas.append("1 RESN privacy")
+        if x["nota"]:
+            lineas.append(f"1 NOTE {x['nota']}")
+        for s in x["sour"]:
+            lineas.append(f"1 SOUR {s}")
+        for fid in x["famc"]:
+            conf, src = x.get("enlace", {}).get(fid, ("PROVISIONAL", "@S3@"))
+            lineas += [f"1 FAMC {fid}", f"2 _CONF {conf}", f"2 SOUR {src}"]
+        for fid in x["fams"]:
+            lineas.append(f"1 FAMS {fid}")
+    for f in F:
+        lineas.append(f"0 {f['id']} FAM")
+        if f["husb"]:
+            lineas.append(f"1 HUSB {f['husb']}")
+        if f["wife"]:
+            lineas.append(f"1 WIFE {f['wife']}")
+        for h in f["hijos"]:
+            lineas.append(f"1 CHIL {h}")
+    for sid in ("@S1@", "@S2@", "@S3@", "@S4@"):
+        lineas += [f"0 {sid} SOUR", "1 TITL Fuente de prueba"]
+    lineas.append("0 TRLR")
+    meta = {"vivos": [x for x in P if x["resn"]], "publico": probando}
+    return "\n".join(lineas) + "\n", fuentes, meta
+
+
+class TestPropiedades(unittest.TestCase):
+    """Pruebas generativas deterministas (semilla fija) + mutaciones que quitan guardas."""
+
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self.base = Path(self._tmp.name)
+
+    def tearDown(self):
+        self._tmp.cleanup()
+
+    def _escribir(self, texto, fuentes, nombre="arbol.ged"):
+        d = self.base / "data"
+        d.mkdir(parents=True, exist_ok=True)
+        g, f = d / nombre, d / "fuentes.json"
+        g.write_text(texto, encoding="utf-8", newline="\n")
+        f.write_text(json.dumps(fuentes, ensure_ascii=False), encoding="utf-8", newline="\n")
+        return g, f
+
+    def test_arboles_aleatorios_invariantes(self):
+        import random as _random
+        from gedcom import CONFIANZAS
+        for semilla in range(6):
+            with self.subTest(semilla=semilla):
+                texto, fuentes, meta = _arbol_aleatorio(_random.Random(1000 + semilla))
+                g, f = self._escribir(texto, fuentes)
+                (self.base / "data" / "raiz.txt").write_text(meta["publico"], encoding="utf-8")
+                self.assertEqual(verificar(g, f), [])             # el generador produce válidos
+
+                salida = self.base / "export"
+                exportar(g, f, salida, "2026-01-01")
+                ged_exp = (salida / "arbol.ged").read_text(encoding="utf-8")
+                fuentes_exp = (salida / "fuentes.json").read_text(encoding="utf-8")
+                self.assertEqual(verificar(salida / "arbol.ged", salida / "fuentes.json"), [])
+                arbol_exp = cargar(salida / "arbol.ged")
+                for p in arbol_exp.personas.values():             # ningún privado exportado
+                    self.assertFalse(privada(p), p.id)
+                    for e in p.famc:                              # todo enlace conserva _CONF y fuente
+                        self.assertIn(e.confianza, CONFIANZAS)
+                        self.assertTrue(e.fuentes, p.id)
+                for v in meta["vivos"]:                           # ni rastro de los vivos
+                    self.assertNotIn(v["nombre"], ged_exp)
+                    self.assertNotIn(v["id"], ged_exp)
+                self.assertNotIn("@S4@", fuentes_exp)             # fuente solo de vivos, fuera
+
+                md_persona = reporte.generar_persona(
+                    self.base, meta["publico"], publico=True, hoy="2026-01-01").markdown()
+                md_rama = reporte.generar_rama(
+                    self.base, meta["publico"], publico=True, hoy="2026-01-01").markdown()
+                self.assertIn("edición pública", md_persona)
+                for v in meta["vivos"]:
+                    self.assertNotIn(v["nombre"], md_persona)
+                    self.assertNotIn(v["nombre"], md_rama)
+
+    def test_quitar_una_guarda_se_nota(self):
+        """Lección del model checker: si se apaga una regla, la puerta debe verlo."""
+        import random as _random
+        for semilla in range(6):
+            with self.subTest(semilla=semilla):
+                texto, fuentes, _ = _arbol_aleatorio(_random.Random(2000 + semilla))
+                self.assertEqual(self._errores(texto, fuentes), [])
+                # 1) sin `_CONF` en un vínculo
+                sin_conf = re.sub(r"\n2 _CONF [A-Z]+\n", "\n", texto, count=1)
+                self.assertTrue(self._errores(sin_conf, fuentes), "sin _CONF no se detectó")
+                # 2) sin `2 SOUR` en un vínculo
+                sin_sour = re.sub(r"\n2 SOUR @S\d@\n", "\n", texto, count=1)
+                self.assertTrue(self._errores(sin_sour, fuentes), "sin SOUR no se detectó")
+                # 3) sin `1 RESN privacy`: el vivo queda al descubierto (fail-closed)
+                sin_resn = texto.replace("\n1 RESN privacy\n", "\n", 1)
+                errores = self._errores(sin_resn, fuentes)
+                self.assertTrue(any("RESN privacy" in e for e in errores), errores)
+
+    def _errores(self, texto, fuentes):
+        g, f = self._escribir(texto, fuentes, nombre="mut.ged")
+        return verificar(g, f)
 
 
 if __name__ == "__main__":

@@ -56,8 +56,9 @@ tools/
   exportar_publico.py      versión pública: sin vivos (RESN), sin notas privadas → export/
   puerta_fase.py           puerta de fase: ¿hay base mínima para la siguiente fase?
   reporte.py               informes legibles: estado, fuentes, persona y rama → informes/
+  canario.py               canario de fuga: secretos ficticios que no deben salir a export/
   semilla_ejemplo.py       genera el árbol de ejemplo (= el diff y la procedencia)
-  test_tools.py            64 pruebas de las herramientas
+  test_tools.py            79 pruebas de las herramientas
 investigacion/             preguntas.md (cola), bitacora.md (diario), directorios.md (guías)
 acopio/                    originales: no versionado
 export/                    versión pública generada: no versionado
@@ -72,8 +73,9 @@ Requisito único: **Python 3.11 o superior** (sin dependencias; biblioteca está
 git clone <url de tu copia>
 cd alcornocal-bucare-open
 python tools/verify.py data/arbol.ged     # ✓ arbol.ged: sin problemas
+python tools/canario.py                   # canario de fuga: ningún secreto ficticio sale
 python tools/cobertura.py                 # tabla de generaciones del ejemplo
-python tools/test_tools.py                # 64 pruebas, OK
+python tools/test_tools.py                # 79 pruebas, OK
 python tools/semilla_ejemplo.py           # regenera el árbol de ejemplo desde el script
 python tools/exportar_publico.py          # versión pública sin vivos → export/
 python tools/puerta_fase.py --todas       # puerta de fase (ver docs/FLUJO-DE-TRABAJO.md)
@@ -110,7 +112,8 @@ El árbol de ejemplo trae los cuatro niveles para verlos en acción:
 ## Privacidad y derechos
 
 - Los vivos llevan `1 RESN privacy` en el GEDCOM y la puerta lo exige a quien no tiene fecha
-  de defunción y nació en los últimos 110 años; `python tools/exportar_publico.py` genera la copia pública sin ellos
+  de defunción y no se puede situar hace más de 110 años (su fecha o la de un descendiente
+  −12 años por generación; **sin datos se presume viva**, fail-closed); `python tools/exportar_publico.py` genera la copia pública sin ellos, y `python tools/canario.py` comprueba con secretos ficticios que de verdad no sale ninguno
   (ver [`docs/PRIVACIDAD.md`](docs/PRIVACIDAD.md)). Los originales viven en `acopio/`,
   fuera de Git.
 - Un documento con copyright ajeno no entra en el repositorio: se cita su referencia.

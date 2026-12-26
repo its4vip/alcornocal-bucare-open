@@ -20,9 +20,17 @@ que no debe publicarse) lleva:
 
 - Valores reconocidos: `privacy`, `confidential`, `private` (cualquiera de ellos la excluye).
 - **Regla de la puerta de integridad** (`tools/verify.py`): toda persona **sin fecha de
-  defunción nacida en los últimos 110 años** debe llevar `1 RESN privacy`. Si no la lleva,
-  `verify.py` falla y te dice qué ID arreglar. Un antepasado antiguo sin fecha de defunción
-  (o sin fechas) no la necesita; si sabes que sigue vivo, márcalo a mano.
+  defunción que no se pueda situar hace más de 110 años** debe llevar `1 RESN privacy`. Si
+  no la lleva, `verify.py` falla y te dice qué ID arreglar. La cota es **fail-closed**: se
+  usa su fecha de nacimiento y, si falta, la de su descendiente con fecha menos 12 años por
+  generación (nadie es padre/madre antes de los 12); si no hay ningún dato, **se presume
+  viva** y se exige `RESN`. O sea: un antepasado antiguo datado no la necesita; uno sin
+  datos, sí, hasta que le documentes una fecha.
+- **Canario de fuga** (`python tools/canario.py`): construye en un directorio temporal un
+  árbol con secretos ficticios (una persona viva `RESN`, una nota `privado:`, una fuente que
+  solo ella cita, un correo y una dirección), exporta, genera los informes públicos y
+  comprueba que **ninguno** aparece en `export/` ni en ellos. Además exige que aparezca el
+  token de control: si no apareciera, la búsqueda estaría mal, no el archivo (regla 5).
 - También puedes marcar `RESN` a una persona fallecida si publicas algo que la afecte
   (menores, datos sensibles, petición familiar).
 

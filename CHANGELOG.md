@@ -6,6 +6,18 @@ entrada coincide con la etiqueta (`git tag`) y con la *release* de GitHub.
 
 ## [Unreleased]
 
+- **Endurecimiento de privacidad y pruebas (issue #1, parte 1; ideas adoptadas de
+  `0xBreadguy/found`, MIT)**: (a) `tools/canario.py` — canario de fuga en directorio
+  temporal: planta una persona viva `RESN`, una nota `privado:`, una fuente que solo ella
+  cita, un correo y una dirección; exporta, genera los informes públicos y comprueba que
+  ningún token secreto sale y que el de control sí entra (regla 5); paso nuevo en CI.
+  (b) vivos **fail-closed** en `gedcom.py` (`es_vivo`, `anio_nacimiento_cota`) y en
+  `verify.py` 3b: sin defunción, la cota de nacimiento es la propia fecha o la de un
+  descendiente con fecha menos 12 años por generación (transitiva); sin datos se presume
+  viva y se exige `RESN`. (c) pruebas generativas: árboles aleatorios deterministas
+  (invariantes de export y de informes públicos) y "quitar la guarda" (sin `_CONF`, sin
+  `2 SOUR` o sin `1 RESN` la puerta falla); 15 pruebas nuevas (79 en total). Docs
+  (`PRIVACIDAD.md`, `FLUJO-DE-TRABAJO.md`, READMEs, `AGENTS.md`).
 - **PDF en CI/root**: `exportar_pdf` añade `--no-sandbox` cuando se ejecuta como root
   (runners Linux de GitHub Actions); el test que lanza el navegador headless se omite con
   `CI` definida (la ruta `--pdf` se prueba en local). Sin cambio de interfaz.

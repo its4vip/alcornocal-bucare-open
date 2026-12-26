@@ -9,8 +9,10 @@ Comprueba:
   3. cada vínculo hijo→familia lleva _CONF válido y al menos una fuente declarada
      con tipo; PROVEN no puede sostenerse solo en árboles ajenos y exige que sus fuentes
      tengan `cita` textual y `archivo`; REFUTED lleva motivo
-  3b. privacidad: toda persona sin fecha de defunción nacida en los últimos 110 años lleva
-     `1 RESN privacy` (un antepasado antiguo sin fecha de defunción no la necesita)
+  3b. privacidad (fail-closed): toda persona sin fecha de defunción que no se pueda situar
+     hace más de 110 años lleva `1 RESN privacy`. Cota de nacimiento: su fecha o, si falta,
+     la del descendiente (hijo, nieto…) con fechas, menos 12 años por generación; sin datos
+     suficientes se presume viva
   4. ciclos (nadie es su propio antepasado)
   5. fechas imposibles (defunción antes del nacimiento, edad de los padres <12 o >70,
      hijo nacido después de morir el padre/madre)
@@ -27,7 +29,17 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
 from cobertura_negativa import validar as validar_cobertura  # noqa: E402
-from gedcom import ANIOS_VIVOS, CONFIANZAS, NO_SOSTIENEN_PROVEN, anio, cargar, privada  # noqa: E402
+from gedcom import (  # noqa: E402
+    ANIOS_VIVOS,
+    CONFIANZAS,
+    EDAD_MINIMA_PADRE,
+    NO_SOSTIENEN_PROVEN,
+    anio,
+    anio_nacimiento_cota,
+    cargar,
+    es_vivo,
+    privada,
+)
 
 RAIZ = Path(__file__).resolve().parent.parent
 
@@ -124,18 +136,29 @@ def verificar(ruta: Path, fuentes_json: Path | None = None) -> list[str]:
             if e.confianza == "REFUTED" and not e.nota:
                 errores.append(f"{donde}: vínculo REFUTED sin motivo (falta 2 NOTE)")
 
-    # 3b. Privacidad: sin defunción y nacido en los últimos ANIOS_VIVOS → RESN privacy
+    # 3b. Privacidad (fail-closed): sin defunción y sin poder situar el nacimiento hace más
+    # de ANIOS_VIVOS años → `1 RESN privacy`. Cota: su fecha o, si falta, hijo más joven −12.
     anio_actual = date.today().year
     for p in arbol.personas.values():
-        if p.defuncion.strip() or privada(p):
+        if privada(p) or not es_vivo(p, arbol, anio_actual):
             continue
         n = anio(p.nacimiento)
-        if n is None:
-            continue  # antepasado sin fechas: no se presume vivo; márcalo a mano si lo sabes
-        if n > anio_actual - ANIOS_VIVOS:
+        cota = anio_nacimiento_cota(p, arbol)
+        if n is not None:
             errores.append(
                 f"{p.id}: sin fecha de defunción y nacida en {n} (últimos {ANIOS_VIVOS} años) "
                 "sin `1 RESN privacy` (si está viva, márcala privada)"
+            )
+        elif cota is not None:
+            errores.append(
+                f"{p.id}: sin fecha de nacimiento ni defunción; por sus descendientes con "
+                f"fecha pudo nacer en {cota} o después (últimos {ANIOS_VIVOS} años) → "
+                f"falta `1 RESN privacy`"
+            )
+        else:
+            errores.append(
+                f"{p.id}: sin fecha de defunción y sin datos para situar el nacimiento hace "
+                f"más de {ANIOS_VIVOS} años; se presume viva → falta `1 RESN privacy`"
             )
 
     # 4. Ciclos: nadie es su propio antepasado

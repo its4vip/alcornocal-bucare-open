@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass, field
+from datetime import date
 from pathlib import Path
 
 LINEA = re.compile(r"^(\d+)\s+(?:(@[^@]+@)\s+)?([A-Za-z_0-9]+)(?:\s(.*))?$")
@@ -28,6 +29,8 @@ NO_SOSTIENEN_PROVEN = ("", "arbol_ajeno")
 RESN_PRIVADAS = ("privacy", "confidential", "private")
 # Se presume viva a quien no tiene fecha de defunción y nació en los últimos N años.
 ANIOS_VIVOS = 110
+# Edad mínima a la que se puede ser padre/madre (misma cota que usa verify.py).
+EDAD_MINIMA_PADRE = 12
 
 
 @dataclass
@@ -173,3 +176,51 @@ def anio(fecha: str) -> int | None:
 def privada(p: Persona) -> bool:
     """¿La persona lleva RESN privacy/confidential/private? (queda fuera de la exportación)."""
     return any(r in RESN_PRIVADAS for r in p.resn)
+
+
+def anio_nacimiento_cota(p: Persona, arbol: "Arbol | None" = None) -> int | None:
+    """Cota superior (conservadora) del año de nacimiento: su propia fecha de nacimiento o,
+    si falta, la del descendiente con fecha más favorable: el hijo más joven menos
+    `EDAD_MINIMA_PADRE` años y, transitivamente, cada nieto/nieto… menos 12 años por
+    generación (nadie puede ser padre/madre antes de los 12). Se toma la cota MÁS ALTA
+    (la más débil), que es la dirección segura para privacidad: presume viva en caso de duda.
+    Devuelve None si no hay ningún dato que permita situar el nacimiento."""
+    n = anio(p.nacimiento)
+    if n is not None:
+        return n
+    if arbol is None:
+        return None
+    cota: int | None = None
+    frontera: list[tuple[str, int]] = [(p.id, 0)]   # (persona, profundidad)
+    vistos = {p.id}
+    while frontera:
+        pid, prof = frontera.pop(0)
+        for fid in arbol.personas[pid].fams:
+            fam = arbol.familias.get(fid)
+            for cid in (fam.hijos if fam else []):
+                if cid in vistos:
+                    continue
+                vistos.add(cid)
+                h = arbol.personas.get(cid)
+                if not h:
+                    continue
+                hn = anio(h.nacimiento)
+                if hn is not None:
+                    cand = hn - EDAD_MINIMA_PADRE * (prof + 1)
+                    cota = cand if cota is None else max(cota, cand)
+                frontera.append((cid, prof + 1))
+    return cota
+
+
+def es_vivo(p: Persona, arbol: "Arbol | None" = None, anio_ref: int | None = None,
+            max_anios: int = ANIOS_VIVOS) -> bool:
+    """¿Debe presumirse viva? Fail-closed: sin fecha de defunción y sin datos para situar
+    el nacimiento antes del límite de `max_anios` años, se presume viva.
+    Una fecha de defunción (cualquiera) basta para no presuponerla viva."""
+    if (p.defuncion or "").strip():
+        return False
+    ref = anio_ref if anio_ref is not None else date.today().year
+    cota = anio_nacimiento_cota(p, arbol)
+    if cota is None:
+        return True
+    return cota > ref - max_anios

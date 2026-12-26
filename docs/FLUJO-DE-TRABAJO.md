@@ -144,9 +144,11 @@ python tools/reporte.py rama --pdf                     # ... y PDF con Edge/Chro
    modelo: el script es el diff y la procedencia). Para cargas grandes, nunca a mano.
 2. `python tools/verify.py data/arbol.ged` — debe quedar en verde.
 3. `python tools/test_tools.py` — las pruebas de las herramientas pasan.
-4. `python tools/cobertura.py` — mira que la mejora se ve en la tabla.
-5. Entrada en `CHANGELOG.md` (qué, por qué, fuente).
-6. `git commit` con mensaje en una línea descriptiva.
+4. `python tools/canario.py` — el canario de fuga: ningún secreto ficticio sale a `export/`
+   ni a los informes públicos.
+5. `python tools/cobertura.py` — mira que la mejora se ve en la tabla.
+6. Entrada en `CHANGELOG.md` (qué, por qué, fuente).
+7. `git commit` con mensaje en una línea descriptiva.
 
 ## Agentes
 

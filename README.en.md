@@ -55,7 +55,8 @@ git clone <url of your copy>
 cd alcornocal-bucare-open
 python tools/verify.py data/arbol.ged     # ✓ arbol.ged: sin problemas
 python tools/cobertura.py                 # generations table for the example
-python tools/test_tools.py                # 64 tests, OK
+python tools/test_tools.py                # 79 tests, OK
+python tools/canario.py                   # leak canary: no fake secret leaves to export/
 python tools/exportar_publico.py          # public copy without living people → export/
 python tools/puerta_fase.py --todas       # phase gate (docs/FLUJO-DE-TRABAJO.md)
 python tools/cobertura_negativa.py        # validate negative-search coverage ledger

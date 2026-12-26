@@ -33,7 +33,9 @@ cambios versionados, verificación automática. Lee también `LECCIONES.md`, `do
    marca `[?]` y se pide revisión humana. Lo dudoso se marca, no se rellena.
 9. **Solo lectura en sitios externos.** No editar plataformas de terceros, no subir
    archivos, no publicar, no contactar a nadie. Eso lo hace la persona responsable.
-10. **Privacidad.** Toda persona sin fecha de defunción nacida en los últimos 110 años lleva
+10. **Privacidad.** Toda persona sin fecha de defunción que no se pueda situar hace más de
+    110 años (su fecha, o un descendiente con fecha menos 12 años por generación; sin datos
+    se presume viva: fail-closed) lleva
     `1 RESN privacy` (la puerta de integridad lo exige). La versión pública se genera con
     `python tools/exportar_publico.py`: deja fuera a los privados, las notas marcadas
     `privado:` y las fuentes que solo ellos usan. No se publica ni se comparte la carpeta de
@@ -69,6 +71,7 @@ cambios versionados, verificación automática. Lee también `LECCIONES.md`, `do
 ## Comandos
 ```
 python tools/verify.py data/arbol.ged      # puerta de integridad
+python tools/canario.py                    # canario de fuga: secretos ficticios que no salen
 python tools/cobertura.py                  # tabla de generaciones desde la raíz
 python tools/test_tools.py                 # pruebas de las herramientas
 python tools/semilla_ejemplo.py            # regenera el árbol de ejemplo
