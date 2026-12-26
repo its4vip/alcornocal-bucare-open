@@ -7,7 +7,7 @@ software project: **GEDCOM 7 as the single source of truth**, Git version contro
 **graded evidence on every parent-child link**, and an automated integrity gate that keeps
 leads from sneaking into the tree as if they were proof.
 
-**Current version: [v0.6.0](CHANGELOG.md) — 2026-12-25.**
+**Current version: [v0.2.4](CHANGELOG.md) — 2026-12-25.**
 
 This repository is not a family tree: the **Robledal–Ibarra** family in it is **fictional**.
 It is the template and the test bench so you can build your own without publishing real data.

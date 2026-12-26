@@ -6,6 +6,14 @@ entrada coincide con la etiqueta (`git tag`) y con la *release* de GitHub.
 
 ## [Unreleased]
 
+_Nada pendiente._
+
+## [v0.2.4] — 2026-12-25
+
+**Endurecimiento del CI y la privacidad**: canario de fuga, vivos fail-closed con cota por
+descendientes, pruebas generativas y de quitar guarda, y `pii_check.py` (árbol + historia de
+Git). 85 pruebas.
+
 - **PII y secretos (issue #1, parte 2; cierra la issue)**: `tools/pii_check.py` (solo
   stdlib) escanea los archivos versionados y, con `--history`, todas las líneas añadidas en
   la historia de Git (`git log -p --all --unified=0`): rutas con nombre de usuario,
@@ -157,7 +165,8 @@ Privacidad exigible y exportación redactada.
 - Reglas de evidencia, flujo de trabajo, recursos y guía de réplica en `docs/`.
 - Créditos del mantenedor y sección de contribuidores en el README.
 
-[Unreleased]: https://github.com/its4vip/alcornocal-bucare-open/compare/v0.6.0...HEAD
+[Unreleased]: https://github.com/its4vip/alcornocal-bucare-open/compare/v0.2.4...HEAD
+[v0.2.4]: https://github.com/its4vip/alcornocal-bucare-open/releases/tag/v0.2.4
 [v0.6.0]: https://github.com/its4vip/alcornocal-bucare-open/releases/tag/v0.6.0
 [v0.2.3]: https://github.com/its4vip/alcornocal-bucare-open/releases/tag/v0.2.3
 [v0.2.2]: https://github.com/its4vip/alcornocal-bucare-open/releases/tag/v0.2.2
