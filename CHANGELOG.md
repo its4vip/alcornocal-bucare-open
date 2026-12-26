@@ -6,7 +6,16 @@ entrada coincide con la etiqueta (`git tag`) y con la *release* de GitHub.
 
 ## [Unreleased]
 
-_Nada pendiente._
+- **Ledger de homónimos (issue #3, v0.4.0)**: `data/homonimos.json` (1 caso ficticio:
+  Amalia Robledal Marín, `@I11@`, conflación del árbol `@S8@` frente al bautismo `@S9@`) y
+  `tools/homonimos.py` (solo stdlib): valida `version`, ids únicos `H01`…, `nombre`,
+  `nuestro_id` **existente** en el GEDCOM (con o sin `@`), objeto `homonimo` con al menos
+  un campo (`id_externo`, `fechas`, `padres`, `cónyuge`, `lugar`),
+  `evidencia_que_desempata` no vacía, `decision` (`descartado`/`sin_confirmar`) y `fecha`
+  ISO; CLI con resumen y `--check`; `verify.py` check 7 lo valida si existe junto al GEDCOM
+  (errores con prefijo `homónimos:`). Esquema documentado en
+  `docs/REGLAS-EVIDENCIA.md` §«Homónimos y conflaciones»; `AGENTS.md` regla 12 y comando;
+  7 pruebas nuevas (102 en total); READMEs.
 
 ## [v0.3.0] — 2026-12-25
 

@@ -57,10 +57,55 @@ aceptar un vínculo que viene de un árbol ajeno (o de una compilación):
 2. Busca al homónimo en los registros: puede tener su propia partida de bautismo, su
    matrimonio y su entierro, y ser de otra familia.
 3. Si el árbol ajeno **mezcla dos personas** en una (conflación), el vínculo se marca
-   `REFUTED` con `2 NOTE` explicando la conflación, y se anota en la nota de investigación
-   (tabla «nuestro X vs homónimo Y»).
+   `REFUTED` con `2 NOTE` explicando la conflación, se anota en la nota de investigación
+   (tabla «nuestro X vs homónimo Y») y se añade la entrada en `data/homonimos.json`.
 4. No fusiones nunca dos fichas «porque el nombre coincide»; si dudas, quedan dos fichas
    separadas y una pregunta en `investigacion/preguntas.md`.
+
+### Ledger `data/homonimos.json`
+
+Forma legible por máquina de la tabla «nuestro X vs homónimo Y»: evita que un agente vuelva
+a «descubrir» el mismo homónimo y lo fusione por error, y la vista de Preguntas del sitio
+(v0.4.0) puede mostrar los descartes. Lo valida `tools/verify.py` (check 7) cuando el
+archivo está junto al GEDCOM, y a mano con `python tools/homonimos.py`:
+
+```json
+{
+  "version": 1,
+  "actualizado": "2026-12-01",
+  "homonimos": [
+    {
+      "id": "H01",
+      "nombre": "Amalia Robledal Marín",
+      "nuestro_id": "@I11@",
+      "homonimo": {
+        "id_externo": "árbol público «Familias de Vereda Alta» (@S8@)",
+        "fechas": "1905-04-02 – 1978-10-12",
+        "padres": "Evaristo Robledal Ansó y Paula Lozano Tejera (según el árbol ajeno)",
+        "cónyuge": "no consta",
+        "lugar": "Vereda Alta"
+      },
+      "evidencia_que_desempata": "El libro de bautismos (@S9@) la registra como hija de Celestino Robledal y de Ángela Marín…",
+      "decision": "descartado",
+      "fecha": "2026-12-01"
+    }
+  ]
+}
+```
+
+| Campo | Regla |
+|---|---|
+| `id` | único, `H01`, `H02`… (dos o más cifras) |
+| `nombre` | el nombre en disputa, no vacío |
+| `nuestro_id` | **debe existir** en el GEDCOM (`@I11@` o `I11`; se normaliza con `@`) |
+| `homonimo` | objeto con al menos uno de `id_externo`, `fechas`, `padres`, `cónyuge`, `lugar` |
+| `evidencia_que_desempata` | no vacío: el documento (o la comparación) que decide |
+| `decision` | `descartado` (no es la misma persona) o `sin_confirmar` (aún no se sabe) |
+| `fecha` | ISO `AAAA-MM-DD` de la decisión |
+
+El ejemplo trae un caso ficticio (Amalia Robledal Marín, `@I11@`, `@F4@` en `REFUTED` por
+conflación del árbol `@S8@` frente al bautismo `@S9@`). El archivo es material de trabajo:
+no se publica; `exportar_publico.py` no lo copia a `export/`.
 
 ## Nada se borra
 

@@ -18,6 +18,8 @@ Comprueba:
      hijo nacido después de morir el padre/madre)
   6. cobertura negativa (si `cobertura_busquedas.json` existe junto al GEDCOM):
      valida el registro con `tools/cobertura_negativa.py`
+  7. homónimos (si `homonimos.json` existe junto al GEDCOM): valida el ledger con
+     `tools/homonimos.py` (ids únicos, `nuestro_id` existente, campos y decisión)
 """
 from __future__ import annotations
 
@@ -29,6 +31,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
 from cobertura_negativa import validar as validar_cobertura  # noqa: E402
+from homonimos import validar as validar_homonimos  # noqa: E402
 from gedcom import (  # noqa: E402
     ANIOS_VIVOS,
     CONFIANZAS,
@@ -214,6 +217,11 @@ def verificar(ruta: Path, fuentes_json: Path | None = None) -> list[str]:
     cob = ruta.parent / "cobertura_busquedas.json"
     if cob.exists():
         errores += [f"cobertura: {e}" for e in validar_cobertura(cob, ruta)]
+
+    # 7. Homónimos: si el ledger está junto al GEDCOM, debe ser válido
+    hom = ruta.parent / "homonimos.json"
+    if hom.exists():
+        errores += [f"homónimos: {e}" for e in validar_homonimos(hom, ruta)]
 
     return errores
 

@@ -1273,5 +1273,80 @@ class TestVisor(unittest.TestCase):
         self.assertTrue((self.base / "sitio" / "visor.html").exists())
 
 
+class TestHomonimos(unittest.TestCase):
+    """homonimos.py: esquema del ledger de homónimos y gancho en verify.py."""
+
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self.dir = Path(self._tmp.name)
+        self.ged = self.dir / "t.ged"
+        self.ged.write_text(ged(
+            "0 @I1@ INDI\n1 NAME Uno /Apellido/\n1 SEX M\n1 BIRT\n2 DATE 1900\n1 DEAT\n2 DATE 1950\n",
+            "0 @I2@ INDI\n1 NAME Dos /Apellido/\n1 SEX F\n1 BIRT\n2 DATE 1902\n1 DEAT\n2 DATE 1960\n",
+            FUENTE), encoding="utf-8")
+
+    def tearDown(self):
+        self._tmp.cleanup()
+
+    def _archivo(self, homonimos):
+        ruta = self.dir / "homonimos.json"
+        ruta.write_text(json.dumps({"version": 1, "homonimos": homonimos}, ensure_ascii=False),
+                        encoding="utf-8")
+        return ruta
+
+    def _entrada(self, **cambios):
+        h = {
+            "id": "H01", "nombre": "Amalia Robledal Marín", "nuestro_id": "@I1@",
+            "homonimo": {"id_externo": "árbol público", "fechas": "1905 – 1978",
+                         "padres": "X e Y", "cónyuge": "no consta", "lugar": "Vereda Alta"},
+            "evidencia_que_desempata": "El bautismo (S9) la da por hija de Z.",
+            "decision": "descartado", "fecha": "2026-12-01",
+        }
+        h.update(cambios)
+        return h
+
+    def test_real_valida(self):
+        from homonimos import validar
+        self.assertEqual(validar(TOOLS.parent / "data" / "homonimos.json",
+                                 TOOLS.parent / "data" / "arbol.ged"), [])
+
+    def test_valido_y_nuestro_id_sin_arroba(self):
+        from homonimos import validar
+        self.assertEqual(validar(self._archivo([self._entrada(nuestro_id="I1")]), self.ged), [])
+
+    def test_rechaza_id_duplicado(self):
+        from homonimos import validar
+        errores = validar(self._archivo([self._entrada(), self._entrada()]), self.ged)
+        self.assertTrue(any("duplicado" in e for e in errores), errores)
+
+    def test_rechaza_nuestro_id_inexistente(self):
+        from homonimos import validar
+        errores = validar(self._archivo([self._entrada(nuestro_id="@I999@")]), self.ged)
+        self.assertTrue(any("@I999@" in e and "no existe" in e for e in errores), errores)
+
+    def test_rechaza_campos_decision_y_fecha(self):
+        from homonimos import validar
+        errores = validar(self._archivo([self._entrada(
+            evidencia_que_desempata="", decision="fusionado", fecha="01/12/2026",
+            homonimo={"id_externo": "", "fechas": ""}, id="X1")]), self.ged)
+        for esperado in ("evidencia_que_desempata", "decision inválida", "ISO", "id inválido",
+                         "`homonimo` vacío"):
+            self.assertTrue(any(esperado in e for e in errores), (esperado, errores))
+
+    def test_verify_valida_el_ledger_junto_al_gedcom(self):
+        self._archivo([self._entrada(nuestro_id="@I999@")])   # inválido, junto al GEDCOM
+        errores = verificar(self.ged)
+        self.assertTrue(any(e.startswith("homónimos:") for e in errores), errores)
+        self._archivo([self._entrada()])                      # corregido
+        self.assertEqual(verificar(self.ged), [])
+
+    def test_cli(self):
+        import homonimos
+        mala = self._archivo([self._entrada(decision="otra")])
+        self.assertEqual(homonimos.main(["--ruta", str(mala), "--ged", str(self.ged)]), 1)
+        buena = self._archivo([self._entrada()])
+        self.assertEqual(homonimos.main(["--ruta", str(buena), "--ged", str(self.ged)]), 0)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

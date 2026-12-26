@@ -53,6 +53,7 @@ tools/
   verify.py                puerta de integridad (incluye privacidad y citas)
   cobertura.py             tabla posibles / encontrados / con registro por generación
   cobertura_negativa.py    valida y resume data/cobertura_busquedas.json (búsquedas vacías)
+  homonimos.py             valida data/homonimos.json (ledger de homónimos y conflaciones)
   exportar_publico.py      versión pública: sin vivos (RESN), sin notas privadas → export/
   puerta_fase.py           puerta de fase: ¿hay base mínima para la siguiente fase?
   reporte.py               informes legibles: estado, fuentes, persona y rama → informes/
@@ -61,7 +62,7 @@ tools/
   canario.py               canario de fuga: secretos ficticios que no deben salir a export/
   pii_check.py             PII y secretos en el árbol y la historia de Git (--history)
   semilla_ejemplo.py       genera el árbol de ejemplo (= el diff y la procedencia)
-  test_tools.py            95 pruebas de las herramientas
+  test_tools.py            102 pruebas de las herramientas
 investigacion/             preguntas.md (cola), bitacora.md (diario), directorios.md (guías)
 acopio/                    originales: no versionado
 export/                    versión pública generada: no versionado
@@ -78,8 +79,9 @@ cd alcornocal-bucare-open
 python tools/verify.py data/arbol.ged     # ✓ arbol.ged: sin problemas
 python tools/canario.py                   # canario de fuga: ningún secreto ficticio sale
 python tools/cobertura.py                 # tabla de generaciones del ejemplo
-python tools/test_tools.py                # 95 pruebas, OK
+python tools/test_tools.py                # 102 pruebas, OK
 python tools/pii_check.py --history       # PII y secretos: árbol e historia de Git
+python tools/homonimos.py                 # valida data/homonimos.json (homónimos)
 python tools/render_visor.py              # visor de anexos (ejemplo S1) → sitio/visor.html
 python tools/transcribir_anexos.py --fuente S2 --pdf acopio/anexo.pdf   # transcripción de un PDF
 python tools/semilla_ejemplo.py           # regenera el árbol de ejemplo desde el script
