@@ -131,6 +131,36 @@ python tools/reporte.py rama --pdf                     # ... y PDF con Edge/Chro
 - `informes/` es local y privado salvo que se pase `--publico`. Para imprimir a PDF: abrir
   el HTML y «Imprimir → Guardar como PDF».
 
+## Transcripciones y visor de anexos
+
+```bash
+python tools/transcribir_anexos.py --fuente S2 --pdf acopio/anexo.pdf         # todas las páginas
+python tools/transcribir_anexos.py --fuente S2 --pdf acopio/anexo.pdf --paginas 3-5
+python tools/transcribir_anexos.py --fuente S3 --pdf acopio/manuscrito.pdf --manuscrito
+python tools/render_visor.py                    # → sitio/visor.html (imagen + transcripción)
+python tools/render_visor.py --pdf acopio/anexo.pdf   # rasteriza las páginas citadas (PyMuPDF)
+```
+
+- **`transcribir_anexos.py`** escribe `data/transcripciones/S<n>.md` con cabecera (fuente,
+  tipo, archivo, páginas, original, **calidad de lectura**, método) y un bloque
+  `## Página N · método` por página. Métodos: `capa de texto` (PDF digital, vía PyMuPDF o
+  `pdftotext`), `OCR (escaneo)` (opcional: PyMuPDF + pytesseract + tesseract con `-l spa`),
+  `escaneo (sin texto)` y `manuscrito (requiere lectura humana)` con `--manuscrito` (no se
+  rellena con OCR; lo dudoso se marca `[?]`). Sin `--forzar` no pisa una transcripción
+  existente. Si no hay lector de PDF sale 2 con el mensaje de qué instalar.
+- **`render_visor.py`** lee las transcripciones y escribe `sitio/visor.html` **autónomo**:
+  dataset embebido, imágenes por ruta relativa en `sitio/visor/paginas/<S>-<p>.jpg|png`
+  (gitignored), sin `fetch()` ni recursos remotos. Si falta la imagen de una página genera
+  un placeholder PNG (solo stdlib) y el visor lo marca como «imagen de ejemplo».
+  - Interfaz: lista con chip de calidad, rejilla imagen | transcripción, `←`/`→` entre
+    páginas, *Ampliar/Ajustar*, aviso en manuscritos; dos columnas y, por debajo de 760 px,
+    apilado con la lista oculta.
+  - **Calidades**: `Buena` / `Aceptable` / `Regular` / `Mala`; se toman de la cabecera de la
+    transcripción (`- Calidad de lectura:`) y, si falta, del diccionario `CALIDADES` de
+    `tools/render_visor.py` (se declara ahí por anexo; el ejemplo trae `S1: Buena`).
+  - El visor es un archivo de **trabajo**: lleva vivos y notas; no se publica ni se comparte
+    (ver `docs/PRIVACIDAD.md`).
+
 ## Sesiones en paralelo (worktrees)
 
 - Un `git worktree add ../wt-nombre rama` por sesión simultánea (humana o agente).

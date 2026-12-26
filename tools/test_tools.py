@@ -1111,5 +1111,167 @@ class TestPiiCheck(unittest.TestCase):
         self.assertEqual(pii_check.escanear_árbol(TOOLS.parent), [])
 
 
+class TestTranscripcion(unittest.TestCase):
+    """transcribir_anexos.py: rangos, escritura/lectura, no pisar, manuscrito, herramienta."""
+
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self.dir = Path(self._tmp.name)
+
+    def tearDown(self):
+        self._tmp.cleanup()
+
+    def test_rangos(self):
+        import transcribir_anexos as t
+        self.assertEqual(t.rango("3"), (3, 3))
+        self.assertEqual(t.rango("3-5"), (3, 5))
+        for malo in ("x", "5-3", "0", ""):
+            with self.assertRaises(ValueError):
+                t.rango(malo)
+
+    def test_escribir_y_leer_ida_y_vuelta(self):
+        import transcribir_anexos as t
+        destino = self.dir / "data" / "transcripciones" / "S2.md"
+        t.escribir_transcripcion(
+            destino, "S2", "Bautismo de prueba", "registro_parroquial", "Libro 1, folio 2",
+            "acopio/x.pdf", "4-5", "Regular",
+            [(4, "capa de texto", "Nació el cuatro de mayo."),
+             (5, "escaneo (sin texto)", "_(página escaneada sin capa de texto; OCR opcional no usado)_")],
+            "capa de texto, escaneo (sin texto)")
+        texto = destino.read_text(encoding="utf-8")
+        self.assertIn("# S2 — Bautismo de prueba", texto)
+        self.assertIn("## Página 4 · capa de texto", texto)
+        self.assertIn("## Página 5 · escaneo (sin texto)", texto)
+        d = t.leer_transcripcion(destino)
+        self.assertEqual(d["titulo"], "S2 — Bautismo de prueba")
+        self.assertEqual(d["meta"]["Calidad de lectura"], "Regular")
+        self.assertEqual(d["meta"]["Páginas del PDF"], "4-5")
+        self.assertIn("tipo `registro_parroquial`", d["meta"]["Fuente"])
+        self.assertEqual(sorted(d["paginas"]), [4, 5])
+        self.assertEqual(d["paginas"][4]["metodo"], "capa de texto")
+        self.assertIn("Nació el cuatro de mayo", d["paginas"][4]["texto"])
+
+    def test_calidad_invalida(self):
+        import transcribir_anexos as t
+        with self.assertRaises(ValueError):
+            t.escribir_transcripcion(self.dir / "x.md", "S1", "T", "t", "a", "p", "1",
+                                     "Perfecta", [(1, "capa de texto", "x")])
+
+    def _pdf_falso(self) -> Path:
+        pdf = self.dir / "acopio" / "falso.pdf"
+        pdf.parent.mkdir(parents=True, exist_ok=True)
+        pdf.write_bytes(b"%PDF-1.4\n%%EOF\n")
+        return pdf
+
+    def test_no_pisa_sin_forzar(self):
+        import transcribir_anexos as t
+        pdf = self._pdf_falso()
+        (self.dir / "data" / "transcripciones").mkdir(parents=True)
+        existente = self.dir / "data" / "transcripciones" / "S2.md"
+        existente.write_text("# trabajo humano\n", encoding="utf-8")
+        rc = t.main(["--fuente", "S2", "--pdf", str(pdf), "--base", str(self.dir)])
+        self.assertEqual(rc, 1)
+        self.assertEqual(existente.read_text(encoding="utf-8"), "# trabajo humano\n")
+
+    def test_sin_herramienta_sale_2(self):
+        import transcribir_anexos as t
+        pdf = self._pdf_falso()
+        original = t.herramientas_texto
+        t.herramientas_texto = lambda: []
+        try:
+            rc = t.main(["--fuente", "S9", "--pdf", str(pdf), "--base", str(self.dir)])
+        finally:
+            t.herramientas_texto = original
+        self.assertEqual(rc, 2)
+        self.assertFalse((self.dir / "data" / "transcripciones" / "S9.md").exists())
+
+    def test_manuscrito_marca_lectura_humana(self):
+        import transcribir_anexos as t
+        pdf = self._pdf_falso()
+        rc = t.main(["--fuente", "S4", "--pdf", str(pdf), "--paginas", "2-3",
+                     "--manuscrito", "--base", str(self.dir)])
+        self.assertEqual(rc, 0)
+        salida = self.dir / "data" / "transcripciones" / "S4.md"
+        texto = salida.read_text(encoding="utf-8")
+        self.assertIn("## Página 2 · manuscrito (requiere lectura humana)", texto)
+        self.assertIn("## Página 3 · manuscrito (requiere lectura humana)", texto)
+        self.assertIn("[?]", texto)
+        self.assertIn("- Calidad de lectura: Mala", texto)
+        self.assertNotIn("OCR", texto.replace("sin OCR", ""))
+
+
+class TestVisor(unittest.TestCase):
+    """render_visor.py: HTML autónomo, JSON embebido, chip, placeholder y CLI."""
+
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self.base = Path(self._tmp.name)
+        import transcribir_anexos as t
+        self.trans = t.escribir_transcripcion
+        self.trans(self.base / "data" / "transcripciones" / "S1.md", "S1", "Partida de prueba",
+                   "registro_civil", "Libro 1, folio 1", "acopio/x.pdf", "1-2", "Buena",
+                   [(1, "capa de texto", "Nació el uno de mayo."),
+                    (2, "manuscrito (requiere lectura humana)", "[?] pendiente")], "prueba")
+
+    def tearDown(self):
+        self._tmp.cleanup()
+
+    def _datos(self, html: str) -> dict:
+        import json as _json
+        m = re.search(r"const DATOS = (\{.*?\});\n", html, re.S)
+        return _json.loads(m.group(1).replace("<\\/", "</"))
+
+    def test_html_autonomo_con_placeholder(self):
+        import render_visor
+        res = render_visor.generar_visor(self.base)
+        html = res["html"].read_text(encoding="utf-8")
+        self.assertEqual(res["anexos"], 1)
+        self.assertEqual(res["placeholders"], 2)
+        d = self._datos(html)
+        a = d["anexos"][0]
+        self.assertEqual(a["id"], "S1")
+        self.assertEqual(a["nums"], [1, 2])
+        self.assertEqual(a["calidad"], "Buena")
+        self.assertEqual(a["textos"]["1"]["metodo"], "capa de texto")
+        self.assertTrue(a["textos"]["2"]["metodo"].startswith("manuscrito"))
+        self.assertEqual(a["placeholders"], ["1", "2"])
+        self.assertTrue(a["imgs"]["1"].startswith("visor/paginas/S1-1"))
+        img = self.base / "sitio" / a["imgs"]["1"]
+        self.assertTrue(img.exists())
+        self.assertTrue(img.read_bytes().startswith(b"\x89PNG\r\n\x1a\n"))
+        # autónomo: sin red, sin fetch, sin JS externo
+        self.assertNotIn("fetch(", html)
+        self.assertNotIn("http://", html)
+        self.assertNotIn("https://", html)
+        self.assertNotIn("<script src", html)
+        self.assertIn("@media(max-width:760px)", html.replace(" ", ""))
+        self.assertEqual(a["tipo"], "registro_civil")
+        self.assertIn("manuscrito", html.lower())
+        self.assertIn("c-Buena", html)
+
+    def test_usa_imagen_real_si_existe(self):
+        import render_visor
+        paginas = self.base / "sitio" / "visor" / "paginas"
+        paginas.mkdir(parents=True)
+        (paginas / "S1-1.jpg").write_bytes(b"\xff\xd8\xff\xe0jpeg-falso")
+        res = render_visor.generar_visor(self.base)
+        d = self._datos(res["html"].read_text(encoding="utf-8"))
+        a = d["anexos"][0]
+        self.assertEqual(a["imgs"]["1"], "visor/paginas/S1-1.jpg")
+        self.assertEqual(a["placeholders"], ["2"])
+        self.assertEqual(res["imagenes"], 1)
+        self.assertEqual(res["placeholders"], 1)
+
+    def test_cli_sin_transcripciones_sale_1(self):
+        import render_visor
+        with tempfile.TemporaryDirectory() as vacio:
+            self.assertEqual(render_visor.main(["--base", vacio]), 1)
+
+    def test_cli_sale_0_y_escribe(self):
+        import render_visor
+        self.assertEqual(render_visor.main(["--base", str(self.base)]), 0)
+        self.assertTrue((self.base / "sitio" / "visor.html").exists())
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

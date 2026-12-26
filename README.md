@@ -7,7 +7,7 @@ un proyecto de software: **GEDCOM 7 como única fuente de verdad**, control de v
 Git, **evidencia graduada en cada vínculo** y una puerta de integridad automática que
 impide que una pista disfrazada de prueba entre en el árbol.
 
-**Versión actual: [v0.2.4](CHANGELOG.md) — 2026-12-25.**
+**Versión actual: [v0.3.0](CHANGELOG.md) — 2026-12-25.**
 
 No es un árbol familiar: la familia **Robledal–Ibarra** de este repositorio es **ficticia**.
 Es la plantilla y el banco de pruebas para que tú montes el tuyo sin publicar datos reales.
@@ -56,10 +56,12 @@ tools/
   exportar_publico.py      versión pública: sin vivos (RESN), sin notas privadas → export/
   puerta_fase.py           puerta de fase: ¿hay base mínima para la siguiente fase?
   reporte.py               informes legibles: estado, fuentes, persona y rama → informes/
+  transcribir_anexos.py    PDF de un anexo → data/transcripciones/S<n>.md (capa de texto; OCR opcional)
+  render_visor.py          visor autónomo imagen + transcripción → sitio/visor.html
   canario.py               canario de fuga: secretos ficticios que no deben salir a export/
   pii_check.py             PII y secretos en el árbol y la historia de Git (--history)
   semilla_ejemplo.py       genera el árbol de ejemplo (= el diff y la procedencia)
-  test_tools.py            85 pruebas de las herramientas
+  test_tools.py            95 pruebas de las herramientas
 investigacion/             preguntas.md (cola), bitacora.md (diario), directorios.md (guías)
 acopio/                    originales: no versionado
 export/                    versión pública generada: no versionado
@@ -76,8 +78,10 @@ cd alcornocal-bucare-open
 python tools/verify.py data/arbol.ged     # ✓ arbol.ged: sin problemas
 python tools/canario.py                   # canario de fuga: ningún secreto ficticio sale
 python tools/cobertura.py                 # tabla de generaciones del ejemplo
-python tools/test_tools.py                # 85 pruebas, OK
+python tools/test_tools.py                # 95 pruebas, OK
 python tools/pii_check.py --history       # PII y secretos: árbol e historia de Git
+python tools/render_visor.py              # visor de anexos (ejemplo S1) → sitio/visor.html
+python tools/transcribir_anexos.py --fuente S2 --pdf acopio/anexo.pdf   # transcripción de un PDF
 python tools/semilla_ejemplo.py           # regenera el árbol de ejemplo desde el script
 python tools/exportar_publico.py          # versión pública sin vivos → export/
 python tools/puerta_fase.py --todas       # puerta de fase (ver docs/FLUJO-DE-TRABAJO.md)

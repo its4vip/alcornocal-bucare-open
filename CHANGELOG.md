@@ -8,6 +8,35 @@ entrada coincide con la etiqueta (`git tag`) y con la *release* de GitHub.
 
 _Nada pendiente._
 
+## [v0.3.0] — 2026-12-25
+
+**Transcripciones y visor de anexos** (issues #10 y #11): de un PDF en `acopio/` a
+`sitio/visor.html` con imagen y transcripción al lado, sin salir del repositorio local.
+95 pruebas.
+
+- **`tools/transcribir_anexos.py`** (issue #10): `--fuente S2 --pdf acopio/x.pdf
+  [--paginas A-B] [--manuscrito] [--ocr] [--calidad Buena|Aceptable|Regular|Mala]
+  [--forzar]`; capa de texto con PyMuPDF o `pdftotext` (ambos opcionales: si no hay
+  ninguno, salida 2 con instrucciones), OCR opcional (PyMuPDF + pytesseract + tesseract),
+  páginas escaneadas marcadas `escaneo (sin texto)`, manuscritos con
+  `manuscrito (requiere lectura humana)` y `[?]`; escribe
+  `data/transcripciones/S<n>.md` con cabecera (fuente, tipo, archivo, páginas, original,
+  calidad de lectura, método) y `## Página N · método`; `leer_transcripcion()` compartido;
+  no pisa una transcripción existente sin `--forzar`.
+- **`tools/render_visor.py`** (issue #11): visor `sitio/visor.html` autónomo (dataset
+  embebido, imágenes relativas en `sitio/visor/paginas/`, sin `fetch()` ni recursos
+  remotos); lista con chip de calidad (Buena/Aceptable/Regular/Mala), rejilla
+  imagen | transcripción, ←/→, ampliar/ajustar, aviso en manuscritos, apilado por debajo
+  de 760 px; `--pdf` rasteriza con PyMuPDF si está; si falta imagen genera un placeholder
+  PNG (solo stdlib, `zlib`) marcado como «imagen de ejemplo»; `CALIDADES` declarado en el
+  script (y cabecera `- Calidad de lectura:` en la transcripción).
+- `data/transcripciones/S1.md`: línea `- Calidad de lectura: Buena`; `.gitignore`:
+  `sitio/visor.html` y `sitio/visor/paginas/` como derivados.
+- 10 pruebas nuevas (95 en total): rangos, ida y vuelta de la transcripción, no pisar,
+  falta de lector (salida 2), manuscrito, HTML autónomo sin red, JSON embebido, chips,
+  imagen real frente a placeholder, CLI. Docs: README ES/EN,
+  `docs/FLUJO-DE-TRABAJO.md` (sección propia), `AGENTS.md`.
+
 ## [v0.2.4] — 2026-12-25
 
 **Endurecimiento del CI y la privacidad**: canario de fuga, vivos fail-closed con cota por
@@ -165,7 +194,8 @@ Privacidad exigible y exportación redactada.
 - Reglas de evidencia, flujo de trabajo, recursos y guía de réplica en `docs/`.
 - Créditos del mantenedor y sección de contribuidores en el README.
 
-[Unreleased]: https://github.com/its4vip/alcornocal-bucare-open/compare/v0.2.4...HEAD
+[Unreleased]: https://github.com/its4vip/alcornocal-bucare-open/compare/v0.3.0...HEAD
+[v0.3.0]: https://github.com/its4vip/alcornocal-bucare-open/releases/tag/v0.3.0
 [v0.2.4]: https://github.com/its4vip/alcornocal-bucare-open/releases/tag/v0.2.4
 [v0.6.0]: https://github.com/its4vip/alcornocal-bucare-open/releases/tag/v0.6.0
 [v0.2.3]: https://github.com/its4vip/alcornocal-bucare-open/releases/tag/v0.2.3
