@@ -6,6 +6,16 @@ entrada coincide con la etiqueta (`git tag`) y con la *release* de GitHub.
 
 ## [Unreleased]
 
+- **PII y secretos (issue #1, parte 2; cierra la issue)**: `tools/pii_check.py` (solo
+  stdlib) escanea los archivos versionados y, con `--history`, todas las líneas añadidas en
+  la historia de Git (`git log -p --all --unified=0`): rutas con nombre de usuario,
+  correos personales (excluye dominios de ejemplo y noreply), tokens (GitHub, GitHub fino,
+  AWS, OpenAI/Anthropic, Slack, Google), bloques de clave privada y una **denylist** local
+  (`--denylist` o `PII_DENYLIST_FILE`, normaliza acentos/mayúsculas). Respeta
+  `# pii-guard: allow` por línea; **nunca imprime el valor** (solo ubicación, categoría y
+  vista enmascarada). CI: paso `pii_check.py --history` con `fetch-depth: 0`. 6 pruebas
+  nuevas (85 en total); `CONTRIBUTING.md`, `docs/PRIVACIDAD.md` §3b, `FLUJO-DE-TRABAJO.md`,
+  READMEs y `AGENTS.md`.
 - **Endurecimiento de privacidad y pruebas (issue #1, parte 1; ideas adoptadas de
   `0xBreadguy/found`, MIT)**: (a) `tools/canario.py` — canario de fuga en directorio
   temporal: planta una persona viva `RESN`, una nota `privado:`, una fuente que solo ella

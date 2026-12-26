@@ -146,9 +146,11 @@ python tools/reporte.py rama --pdf                     # ... y PDF con Edge/Chro
 3. `python tools/test_tools.py` — las pruebas de las herramientas pasan.
 4. `python tools/canario.py` — el canario de fuga: ningún secreto ficticio sale a `export/`
    ni a los informes públicos.
-5. `python tools/cobertura.py` — mira que la mejora se ve en la tabla.
-6. Entrada en `CHANGELOG.md` (qué, por qué, fuente).
-7. `git commit` con mensaje en una línea descriptiva.
+5. `python tools/pii_check.py --history` — sin rutas personales, correos, tokens ni claves
+   en el árbol ni en la historia (`# pii-guard: allow` solo con motivo).
+6. `python tools/cobertura.py` — mira que la mejora se ve en la tabla.
+7. Entrada en `CHANGELOG.md` (qué, por qué, fuente).
+8. `git commit` con mensaje en una línea descriptiva.
 
 ## Agentes
 

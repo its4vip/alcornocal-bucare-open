@@ -9,6 +9,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0          # pii_check --history necesita la historia completa
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -18,6 +20,8 @@ jobs:
         run: python tools/verify.py data/arbol.ged
       - name: Canario de fuga (secretos ficticios que no deben salir)
         run: python tools/canario.py
+      - name: PII y secretos (árbol e historia de Git)
+        run: python tools/pii_check.py --history
       - name: Exportación pública y su comprobación
         run: |
           python tools/exportar_publico.py

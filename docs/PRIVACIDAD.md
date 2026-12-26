@@ -72,6 +72,23 @@ hacer público el repositorio:
 
 Un truco útil para revisar: `git grep -n -i -E "<nombre1>|<nombre2>|vivo|viva" export/`.
 
+## 3b. Antes del push: PII y secretos (`tools/pii_check.py`)
+
+```bash
+python tools/pii_check.py                  # archivos versionados
+python tools/pii_check.py --history        # además, todo lo añadido en la historia de Git
+python tools/pii_check.py --denylist .nombres   # nombres reales a vetar (archivo no versionado)
+```
+
+- Busca **rutas con nombre de usuario** (`C:\Users\…`, `/home/…`, `/Users/…`), **correos
+  personales** (excluye dominios de ejemplo y `noreply`), **tokens** conocidos (GitHub,
+  AWS, OpenAI/Anthropic, Slack, Google) y **bloques de clave privada**.
+- **Nunca imprime el valor** encontrado: solo ubicación, categoría y una vista enmascarada
+  (`ghp_…`, `j***@***`, `…n***…`, `término #N`).
+- `# pii-guard: allow` en una línea la excluye (falso positivo justificado). La denylist
+  (`--denylist` o `PII_DENYLIST_FILE`) se queda fuera de Git siempre.
+- En CI (`.github/workflows/verify.yml`) corre con `--history` y `fetch-depth: 0`.
+
 ## 4. Qué no se publica nunca
 
 - La carpeta `acopio/` (originales, grabaciones, escaneos, índices del archivo familiar).

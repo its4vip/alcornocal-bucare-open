@@ -72,6 +72,7 @@ cambios versionados, verificación automática. Lee también `LECCIONES.md`, `do
 ```
 python tools/verify.py data/arbol.ged      # puerta de integridad
 python tools/canario.py                    # canario de fuga: secretos ficticios que no salen
+python tools/pii_check.py --history        # PII y secretos en el árbol y en la historia
 python tools/cobertura.py                  # tabla de generaciones desde la raíz
 python tools/test_tools.py                 # pruebas de las herramientas
 python tools/semilla_ejemplo.py            # regenera el árbol de ejemplo

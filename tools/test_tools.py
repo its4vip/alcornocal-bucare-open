@@ -1022,5 +1022,94 @@ class TestPropiedades(unittest.TestCase):
         return verificar(g, f)
 
 
+class TestPiiCheck(unittest.TestCase):
+    """pii_check.py: rutas, correos, tokens, claves, denylist, allow e historia de Git."""
+
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self.dir = Path(self._tmp.name)
+        self.bs = chr(92)          # barra invertida, sin escaparla en el fuente
+
+    def tearDown(self):
+        self._tmp.cleanup()
+
+    def _git(self, *args):
+        import subprocess
+        return subprocess.run(["git", "-C", str(self.dir), *args],
+                              capture_output=True, text=True, check=True)
+
+    def _init(self):
+        import subprocess
+        subprocess.run(["git", "init", "-q", str(self.dir)], check=True, capture_output=True)
+        self._git("config", "user.email", "bot@example.com")
+        self._git("config", "user.name", "bot")
+
+    def _commit(self, archivos: dict, mensaje="c"):
+        for rel, texto in archivos.items():
+            p = self.dir / rel
+            p.parent.mkdir(parents=True, exist_ok=True)
+            p.write_text(texto, encoding="utf-8")
+        self._git("add", "-A")
+        self._git("commit", "-q", "-m", mensaje)
+
+    def test_detecta_y_nunca_imprime_el_valor(self):
+        import pii_check
+        self._init()
+        token = "gh" + "p_" + "A" * 30
+        ruta = "C:" + self.bs + "Users" + self.bs + "nadie" + self.bs + "documentos" + self.bs + "a.txt"
+        correo = "alguien" + "@" + "correo-personal.com"
+        clave = "-----BEGIN " + "RSA PRIVATE KEY-----"
+        self._commit({"f.txt": f"linea 1\n{token}\n{ruta}\n{correo}\n{clave}\n"})
+        hallazgos = pii_check.escanear_árbol(self.dir)
+        cats = {c for _, c, _ in hallazgos}
+        self.assertTrue({"token_github", "ruta_usuario", "correo_personal", "clave_privada"} <= cats, cats)
+        texto = "\n".join(f"{d} {c} {v}" for d, c, v in hallazgos)
+        for prohibido in (token, "nadie", "alguien", "correo-personal.com"):
+            self.assertNotIn(prohibido, texto)
+        self.assertIn("ghp_…", texto)            # vista enmascarada del token
+
+    def test_allow_excluye_la_linea(self):
+        import pii_check
+        self._init()
+        token = "gh" + "p_" + "B" * 30
+        self._commit({"ok.txt": f"{token}  # pii-guard: allow\n"})
+        self.assertEqual(pii_check.escanear_árbol(self.dir), [])
+
+    def test_denylist_normaliza_acentos_y_mayusculas(self):
+        import pii_check
+        self._init()
+        self._commit({"carta.txt": "La familia de Juan  Pérez vivía allí.\n"})
+        deny = self.dir / "deny.txt"             # fuera de Git: no se añade al índice
+        deny.write_text("# nombres reales\njuan perez\n", encoding="utf-8")
+        hallazgos = pii_check.escanear_árbol(self.dir, pii_check.cargar_denylist(deny))
+        self.assertEqual([(c, v) for _, c, v in hallazgos], [("denylist", "término #1")])
+        self.assertNotIn("Pérez", " ".join(v for _, _, v in hallazgos))
+
+    def test_historia_detecta_lo_borrado(self):
+        import pii_check
+        self._init()
+        token = "gh" + "p_" + "C" * 30
+        self._commit({"borrado.txt": token + "\n"}, "añade")
+        self._git("rm", "-q", "borrado.txt")
+        self._git("commit", "-q", "-m", "quita")
+        self.assertEqual(pii_check.escanear_árbol(self.dir), [])        # árbol actual limpio
+        hist = pii_check.escanear_historia(self.dir)
+        self.assertTrue(any(c == "token_github" and "historia" in d for d, c, _ in hist), hist)
+        self.assertNotIn(token, " ".join(v for _, _, v in hist))
+
+    def test_cli_sale_1_si_hay_hallazgo_y_0_si_limpio(self):
+        import pii_check
+        self._init()
+        ruta = "C:" + self.bs + "Users" + self.bs + "persona" + self.bs + "x.txt"
+        self._commit({"f.txt": ruta + "\n"})
+        self.assertEqual(pii_check.main(["--raiz", str(self.dir)]), 1)
+        self._commit({"f.txt": "contenido limpio\n"})
+        self.assertEqual(pii_check.main(["--raiz", str(self.dir)]), 0)
+
+    def test_repositorio_actual_limpio(self):
+        import pii_check
+        self.assertEqual(pii_check.escanear_árbol(TOOLS.parent), [])
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
