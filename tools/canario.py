@@ -27,7 +27,11 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent))
 from exportar_publico import exportar  # noqa: E402
 from gedcom import cargar, privada  # noqa: E402
-import reporte  # noqa: E402
+
+try:  # `reporte.py` existe en el repo abierto; en otros árboles solo se escanea la exportación
+    import reporte  # noqa: E402
+except ImportError:  # pragma: no cover
+    reporte = None
 
 TOKENS_SECRETOS = (
     "CANARIO-VIVO-7F3A",
@@ -157,19 +161,20 @@ def auditar(base: Path, salida: Path, hoy: str = "2026-01-01") -> dict:
     'revisados': nº de textos escaneados}."""
     ged_path, fuentes_path = escribir_canario(base)
     exportar(ged_path, fuentes_path, salida, hoy)
-    doc_pub = reporte.generar_persona(base, PERSONA_PUBLICA, publico=True, hoy=hoy)
-    doc_rama = reporte.generar_rama(base, PERSONA_PUBLICA, publico=True, hoy=hoy)
-    doc_estado = reporte.generar_estado(base, hoy=hoy)
 
     textos: list[tuple[str, str]] = []
     for f in sorted(salida.rglob("*")):
         if f.is_file():
             textos.append((f"export/{f.relative_to(salida).as_posix()}",
                            f.read_text(encoding="utf-8", errors="replace")))
-    for nombre, doc in (("persona-publico", doc_pub), ("rama-publico", doc_rama),
-                        ("estado", doc_estado)):
-        textos.append((f"informe:{nombre}.md", doc.markdown()))
-        textos.append((f"informe:{nombre}.html", doc.html()))
+    if reporte is not None:
+        doc_pub = reporte.generar_persona(base, PERSONA_PUBLICA, publico=True, hoy=hoy)
+        doc_rama = reporte.generar_rama(base, PERSONA_PUBLICA, publico=True, hoy=hoy)
+        doc_estado = reporte.generar_estado(base, hoy=hoy)
+        for nombre, doc in (("persona-publico", doc_pub), ("rama-publico", doc_rama),
+                            ("estado", doc_estado)):
+            textos.append((f"informe:{nombre}.md", doc.markdown()))
+            textos.append((f"informe:{nombre}.html", doc.html()))
 
     fugas = escanear(textos)
     juntos = "\n".join(t for _, t in textos)
