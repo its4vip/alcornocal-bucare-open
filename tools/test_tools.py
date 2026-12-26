@@ -696,12 +696,15 @@ class TestInformeRama(unittest.TestCase):
         self.assertTrue((salida / "rama-i1.html").exists())
         self.assertEqual(reporte.main(["rama", "--raiz", "@I1@", "--base", str(self.base),
                                        "--publico", "--salida", str(salida)]), 2)
-        rc = reporte.main(["rama", "--raiz", "@I1@", "--hasta", "1", "--pdf",
-                           "--base", str(self.base), "--salida", str(salida), "--fecha", "2026-12-25"])
-        self.assertEqual(rc, 0)                       # --pdf es opcional: sale 0 aunque no haya navegador
-        pdf = salida / "rama-i1.pdf"
-        if pdf.exists():
-            self.assertGreater(pdf.stat().st_size, 0)
+        import os
+        if not os.environ.get("CI"):                 # en CI no se lanza el navegador headless
+            rc = reporte.main(["rama", "--raiz", "@I1@", "--hasta", "1", "--pdf",
+                               "--base", str(self.base), "--salida", str(salida),
+                               "--fecha", "2026-12-25"])
+            self.assertEqual(rc, 0)                  # --pdf es opcional: sale 0 aunque no haya navegador
+            pdf = salida / "rama-i1.pdf"
+            if pdf.exists():
+                self.assertGreater(pdf.stat().st_size, 0)
 
 
 if __name__ == "__main__":
