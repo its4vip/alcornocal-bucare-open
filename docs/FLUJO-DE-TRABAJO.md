@@ -175,7 +175,7 @@ python tools/sitio.py --edicion web   # edición para hospedar: sitio/web/ + ass
   - `web`: `sitio/web/index.html` + `assets/` con rutas relativas (sin CDN), para servir con
     caché y hospedar (Cloudflare Pages, ver `docs/DISENO-SITIO.md`).
   CSS y JS viven versionados en `tools/sitio_assets/` (`sitio.css`, `sitio.js`,
-  `grafo.js`, `tiempo.js`) y el subconjunto de **D3** (ISC) en `tools/sitio_assets/vendor/`.
+  `grafo.js`, `tiempo.js`, `ficha.js`) y el subconjunto de **D3** (ISC) en `tools/sitio_assets/vendor/`.
   Derivados → `.gitignore`. En la edición archivo D3 se embebe junto al resto (un solo
   archivo, ~300 KB); en la web va como asset cacheable.
 - **Árbol gráfico interactivo** (vista Árbol): cuatro vistas — **pedigrí** de ascendientes,
@@ -198,8 +198,12 @@ python tools/sitio.py --edicion web   # edición para hospedar: sitio/web/ + ass
   empiezan por `privado:`; **no incluye el texto de las transcripciones** (puede nombrar
   vivos). Es lo que se comparte; aun así, revisar antes de publicar (ver `docs/PRIVACIDAD.md`).
 - **Modo privado** (`--privado`, solo local): lo incluye todo y marca las privadas.
-- **Nueve vistas**: Familia (lista + ficha con cronología de nacimiento, eventos, matrimonio
-  y defunción; relaciones con `_CONF`, hechos, lugares, fuentes con cita), Árbol (grafo SVG
+- **Nueve vistas**: **Familia** (lista + ficha narrativa: hero con años/lugares/botones
+  Árbol·Abanico·Imprimir; **ego-grafo** SVG de 1–2 saltos —padres, hermanos, pareja, hijos,
+  nietos— con `_CONF` por línea y los `REFUTED` aparte; **Cronología** en lista vertical;
+  **«Cómo se sabe»** con cita textual por vínculo y hecho y motivo de los refutados;
+  **«Qué falta»** con preguntas abiertas, pistas, cobertura negativa y homónimos del
+  ledger), Árbol (grafo SVG
   interactivo: pedigrí, descendencia, reloj de arena y abanico; ver abajo), **Tiempo**:
   línea de vidas SVG (`tiempo.js`, `SitioTiempoLayout.layoutTimeline`): un carril por
   persona ordenado por nacimiento, barra de vida o **punto** si no hay defunción, marcas de

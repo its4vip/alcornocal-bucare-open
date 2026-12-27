@@ -1594,6 +1594,92 @@ class TestGrafo(unittest.TestCase):
             self.assertTrue((d / "w" / "assets" / "grafo.js").exists())
 
 
+class TestFicha(unittest.TestCase):
+    """Ficha narrativa (#19): ego-grafo (layout puro) y bloques de la ficha."""
+
+    def _ego(self):
+        import shutil
+        import subprocess
+        node = shutil.which("node")
+        if not node:
+            self.skipTest("node no disponible")
+        import sitio
+        d = sitio.recolectar(TOOLS.parent, publico=True)
+        entradas = {"P": d["personas"], "F": d["familias"],
+                    "ids": ["@I4@", "@I2@", "@I11@", "@I9@"]}
+        script = (
+            "const fs=require('fs'); const g=require(process.argv[1]);"
+            "const c=JSON.parse(fs.readFileSync(0,'utf8'));"
+            "const out={}; c.ids.forEach(id=>{ const a=g.layoutEgo(c.P,c.F,id,{}); const b=g.layoutEgo(c.P,c.F,id,{});"
+            "let sol=0; for(let i=0;i<a.nodos.length;i++)for(let j=i+1;j<a.nodos.length;j++){"
+            "const x=a.nodos[i],y=a.nodos[j]; if(x.x<y.x+y.w&&y.x<x.x+x.w&&x.y<y.y+y.h&&y.y<x.y+x.h)sol++;}"
+            "out[id]={padres:a.padres,hermanos:a.hermanos,pareja:a.pareja,hijos:a.hijos,nietos:a.nietos,"
+            "nodos:a.nodos.length,enlaces:a.enlaces.map(e=>({de:e.de,a:e.a,conf:e.conf})),"
+            "refutados:a.refutados.map(r=>({fam:r.fam,dir:r.direccion,padres:r.padres,hijo:r.hijo,hermano:r.hermano,nota:r.nota})),"
+            "det:JSON.stringify(a)===JSON.stringify(b),solapes:sol}; });"
+            "console.log(JSON.stringify(out));"
+        )
+        r = subprocess.run([node, "-e", script, str(TOOLS / "sitio_assets" / "ficha.js")],
+                           input=json.dumps(entradas), capture_output=True, text=True, timeout=60)
+        self.assertEqual(r.returncode, 0, r.stderr[-400:])
+        return json.loads(r.stdout)
+
+    def test_ego_grafo_exacto_en_el_ejemplo(self):
+        o = self._ego()
+        t = o["@I4@"]                                  # Tomás
+        self.assertTrue(t["det"])
+        self.assertEqual(t["solapes"], 0)
+        self.assertEqual(t["padres"], ["@I9@", "@I10@"])
+        self.assertEqual(t["pareja"], ["@I5@"])
+        self.assertEqual(t["hijos"], ["@I2@"])
+        self.assertEqual(t["hermanos"], [])
+        self.assertEqual(t["nodos"], 5)
+        self.assertEqual(len(t["enlaces"]), 4)
+        self.assertEqual({e["conf"] for e in t["enlaces"]},
+                         {"PROVEN", "PAREJA"})
+        self.assertEqual(len(t["refutados"]), 1)       # hermana Amalia refutada
+        self.assertEqual(t["refutados"][0]["dir"], "hermano")
+        self.assertEqual(t["refutados"][0]["hermano"], "@I11@")
+
+        a = o["@I2@"]                                  # Andrés en modo público
+        self.assertEqual(a["padres"], ["@I4@", "@I5@"])
+        self.assertEqual(a["pareja"], [])              # Carmen es RESN: no está en público
+        self.assertEqual(a["nodos"], 3)
+
+        am = o["@I11@"]                                # Amalia: solo vínculo REFUTED aparte
+        self.assertEqual(am["padres"], [])
+        self.assertEqual(am["nodos"], 1)
+        self.assertEqual(len(am["refutados"]), 1)
+        self.assertEqual(am["refutados"][0]["dir"], "arriba")
+        self.assertEqual(am["refutados"][0]["padres"], ["@I9@", "@I10@"])
+
+        ev = o["@I9@"]                                 # Evaristo: Amalia fuera de hijos, en refutados
+        self.assertEqual(ev["pareja"], ["@I10@"])
+        self.assertEqual(ev["hijos"], ["@I4@"])
+        self.assertEqual(len(ev["refutados"]), 1)
+        self.assertEqual(ev["refutados"][0]["dir"], "abajo")
+        self.assertEqual(ev["refutados"][0]["hijo"], "@I11@")
+
+    def test_html_con_ficha_narrativa(self):
+        import sitio
+        with tempfile.TemporaryDirectory() as tmp:
+            d = Path(tmp)
+            sitio.generar_sitio(TOOLS.parent, hoy="2026-12-26", salida=d / "i.html",
+                                datos_json=d / "d.json")
+            html = (d / "i.html").read_text(encoding="utf-8")
+            for token in ("ficha-hero", "ego-wrap", "fichaMontar", "SitioFichaLayout",
+                          "Familia cercana", "Cronología", "Cómo se sabe", "Qué falta",
+                          "fichaComoSabe", "fichaQueFalta", "fichaCita", "blockquote",
+                          "f-arbol", "f-abanico", "f-imprimir", "Vínculo refutado",
+                          "ul class=\"cron\"", "cs-fuente", "grafoAbrir"):
+                self.assertIn(token, html)
+            sitio.generar_sitio(TOOLS.parent, hoy="2026-12-26", edicion="web",
+                                salida=d / "w" / "index.html")
+            wh = (d / "w" / "index.html").read_text(encoding="utf-8")
+            self.assertIn('src="assets/ficha.js"', wh)
+            self.assertTrue((d / "w" / "assets" / "ficha.js").exists())
+
+
 class TestTiempo(unittest.TestCase):
     """Línea de tiempo de vidas (#18): layout puro determinista (node) y HTML."""
 

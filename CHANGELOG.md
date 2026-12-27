@@ -6,6 +6,24 @@ entrada coincide con la etiqueta (`git tag`) y con la *release* de GitHub.
 
 ## [Unreleased]
 
+- **Ficha narrativa y ego-grafo (issue #19, v0.7.0)**: la vista **Familia** se rehace como
+  página de persona: **hero** (nombre, años, lugar, chips, nota y botones **Árbol**,
+  **Abanico**, **Imprimir**), **Familia cercana** con **ego-grafo SVG** de 1–2 saltos
+  (`tools/sitio_assets/ficha.js`, layout puro `SitioFichaLayout.layoutEgo`): padres,
+  hermanos, pareja (línea punteada), hijos y nietos en filas por generación, estilos de
+  línea por `_CONF`, `REFUTED` **aparte** (no entran en el grafo y se listan con su motivo);
+  nodos clicables y con Enter; `Grafo` admite abrir el abanico desde la ficha
+  (`grafoAbrir`). **Cronología** como lista vertical con hitos (fecha, hecho, lugar,
+  fuentes). **«Cómo se sabe»**: por cada vínculo con los padres y cada hecho con fuente, la
+  cita textual de la fuente (título, tipo, archivo, `blockquote`); motivo de los refutados;
+  enlace a Registros. **«Qué falta»**: preguntas abiertas que la mencionan (con siguiente
+  paso), banda «sin fecha de padres», vínculos `PROVISIONAL`, cobertura negativa y
+  homónimos descartados que le tocan. Funciona en modo público (Andrés sin Carmen `RESN`)
+  y privado. 2 pruebas nuevas (129): ego-grafo exacto del ejemplo (Tomás: 5 nodos/4
+  enlaces, Amalia en refutados como hermana; Andrés público; Amalia solo refutado;
+  Evaristo hija refutada abajo) sin solapes y determinista; presencia de bloques y assets
+  web (`ficha.js`). Revisado en navegador a 1280 y 700 px.
+
 - **Línea de tiempo de vidas (issue #18, v0.7.0)**: la vista **Tiempo** pasa de tabla a SVG
   con `tools/sitio_assets/tiempo.js`: layout puro `SitioTiempoLayout.layoutTimeline` (carril
   por persona ordenado por nacimiento; barra nacimiento→defunción; **punto** si falta la

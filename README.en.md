@@ -55,7 +55,7 @@ git clone <url of your copy>
 cd alcornocal-bucare-open
 python tools/verify.py data/arbol.ged     # ✓ arbol.ged: sin problemas
 python tools/cobertura.py                 # generations table for the example
-python tools/test_tools.py                # 127 tests, OK
+python tools/test_tools.py                # 129 tests, OK
 python tools/canario.py                   # leak canary: no fake secret leaves to export/
 python tools/pii_check.py --history       # PII and secrets: tree and Git history
 python tools/homonimos.py                 # validate data/homonimos.json (namesake ledger)

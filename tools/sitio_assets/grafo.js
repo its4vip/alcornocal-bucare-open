@@ -697,6 +697,15 @@
     if (typeof pintar === "function") pintar(); else montar();
   }
 
+  global.grafoAbrir = function (id, vz) {
+    if (!P[id]) return;
+    if (vz) G.vista = vz;
+    if (typeof vista !== "undefined") vista = "arbol";
+    actual = id; G.sel = null; G.colapsados.clear();
+    if (typeof ponerHash === "function") ponerHash();
+    if (typeof pintar === "function") pintar();
+    window.scrollTo(0, 0);
+  };
   global.grafoMontar = montar;
   global.grafoEnfocar = enfocarGrafo;
   if (typeof vista !== "undefined" && vista === "arbol") montar();

@@ -208,3 +208,21 @@
           border-radius:8px;padding:5px 9px;font-size:12.5px;pointer-events:none;box-shadow:0 6px 18px rgba(0,0,0,.25);max-width:340px}
   .tl-tip.oculto{display:none}
   .tl-ayuda{margin:6px 0 12px}
+
+  /* --- ficha narrativa y ego-grafo (issue #19) --- */
+  .ficha-hero h2{margin:0 0 2px;font-size:19px}
+  .hero-etiqueta{text-transform:uppercase;letter-spacing:.08em;font-size:10.5px;margin:0}
+  .hero-meta{margin:0 0 8px;font-size:13.5px;color:var(--muted)}
+  .hero-acciones{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 8px}
+  .ego-wrap{margin-top:6px}
+  .gego{width:auto;max-width:100%;height:auto;border:0;cursor:default;display:block;cursor:default}
+  .gego .glink{stroke-width:1.5}
+  .gego .glink.c-PAREJA{stroke:var(--muted);stroke-dasharray:4 4}
+  ul.cron{list-style:none;margin:0;padding:0;border-left:2px solid var(--line);margin-left:6px}
+  ul.cron li{position:relative;padding:4px 0 8px 14px;display:flex;gap:10px;flex-wrap:wrap;align-items:baseline}
+  ul.cron li::before{content:"";position:absolute;left:-6px;top:11px;width:10px;height:10px;border-radius:50%;background:var(--panel);border:2px solid var(--accent)}
+  .cron-fecha{font-family:var(--mono);font-size:12px;color:var(--muted);min-width:84px}
+  .cron-hecho{font-size:13.5px}
+  .cs-fuente{border-left:3px solid var(--line);padding:2px 0 2px 10px;margin:6px 0}
+  .cs-fuente blockquote{margin:4px 0 0}
+  .card h4{font-size:12.5px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:12px 0 4px}

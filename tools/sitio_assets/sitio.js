@@ -34,81 +34,131 @@ window.addEventListener("hashchange", () => {
   leerHash(); pintar();
 });
 
-function ficha(id){
-  const p = P[id]; if (!p) return "<p class='vacio'>Sin persona seleccionada.</p>";
-  const activos = (p.famc || []).filter(e => e.conf !== "REFUTED");
-  const refutados = (p.famc || []).filter(e => e.conf === "REFUTED");
-  let h = `<div class="card"><h2>${esc(p.nombre)} <span class="sub">${esc(p.id)}${p.privada ? " · RESN privacy" : ""}</span></h2>`;
-  h += `<dl class="kv">
-    <dt>Sexo</dt><dd>${esc(p.sexo || "—")}</dd>
-    <dt>Nacimiento</dt><dd>${esc(p.nac || "—")}${p.lugar_nac ? " · " + esc(p.lugar_nac) : ""}</dd>
-    <dt>Defunción</dt><dd>${esc(p.defun || "—")}${p.lugar_defun ? " · " + esc(p.lugar_defun) : ""}</dd></dl>`;
-  if (p.nota) h += `<p>${esc(p.nota)}</p>`;
-  h += "</div>";
+function fichaCita(sid) {
+  const s = S[sid]; if (!s) return "";
+  return `<div class="cs-fuente"><strong>${esc(sid)} · ${esc(s.titulo)}</strong> <span class="sub">${esc(s.tipo || "")}${s.archivo ? " · " + esc(s.archivo) : ""}</span>${s.cita ? `<blockquote>${esc(s.cita)}</blockquote>` : ""}</div>`;
+}
+function fichaCronologia(p) {
   const cron = [];
   if (p.nac) cron.push({fecha: p.nac, etiqueta: "Nacimiento", lugar: p.lugar_nac || "", fuentes: []});
-  (p.eventos || []).forEach(ev => cron.push({fecha: ev.fecha, etiqueta: ev.etiqueta || ev.tipo, lugar: ev.lugar || "", fuentes: ev.fuentes || []}));
+  (p.eventos || []).forEach(ev => cron.push({fecha: ev.fecha, etiqueta: ev.etiqueta || ev.tipo, lugar: ev.lugar || "", fuentes: ev.fuentes || [], nota: ev.nota || ""}));
   (p.fams || []).forEach(fid => { const f = F[fid]; if (f && f.matrimonio) cron.push({fecha: f.matrimonio, etiqueta: "Matrimonio", lugar: f.lugar_matrimonio || "", fuentes: []}); });
   if (p.defun) cron.push({fecha: p.defun, etiqueta: "Defunción", lugar: p.lugar_defun || "", fuentes: []});
   cron.sort((a, b) => (anioDe(a.fecha) || 9999) - (anioDe(b.fecha) || 9999));
-  h += `<div class="card"><h3>Cronología</h3>`;
-  if (!cron.length) h += "<p class='vacio'>Sin hechos fechados.</p>";
-  else {
-    h += `<table class="t"><thead><tr><th>Fecha</th><th>Hecho</th><th>Lugar</th><th>Fuentes</th></tr></thead><tbody>`;
-    cron.forEach(c => { h += `<tr><td>${esc(c.fecha || "—")}</td><td>${esc(c.etiqueta)}</td><td>${esc(c.lugar || "—")}</td><td>${(c.fuentes || []).map(esc).join(", ") || "—"}</td></tr>`; });
-    h += "</tbody></table>";
-  }
-  h += "</div>";
-  h += `<div class="card"><h3>Padres</h3>`;
-  if (activos.length){
-    h += "<ul class='limpia'>";
+  if (!cron.length) return "<p class='vacio'>Sin hechos fechados.</p>";
+  return `<ul class="cron">` + cron.map(c => `<li><span class="cron-fecha">${esc(c.fecha || "s. f.")}</span><span class="cron-hecho"><strong>${esc(c.etiqueta)}</strong>${c.lugar ? " · " + esc(c.lugar) : ""}${(c.fuentes || []).length ? ` <span class="sub">(${(c.fuentes || []).map(esc).join(", ")})</span>` : ""}${c.nota ? `<div class="sub">${esc(c.nota)}</div>` : ""}</span></li>`).join("") + `</ul>`;
+}
+function fichaComoSabe(p, id) {
+  let h = "";
+  const activos = (p.famc || []).filter(e => e.conf !== "REFUTED");
+  const refutados = (p.famc || []).filter(e => e.conf === "REFUTED");
+  if (activos.length) {
+    h += "<h4>Vínculo con los padres</h4>";
     activos.forEach(e => {
       const f = F[e.fam]; if (!f) return;
-      [["Padre", f.marido], ["Madre", f.mujer]].forEach(([rol, x]) => {
-        if (x && P[x]) h += `<li>${rol}: ${lnk(x)} ${chip(e.conf)} <span class="sub">${(e.fuentes||[]).map(esc).join(", ") || "sin fuente"}${e.nota ? " · " + esc(e.nota) : ""}</span></li>`;
+      [["Padre", f.marido], ["Madre", f.mujer]].filter(([, x]) => x && P[x]).forEach(([rol, x]) => {
+        h += `<p>${rol}: ${lnk(x)} ${chip(e.conf)}</p>`;
       });
+      h += (e.fuentes || []).length ? (e.fuentes || []).map(fichaCita).join("") : "<p class='vacio'>Sin fuente citada en el vínculo.</p>";
+      if (e.nota) h += `<p class="sub">${esc(e.nota)}</p>`;
     });
-    h += "</ul>";
-  } else { h += "<p class='vacio'>Sin padres activos en el árbol.</p>"; }
-  if (refutados.length){
-    h += "<h3>Vínculos refutados</h3><ul class='limpia'>";
+  }
+  if (refutados.length) {
+    h += "<h4>Vínculos refutados</h4>";
     refutados.forEach(e => {
       const f = F[e.fam] || {};
       const quien = [f.marido, f.mujer].filter(x => x && P[x]).map(lnk).join(" y ") || e.fam;
-      h += `<li>${quien} ${chip(e.conf)} <span class="sub">${esc(e.nota || "")} · ${(e.fuentes||[]).map(esc).join(", ")}</span></li>`;
+      h += `<p>${quien} ${chip("REFUTED")}</p><p class="sub">Motivo: ${esc(e.nota || "—")}</p>` + (e.fuentes || []).map(fichaCita).join("");
     });
-    h += "</ul>";
   }
-  h += "</div>";
-  h += `<div class="card"><h3>Cónyuge e hijos</h3>`;
-  if ((p.fams || []).length){
-    (p.fams || []).forEach(fid => {
-      const f = F[fid]; if (!f) return;
-      const otro = f.marido === id ? f.mujer : f.marido;
-      const hayDatos = !!(f.matrimonio || (f.hijos || []).length);
-      h += `<p>${otro && P[otro] ? "Cónyuge: " + lnk(otro) : (hayDatos ? "Cónyuge no visible en esta edición" : "Sin cónyuge en el árbol")}` +
-           `${f.matrimonio ? " · matrimonio " + esc(f.matrimonio) : ""}${f.lugar_matrimonio ? " · " + esc(f.lugar_matrimonio) : ""}</p>`;
-      if ((f.hijos || []).length){
-        h += "<ul class='limpia'>";
-        f.hijos.forEach(c => {
-          const hc = P[c]; if (!hc) return;
-          const e = (hc.famc || []).find(x => x.fam === fid);
-          h += `<li>${lnk(c)} <span class="sub">${anios(hc) ? esc(anios(hc)) : ""}</span> ${e ? chip(e.conf) : ""} <span class="sub">${e ? (e.fuentes||[]).map(esc).join(", ") || "sin fuente" : ""}</span></li>`;
-        });
-        h += "</ul>";
-      }
+  const conFuente = (p.eventos || []).filter(ev => (ev.fuentes || []).length);
+  if (conFuente.length) {
+    h += "<h4>Hechos con fuente</h4>";
+    conFuente.forEach(ev => {
+      h += `<p><strong>${esc(ev.etiqueta || ev.tipo)}</strong> <span class="sub">${esc(ev.fecha || "s. f.")}${ev.lugar ? " · " + esc(ev.lugar) : ""}</span></p>` + (ev.fuentes || []).map(fichaCita).join("");
+      if (ev.nota) h += `<p class="sub">${esc(ev.nota)}</p>`;
     });
-  } else h += "<p class='vacio'>Sin matrimonios registrados.</p>";
-  h += "</div>";
-  const fs = fuentesDe(p);
-  h += `<div class="card"><h3>Fuentes citadas</h3>`;
-  if (!fs.length) h += "<p class='vacio'>Sin fuentes citadas.</p>";
-  fs.forEach(sid => {
-    const s = S[sid]; if (!s) return;
-    h += `<p><strong>${esc(sid)} · ${esc(s.titulo)}</strong> <span class="sub">${esc(s.tipo)}${s.archivo ? " · " + esc(s.archivo) : ""}${s.consultado ? " · consultado " + esc(s.consultado) : ""}</span></p>`;
-    if (s.cita) h += `<blockquote>${esc(s.cita)}</blockquote>`;
+  }
+  if ((p.fuentes || []).length) {
+    h += "<h4>Fuentes de la persona</h4>" + (p.fuentes || []).map(fichaCita).join("");
+  }
+  if (!h) h = "<p class='vacio'>Sin fuentes citadas en el árbol.</p>";
+  return h + `<p><button class="lnk" data-vista="registros">Ver todos los registros →</button></p>`;
+}
+function fichaQueFalta(p, id) {
+  const nf = s => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  const nombre = nf(p.nombre);
+  const plano = String(id || "").replace(/@/g, "");
+  const items = [];
+  (D.preguntas || []).forEach(q => {
+    if (!q.abierta) return;
+    const t = nf(q.texto + " " + (q.bloque || ""));
+    if (t.includes(nombre) || (plano && t.includes(plano.toLowerCase()))) {
+      items.push(`<li><strong>${esc(q.id || "Pregunta")}</strong>: ${esc(q.texto)}${q.siguiente ? ` <span class="sub">→ ${esc(q.siguiente)}</span>` : ""}</li>`);
+    }
   });
-  h += "</div>";
+  (D.pistas.sin_padres || []).forEach(x => { if (x === id) items.push("<li>Sin padres en el árbol: línea abierta a investigar.</li>"); });
+  (D.pistas.provisionales || []).forEach(v => {
+    if (v.persona === id) items.push(`<li>Vínculo ${chip("PROVISIONAL")} con ${esc(v.fam)}: ${esc(v.nota || "solo pista")} <span class="sub">(${(v.fuentes || []).map(esc).join(", ")})</span></li>`);
+  });
+  (D.cobertura || []).forEach(c => {
+    const pers = (c.personas || []).map(x => String(x).replace(/@/g, ""));
+    const t = nf(c.objetivo || "");
+    if (pers.includes(plano) || t.includes(nombre)) {
+      items.push(`<li>Cobertura negativa <strong>${esc(c.id)}</strong>: ${esc(c.objetivo)} <span class="sub">· ${esc(c.estado || "")} · control: ${esc(c.control || "—")}</span></li>`);
+    }
+  });
+  (D.homonimos || []).forEach(h => {
+    if (h.nuestro_id === id) items.push(`<li>Homónimo descartado (<strong>${esc(h.id)}</strong> · ${esc(h.nombre)} · ${esc(h.decision)}): ${esc(h.evidencia_que_desempata)}</li>`);
+  });
+  if (!(p.famc || []).some(e => e.conf !== "REFUTED")) items.push("<li>Faltan los padres: buscar partida de nacimiento o bautismo.</li>");
+  return items.length ? "<ul class='limpia'>" + items.join("") + "</ul>" : "<p class='vacio'>Sin preguntas abiertas ni pistas asociadas.</p>";
+}
+
+function ficha(id) {
+  const p = P[id]; if (!p) return "<p class='vacio'>Sin persona seleccionada.</p>";
+  const activos = (p.famc || []).filter(e => e.conf !== "REFUTED");
+  const refutados = (p.famc || []).filter(e => e.conf === "REFUTED");
+  let h = `<div class="card ficha-hero">
+    <p class="sub hero-etiqueta">Ficha de persona</p>
+    <h2>${esc(p.nombre)}</h2>
+    <p class="hero-meta">${esc(anios(p) || "sin fechas")}${p.lugar_nac ? " · " + esc(p.lugar_nac) : ""}${p.privada ? " · " + chip("RESN privacy") : ""}</p>
+    <div class="hero-acciones">
+      <button type="button" class="icono" id="f-arbol" title="Ver en el árbol">Árbol</button>
+      <button type="button" class="icono" id="f-abanico" title="Abanico radial">Abanico</button>
+      <button type="button" class="icono" id="f-imprimir" title="Imprimir esta ficha">Imprimir</button>
+    </div>
+    ${p.nota ? `<p>${esc(p.nota)}</p>` : ""}
+    <dl class="kv">
+      <dt>Sexo</dt><dd>${esc(p.sexo || "—")}</dd>
+      <dt>Nacimiento</dt><dd>${esc(p.nac || "—")}${p.lugar_nac ? " · " + esc(p.lugar_nac) : ""}</dd>
+      <dt>Defunción</dt><dd>${esc(p.defun || "—")}${p.lugar_defun ? " · " + esc(p.lugar_defun) : ""}</dd></dl>
+  </div>`;
+  h += `<div class="card"><h3>Familia cercana</h3><div id="ego-wrap" class="ego-wrap"></div>`;
+  const partes = [];
+  if (activos.length) {
+    const ps = [];
+    activos.forEach(e => { const f = F[e.fam]; if (!f) return; [f.marido, f.mujer].forEach(x => { if (x && P[x]) ps.push(`${lnk(x)} ${chip(e.conf)}`); }); });
+    if (ps.length) partes.push("<p><strong>Padres:</strong> " + ps.join(" · ") + "</p>");
+  }
+  refutados.forEach(e => {
+    const f = F[e.fam] || {};
+    const quien = [f.marido, f.mujer].filter(x => x && P[x]).map(lnk).join(" y ") || e.fam;
+    partes.push(`<p><strong>Vínculo refutado:</strong> ${quien} ${chip("REFUTED")} <span class="sub">${esc(e.nota || "")}</span></p>`);
+  });
+  (p.fams || []).forEach(fid => {
+    const f = F[fid]; if (!f) return;
+    const otro = f.marido === id ? f.mujer : f.marido;
+    if (otro && P[otro]) partes.push(`<p><strong>Pareja:</strong> ${lnk(otro)}${f.matrimonio ? " · matrimonio " + esc(f.matrimonio) : ""}${f.lugar_matrimonio ? " · " + esc(f.lugar_matrimonio) : ""}</p>`);
+    if ((f.hijos || []).length) {
+      const hs = f.hijos.filter(c => P[c]).map(c => { const e = (P[c].famc || []).find(x => x.fam === fid); return `${lnk(c)} ${e ? chip(e.conf) : ""} <span class="sub">${e ? (e.fuentes || []).map(esc).join(", ") || "sin fuente" : ""}</span>`; });
+      if (hs.length) partes.push("<p><strong>Hijos:</strong> " + hs.join(" · ") + "</p>");
+    }
+  });
+  h += partes.join("") + "</div>";
+  h += `<div class="card"><h3>Cronología</h3>${fichaCronologia(p)}</div>`;
+  h += `<div class="card"><h3>Cómo se sabe</h3>${fichaComoSabe(p, id)}</div>`;
+  h += `<div class="card"><h3>Qué falta</h3>${fichaQueFalta(p, id)}</div>`;
   return h;
 }
 
@@ -281,6 +331,7 @@ function pintar(){
       const q = norm(f.value);
       document.querySelectorAll(".lado .persona").forEach(b => { b.style.display = norm(b.textContent).includes(q) ? "" : "none"; });
     };
+    if (window.fichaMontar) window.fichaMontar();
   }
   if (vista === "busqueda"){ const q = $("q"); if (q){ q.oninput = buscar; q.focus(); buscar(); } }
   if (vista === "arbol"){
