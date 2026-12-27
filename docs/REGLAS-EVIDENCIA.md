@@ -21,6 +21,18 @@ Cada vínculo hijo→familia (`1 FAMC @Fx@`) lleva `2 _CONF` y, salvo `REFUTED`,
 | `PROVISIONAL` | es una pista | solo un árbol ajeno, un índice sin imagen, una tradición oral sin fecha |
 | `REFUTED` | se investigó y no cuadra | se conserva el enlace y un `2 NOTE` con el motivo y la fuente que lo desmiente |
 
+### Independencia de las fuentes
+
+Una evidencia no vale más por repetirla en dos sitios que dicen lo mismo a partir del mismo
+papel:
+
+- **Un índice y la imagen del mismo registro cuentan una vez**: son la misma fuente; la
+  imagen (o la partida) es la que sostiene, el índice solo localiza.
+- **Dos transcripciones, dos copias o dos fichas del mismo acta tampoco son dos fuentes.**
+- **Un árbol ajeno que copia a otro no añade independencia**: se cuenta una vez.
+- Sí se refuerzan dos registros **distintos** que dicen lo mismo (p. ej. bautismo y
+  matrimonio que coinciden en los padres), o un registro y una entrevista independiente.
+
 ### Qué cuenta como registro primario
 
 - Partida o acta **de nacimiento, bautismo, matrimonio, defunción** (civil o parroquial).
@@ -46,6 +58,9 @@ Cada vínculo hijo→familia (`1 FAMC @Fx@`) lleva `2 _CONF` y, salvo `REFUTED`,
 - **Compilaciones familiares** (revistas de una familia, libros de un apellido, «costados»
   encargados por un pariente): `PROBABLE` como máximo; se registran con tipo
   `compilacion_familiar` y, si no citan el registro, no sostienen `PROVEN`.
+
+*(Idea de la regla de independencia adoptada de `IsaacGemal/family-history-starter`; ver
+«Ideas adoptadas» en la wiki.)*
 
 ## Homónimos y conflaciones
 

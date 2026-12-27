@@ -6,6 +6,15 @@ entrada coincide con la etiqueta (`git tag`) y con la *release* de GitHub.
 
 ## [Unreleased]
 
+- **Reglas de evidencia: independencia de las fuentes** (`docs/REGLAS-EVIDENCIA.md`): nueva
+  sección «Independencia de las fuentes» — un índice y la imagen del mismo registro cuentan
+  una vez; copias o transcripciones del mismo acta tampoco son dos fuentes; un árbol ajeno
+  que copia a otro no añade independencia; dos registros distintos concordantes sí se
+  refuerzan. Idea adoptada de `IsaacGemal/family-history-starter` (sin licencia; solo
+  concepto, citado en la wiki).
+- **Issue #14 (v0.5.0)**: «Hechos y eventos del GEDCOM (`EVEN`/`RESI`/`OCCU`/`BAPM`… con
+  `PLAC` y `SOUR`)» — leer, mostrar en ficha/Tiempo/Lugares e informes, y poblar lugares del
+  árbol de trabajo (hoy 0 `PLAC`).
 - **Corrección en `tools/sitio.py`**: `leer_preguntas()` ya no descarta las tareas
   `- [ ] **…**` / `- [x] **…**` que aparecen dentro de un bloque `Q-xx` (las de fuera
   siempre se leían). Detectado al portar v0.4.0 al árbol de trabajo real. Sin cambios en el
