@@ -89,6 +89,7 @@ python tools/reporte.py rama --formato todos --pdf     # línea directa (+ PDF o
 python tools/transcribir_anexos.py --fuente S2 --pdf acopio/anexo.pdf   # transcripción de un anexo
 python tools/render_visor.py                # visor imagen + transcripción → sitio/visor.html
 python tools/sitio.py                       # sitio de consulta (público por defecto; --privado local)
+python tools/sitio.py --edicion web         # ... edición para hospedar → sitio/web/ + assets/
 ```
 
 ## Estilo de las notas

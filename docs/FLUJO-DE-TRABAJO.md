@@ -164,13 +164,22 @@ python tools/render_visor.py --pdf acopio/anexo.pdf   # rasteriza las páginas c
 ## Sitio de consulta
 
 ```bash
-python tools/sitio.py                 # MODO PÚBLICO (por defecto): sin personas RESN → sitio/index.html + sitio/datos.json
+python tools/sitio.py                 # MODO PÚBLICO (por defecto), edición archivo: sin RESN → sitio/index.html + sitio/datos.json
 python tools/sitio.py --privado       # uso local: con RESN, privadas marcadas y texto de transcripciones
+python tools/sitio.py --edicion web   # edición para hospedar: sitio/web/ + assets/{sitio.css,sitio.js,datos.js,vendor/d3.min.js}
 ```
 
-- **`sitio.py`** (solo stdlib) lee `data/` y escribe un único `sitio/index.html` **autónomo**
-  (datos embebidos; sin `fetch()`, sin servidor, sin recursos remotos) más `sitio/datos.json`
-  con lo mismo. Derivados → `.gitignore`.
+- **`sitio.py`** (solo stdlib) lee `data/` y escribe el sitio. **Dos ediciones**:
+  - `archivo` (defecto): un único `sitio/index.html` **autónomo** (CSS, datos y JS
+    embebidos; sin `fetch()`, sin servidor, sin recursos remotos) más `sitio/datos.json`.
+  - `web`: `sitio/web/index.html` + `assets/` con rutas relativas (sin CDN), para servir con
+    caché y hospedar (Cloudflare Pages, ver `docs/DISENO-SITIO.md`).
+  CSS y JS viven versionados en `tools/sitio_assets/` (`sitio.css`, `sitio.js`) y el
+  subconjunto de **D3** (ISC) en `tools/sitio_assets/vendor/`. Derivados → `.gitignore`.
+- **Navegación**: rutas por hash (`#/familia/@I4@`, `#/arbol/@I4@`, `#/lugares`), atrás/adelante
+  del navegador, paleta de comandos `Ctrl+K` (vistas, personas, lugares, fuentes con ↑↓ y
+  Enter), tema claro/oscuro persistente (`localStorage`, arranca con el del sistema), CSS de
+  impresión y `prefers-reduced-motion`. Diseño y plan gráfico: `docs/DISENO-SITIO.md`.
 - **Modo público (defecto)**: excluye a las personas con `RESN privacy` (o
   confidential/private), sus vínculos y las fuentes que solo ellas citan; omite notas que
   empiezan por `privado:`; **no incluye el texto de las transcripciones** (puede nombrar

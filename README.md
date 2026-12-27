@@ -41,6 +41,7 @@ AGENTS.md                  reglas obligatorias para los agentes que trabajen en 
 docs/
   REGLAS-EVIDENCIA.md      qué sostiene cada nivel, cómo citar, conflictos entre fuentes
   FLUJO-DE-TRABAJO.md      ramas por pregunta, sesión con reloj, bitácora, worktrees, agentes
+  DISENO-SITIO.md          diseño del sitio gráfico (v0.7.0): D3, Mermaid, Cloudflare Pages, referencias
   RECURSOS.md              hardware, software y fuentes de donde salen los registros
   REPLICAR.md              lista de pasos para adoptar el método con tu propia familia
 data/
@@ -59,11 +60,12 @@ tools/
   reporte.py               informes legibles: estado, fuentes, persona y rama → informes/
   transcribir_anexos.py    PDF de un anexo → data/transcripciones/S<n>.md (capa de texto; OCR opcional)
   render_visor.py          visor autónomo imagen + transcripción → sitio/visor.html
-  sitio.py                 sitio de consulta estático (público por defecto) → sitio/index.html
+  sitio.py                 sitio de consulta estático (público por defecto) → sitio/index.html o sitio/web/
+  sitio_assets/            CSS, JS y vendor (D3, ISC) del sitio de consulta
   canario.py               canario de fuga: secretos ficticios que no deben salir a export/
   pii_check.py             PII y secretos en el árbol y la historia de Git (--history)
   semilla_ejemplo.py       genera el árbol de ejemplo (= el diff y la procedencia)
-  test_tools.py            114 pruebas de las herramientas
+  test_tools.py            117 pruebas de las herramientas
 investigacion/             preguntas.md (cola), bitacora.md (diario), directorios.md (guías)
 acopio/                    originales: no versionado
 export/                    versión pública generada: no versionado
@@ -80,11 +82,12 @@ cd alcornocal-bucare-open
 python tools/verify.py data/arbol.ged     # ✓ arbol.ged: sin problemas
 python tools/canario.py                   # canario de fuga: ningún secreto ficticio sale
 python tools/cobertura.py                 # tabla de generaciones del ejemplo
-python tools/test_tools.py                # 114 pruebas, OK
+python tools/test_tools.py                # 117 pruebas, OK
 python tools/pii_check.py --history       # PII y secretos: árbol e historia de Git
 python tools/homonimos.py                 # valida data/homonimos.json (homónimos)
-python tools/sitio.py                     # sitio de consulta (público, sin vivos) → sitio/index.html
+python tools/sitio.py                     # sitio de consulta (público, sin vivos) → sitio/index.html (un archivo)
 python tools/sitio.py --privado           # ... modo local: con RESN, privadas marcadas y transcripciones
+python tools/sitio.py --edicion web       # ... edición para hospedar: sitio/web/ + assets (CSS, JS, D3)
 python tools/render_visor.py              # visor de anexos (ejemplo S1) → sitio/visor.html
 python tools/transcribir_anexos.py --fuente S2 --pdf acopio/anexo.pdf   # transcripción de un PDF
 python tools/semilla_ejemplo.py           # regenera el árbol de ejemplo desde el script

@@ -1510,6 +1510,48 @@ class TestSitio(unittest.TestCase):
         self.assertEqual([g["id"] for g in d["grupos"]], ["todos", "robledal"])
         self.assertIn("@I4@", d["grupos"][1]["miembros"])
 
+    def test_edicion_web_artefactos_y_sin_vivos(self):
+        import sitio
+        d = self.dir / "web"
+        res = sitio.generar_sitio(self.base, publico=True, hoy="2026-12-26", edicion="web",
+                                  salida=d / "index.html")
+        self.assertEqual(res["edicion"], "web")
+        para = ["index.html", "datos.json", "assets/sitio.css", "assets/sitio.js",
+                "assets/datos.js", "assets/vendor/d3.min.js", "assets/vendor/d3.LICENSE.txt"]
+        for nombre in para:
+            self.assertTrue((d / nombre).exists(), nombre)
+        html = (d / "index.html").read_text(encoding="utf-8")
+        self.assertIn('href="assets/sitio.css"', html)
+        self.assertIn('src="assets/sitio.js"', html)
+        self.assertIn('src="assets/vendor/d3.min.js"', html)
+        self.assertIn('src="assets/datos.js"', html)
+        self.assertNotIn('href="http', html)
+        self.assertNotIn('src="http', html)
+        self.assertIn("ISC", (d / "assets/vendor/d3.LICENSE.txt").read_text(encoding="utf-8"))
+        self.assertIn("zoom", (d / "assets/vendor/d3.min.js").read_text(encoding="utf-8"))
+        datos_js = (d / "assets/datos.js").read_text(encoding="utf-8")
+        for mal in ("Lucía", "Carmen", "Marcos"):
+            self.assertNotIn(mal, datos_js)
+            self.assertNotIn(mal, html)
+
+    def test_routing_paleta_tema_e_impresion(self):
+        _, html = self._html()
+        for token in ('id="paleta"', 'id="btn-tema"', 'id="btn-buscar"', "palAbrir",
+                      "leerHash", "hashchange", "ponerHash", "prefers-color-scheme",
+                      "data-tema", "matchMedia"):
+            self.assertIn(token, html)
+        for token in ("@media print", "prefers-reduced-motion", 'html[data-tema="oscuro"]'):
+            self.assertIn(token, html)
+        self.assertIn("const D = ", html)
+
+    def test_cli_web(self):
+        import sitio
+        rc = sitio.main(["--base", str(self.base), "--edicion", "web",
+                         "--salida", str(self.dir / "w" / "index.html"), "--fecha", "2026-12-26"])
+        self.assertEqual(rc, 0)
+        self.assertTrue((self.dir / "w" / "index.html").exists())
+        self.assertTrue((self.dir / "w" / "assets" / "sitio.js").exists())
+
     def test_cli(self):
         import sitio
         rc = sitio.main(["--base", str(self.base), "--salida", str(self.dir / "x.html"),

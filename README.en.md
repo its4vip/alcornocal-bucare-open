@@ -55,12 +55,13 @@ git clone <url of your copy>
 cd alcornocal-bucare-open
 python tools/verify.py data/arbol.ged     # ✓ arbol.ged: sin problemas
 python tools/cobertura.py                 # generations table for the example
-python tools/test_tools.py                # 114 tests, OK
+python tools/test_tools.py                # 117 tests, OK
 python tools/canario.py                   # leak canary: no fake secret leaves to export/
 python tools/pii_check.py --history       # PII and secrets: tree and Git history
 python tools/homonimos.py                 # validate data/homonimos.json (namesake ledger)
-python tools/sitio.py                     # static query site (public, no living) → sitio/index.html
+python tools/sitio.py                     # static query site (public, no living) → sitio/index.html (single file)
 python tools/sitio.py --privado           # ... local mode: with RESN, private flags and transcriptions
+python tools/sitio.py --edicion web       # ... hosted edition: sitio/web/ + assets (CSS, JS, D3)
 python tools/render_visor.py              # attachment viewer (example S1) → sitio/visor.html
 python tools/transcribir_anexos.py --fuente S2 --pdf acopio/anexo.pdf   # PDF → transcription
 python tools/exportar_publico.py          # public copy without living people → export/

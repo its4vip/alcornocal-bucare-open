@@ -6,6 +6,19 @@ entrada coincide con la etiqueta (`git tag`) y con la *release* de GitHub.
 
 ## [Unreleased]
 
+- **Base del sitio gráfico (issue #15, v0.7.0)**: CSS/JS salen del string Python a
+  `tools/sitio_assets/{sitio.css,sitio.js}`; **D3 vendorizado** (subconjunto ISC:
+  selection, array, shape, scale, axis, zoom, transition, hierarchy; 159 KB min / ~51 KB gz,
+  + `d3.LICENSE.txt`). `sitio.py --edicion web` genera `sitio/web/index.html` + `assets/`
+  (rutas relativas, sin CDN); la edición `archivo` (defecto) sigue siendo un único HTML.
+  Navegación por hash (`#/familia/@I4@`, `#/lugares`, atrás/adelante), paleta de comandos
+  `Ctrl+K` (vistas, personas, lugares, fuentes; ↑↓/Enter/Esc), tema oscuro por
+  `prefers-color-scheme` con botón y `localStorage`, CSS de impresión y
+  `prefers-reduced-motion`. Nota de diseño `docs/DISENO-SITIO.md` (decisiones, referencias y
+  licencias: Topola Apache-2.0, family-chart MIT, Gramps Web AGPL-3.0, webtrees GPL-3.0 —
+  ideas; D3 ISC vendorizado) y milestone **v0.7.0 — Sitio gráfico** con issues #16–#22.
+  Probado en navegador: enlace profundo, paleta, tema oscuro y atrás. 3 pruebas nuevas (117).
+
 - **Eventos y lugares del GEDCOM (issue #14, v0.5.0)**: `tools/gedcom.py` lee hechos no
   vitales (`BAPM/CHR`, `RESI`, `OCCU`, `EMIG`, `IMMI`, `NATU`, `CONF`, `WILL/PROB`,
   `BURI/CREM`, `ADOP`, `GRAD`, `RETI`, `EVEN`+`2 TYPE`) en personas y familias, con `DATE`,
