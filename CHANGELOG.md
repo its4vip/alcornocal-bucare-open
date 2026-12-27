@@ -6,6 +6,21 @@ entrada coincide con la etiqueta (`git tag`) y con la *release* de GitHub.
 
 ## [Unreleased]
 
+- **Línea de tiempo de vidas (issue #18, v0.7.0)**: la vista **Tiempo** pasa de tabla a SVG
+  con `tools/sitio_assets/tiempo.js`: layout puro `SitioTiempoLayout.layoutTimeline` (carril
+  por persona ordenado por nacimiento; barra nacimiento→defunción; **punto** si falta la
+  defunción; dominio redondeado a décadas; banda «sin fecha» para quien no tiene fechas) y
+  render D3 (`d3.axisTop`, `d3.scaleLinear`, `d3.zoom`): eje de años con **zoom/arrastre
+  horizontal** y «Ajustar», nombres a la izquierda, marcas de color por hito (`Bautismo`,
+  `Residencia`, `Oficio`, `Censo`…), tooltip al pasar/enfocar, clic o Enter → ficha. Filtros
+  por **generación** (distancia BFS al foco del árbol), **rama** (primer apellido) y **hito**
+  (todos / solo vitales / un tipo). Tabla «Lista en texto (accesible)» debajo. Datos: sitio
+  añade `anio_nac`/`anio_defun` a cada persona. 3 pruebas nuevas (127): layout (orden,
+  dominio 1900–1970, barras vs puntos, x de borde y punto medio), caso sin fechas (vacío sin
+  error) y HTML (controles, SVG, ejes, zoom, assets web). Revisado en navegador: 10 carriles
+  y 4 marcas en el ejemplo, tooltip, filtros (Rama Robledal → 4; hito Residencia → 1), rueda
+  hace zoom y «Ajustar» restaura, clic abre la ficha.
+
 - **Abanico radial y export vectorial (issue #17, v0.7.0)**: cuarta vista del grafo
   («Abanico») con `SitioGrafoLayout.layoutAbanico` (puro, determinista): semicírculo
   superior, foco en el disco central, anillos por generación (hasta 6), **colores por rama

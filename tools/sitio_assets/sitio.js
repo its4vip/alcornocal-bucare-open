@@ -168,26 +168,17 @@ function vArbol(){
 }
 
 function vTiempo(){
-  const filas = [];
-  Object.keys(P).forEach(id => {
-    const p = P[id];
-    if (p.nac) filas.push({id, anio: anioDe(p.nac), fecha: p.nac, etiqueta: "Nacimiento", lugar: p.lugar_nac || ""});
-    (p.eventos || []).forEach(ev => filas.push({id, anio: anioDe(ev.fecha), fecha: ev.fecha, etiqueta: ev.etiqueta || ev.tipo, lugar: ev.lugar || ""}));
-    if (p.defun) filas.push({id, anio: anioDe(p.defun), fecha: p.defun, etiqueta: "Defunción", lugar: p.lugar_defun || ""});
-  });
-  const por = {};
-  filas.forEach(f => { const k = f.anio ? f.anio : "sin fecha"; (por[k] = por[k] || []).push(f); });
-  const claves = Object.keys(por).sort((a, b) => a === "sin fecha" ? 1 : b === "sin fecha" ? -1 : a - b);
-  let max = 1; claves.forEach(k => { if (k !== "sin fecha") max = Math.max(max, por[k].length); });
-  let h = `<h2>Tiempo: hechos por año</h2><table class="t"><thead><tr><th>Año</th><th>Hechos</th></tr></thead><tbody>`;
-  claves.forEach(k => {
-    const cuantos = por[k].length;
-    const items = por[k].map(f => `${lnk(f.id)} <span class="sub">${esc(f.etiqueta)}${f.lugar ? " · " + esc(f.lugar) : ""}${k === "sin fecha" && f.fecha ? " · " + esc(f.fecha) : ""}</span>`).join(" · ");
-    h += `<tr><td>${esc(k)}</td><td>` + (k === "sin fecha" ? "" : `<div class="barra" style="width:${Math.max(4, Math.round(100 * cuantos / max))}%;max-width:180px"></div>`) +
-         `<div>${items}</div></td></tr>`;
-  });
-  h += "</tbody></table>";
-  return h;
+  return `<h2>Tiempo: línea de vidas</h2>
+    <div class="tl-controles" role="toolbar" aria-label="Controles de la línea de tiempo">
+      <label class="sub">Generación <select id="tl-gen" aria-label="Filtrar por generación"></select></label>
+      <label class="sub">Rama <select id="tl-rama" aria-label="Filtrar por rama (primer apellido)"></select></label>
+      <label class="sub">Hitos <select id="tl-evento" aria-label="Filtrar hitos"></select></label>
+      <button type="button" class="icono" id="tl-fit" title="Volver al rango completo de años">Ajustar</button>
+    </div>
+    <div class="tl-wrap" id="tl-wrap"></div>
+    <div id="tl-tip" class="tl-tip oculto" role="status"></div>
+    <p class="sub tl-ayuda">Barra = vida (nacimiento → defunción) · punto = sin fecha de defunción · marcas de color = hechos del árbol · rueda o arrastre sobre el gráfico: zoom/desplazamiento horizontal · clic o Enter en un nombre, barra o marca: ficha</p>
+    <details class="card"><summary>Lista en texto (accesible)</summary><div id="tl-lista"></div></details>`;
 }
 function anioDe(f){ const m = /(\d{4})/.exec(f || ""); return m ? +m[1] : 0; }
 
@@ -296,6 +287,7 @@ function pintar(){
     const v = $("volver-ficha"); if (v) v.onclick = () => abrir(actual);
     if (window.grafoMontar) window.grafoMontar();
   }
+  if (vista === "tiempo" && window.tiempoMontar) window.tiempoMontar();
 }
 
 document.addEventListener("click", ev => {

@@ -166,6 +166,7 @@ def recolectar(base: Path, publico: bool = True, hoy: str | None = None) -> dict
         personas[pid] = {
             "id": pid, "nombre": p.nombre, "sexo": p.sexo,
             "nac": p.nacimiento, "defun": p.defuncion,
+            "anio_nac": anio(p.nacimiento) or 0, "anio_defun": anio(p.defuncion) or 0,
             "lugar_nac": p.lugar_nacimiento, "lugar_defun": p.lugar_defuncion,
             "eventos": eventos,
             "famc": famc, "fams": fams, "fuentes": fuentes_p, "nota": nota,
@@ -270,6 +271,7 @@ def _assets() -> dict[str, str]:
         "css": (ASSETS / "sitio.css").read_text(encoding="utf-8"),
         "js": (ASSETS / "sitio.js").read_text(encoding="utf-8"),
         "grafo": (ASSETS / "grafo.js").read_text(encoding="utf-8"),
+        "tiempo": (ASSETS / "tiempo.js").read_text(encoding="utf-8"),
         "d3": (ASSETS / "vendor" / "d3.min.js").read_text(encoding="utf-8"),
         "d3_licencia": (ASSETS / "vendor" / "d3.LICENSE.txt").read_text(encoding="utf-8"),
     }
@@ -302,6 +304,7 @@ def generar_sitio(base: Path, publico: bool = True, hoy: str | None = None,
         (adir / "sitio.css").write_text(assets["css"], encoding="utf-8", newline="\n")
         (adir / "sitio.js").write_text(assets["js"], encoding="utf-8", newline="\n")
         (adir / "grafo.js").write_text(assets["grafo"], encoding="utf-8", newline="\n")
+        (adir / "tiempo.js").write_text(assets["tiempo"], encoding="utf-8", newline="\n")
         (adir / "datos.js").write_text("const D = " + _datos_js(datos) + ";\n",
                                        encoding="utf-8", newline="\n")
         (adir / "vendor" / "d3.min.js").write_text(assets["d3"], encoding="utf-8", newline="\n")
@@ -368,7 +371,8 @@ def plantilla(datos: dict, assets: dict | None = None) -> str:
             .replace("__DATOS_SCRIPT__", "<script>\nconst D = " + _datos_js(datos) + ";\n</script>")
             .replace("__JS_SCRIPT__", "<script>\n" + assets["d3"].rstrip() + "\n</script>\n"
                      "<script>\n" + assets["js"].rstrip() + "\n</script>\n"
-                     "<script>\n" + assets["grafo"].rstrip() + "\n</script>"))
+                     "<script>\n" + assets["grafo"].rstrip() + "\n</script>\n"
+                     "<script>\n" + assets["tiempo"].rstrip() + "\n</script>"))
 
 
 def _html_web(datos: dict) -> str:
@@ -380,7 +384,8 @@ def _html_web(datos: dict) -> str:
             .replace("__JS_SCRIPT__",
                      '<script src="assets/vendor/d3.min.js"></script>\n'
                      '<script src="assets/sitio.js"></script>\n'
-                     '<script src="assets/grafo.js"></script>'))
+                     '<script src="assets/grafo.js"></script>\n'
+                     '<script src="assets/tiempo.js"></script>'))
 
 
 def main(argv: list[str] | None = None) -> int:

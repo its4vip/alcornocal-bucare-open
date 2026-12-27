@@ -1594,6 +1594,93 @@ class TestGrafo(unittest.TestCase):
             self.assertTrue((d / "w" / "assets" / "grafo.js").exists())
 
 
+class TestTiempo(unittest.TestCase):
+    """Línea de tiempo de vidas (#18): layout puro determinista (node) y HTML."""
+
+    _P = {
+        "@A@": {"anio_nac": 1900, "anio_defun": 1970, "nac": "1900", "defun": "1970",
+                "eventos": [{"fecha": "1940-02-01"}, {"fecha": "1950"}]},
+        "@B@": {"anio_nac": 1925, "anio_defun": 0, "nac": "1925-03-01", "defun": "", "eventos": []},
+        "@C@": {"anio_nac": 1910, "anio_defun": 1960, "nac": "ABT 1910", "defun": "ABT 1960",
+                "eventos": []},
+        "@D@": {"anio_nac": 0, "anio_defun": 0, "nac": "", "defun": "", "eventos": []},
+        "@E@": {"anio_nac": 0, "anio_defun": 1930, "nac": "", "defun": "1930",
+                "eventos": [{"fecha": "1920"}]},
+    }
+
+    def _layout(self, P=None, opts=None):
+        import shutil
+        import subprocess
+        node = shutil.which("node")
+        if not node:
+            self.skipTest("node no disponible")
+        entradas = {"P": P or self._P, "opts": opts or {"ancho": 1000, "mIzq": 170, "mDer": 30}}
+        script = (
+            "const fs=require('fs'); const g=require(process.argv[1]);"
+            "const c=JSON.parse(fs.readFileSync(0,'utf8'));"
+            "const a=g.layoutTimeline(c.P,c.opts); const b=g.layoutTimeline(c.P,c.opts);"
+            "console.log(JSON.stringify({r:a, det:JSON.stringify(a)===JSON.stringify(b),"
+            "x:g.xAnio(1935,a.a0,a.a1,a.ancho,a.mIzq,a.mDer), x0:g.xAnio(a.a0,a.a0,a.a1,a.ancho,a.mIzq,a.mDer),"
+            "x1:g.xAnio(a.a1,a.a0,a.a1,a.ancho,a.mIzq,a.mDer)}));"
+        )
+        r = subprocess.run([node, "-e", script, str(TOOLS / "sitio_assets" / "tiempo.js")],
+                           input=json.dumps(entradas), capture_output=True, text=True, timeout=60)
+        self.assertEqual(r.returncode, 0, r.stderr[-400:])
+        return json.loads(r.stdout)
+
+    def test_carriles_orden_dominio_y_puntos(self):
+        o = self._layout()
+        r = o["r"]
+        self.assertTrue(o["det"])
+        self.assertFalse(r["vacio"])
+        self.assertEqual((r["a0"], r["a1"]), (1900, 1970))
+        self.assertEqual([c["id"] for c in r["carriles"]], ["@A@", "@C@", "@B@", "@E@"])
+        self.assertEqual(r["sinFecha"], ["@D@"])
+        por = {c["id"]: c for c in r["carriles"]}
+        self.assertFalse(por["@A@"]["punto"])          # 1900–1970: barra
+        self.assertFalse(por["@C@"]["punto"])          # ABT 1910–ABT 1960: barra
+        self.assertTrue(por["@B@"]["punto"])           # sin defunción: punto
+        self.assertTrue(por["@E@"]["punto"])           # solo defunción: punto
+        self.assertEqual(por["@A@"]["x_ini"], 170)     # mIzq
+        self.assertEqual(por["@A@"]["x_fin"], 970)     # ancho - mDer
+        xs = [c["x_ini"] for c in r["carriles"]]
+        self.assertEqual(xs, sorted(xs))
+        self.assertAlmostEqual(o["x0"], 170)
+        self.assertAlmostEqual(o["x1"], 970)
+        self.assertAlmostEqual(o["x"], 170 + (1935 - 1900) / 70 * 800)
+        ys = [c["y"] for c in r["carriles"]]
+        self.assertEqual(ys, sorted(ys))
+        self.assertGreater(r["alto"], ys[-1])
+
+    def test_sin_fechas_es_vacio_y_sin_error(self):
+        o = self._layout(P={"@X@": {"anio_nac": 0, "anio_defun": 0, "nac": "", "defun": "",
+                                     "eventos": []}})
+        r = o["r"]
+        self.assertTrue(r["vacio"])
+        self.assertEqual(r["carriles"], [])
+        self.assertEqual(r["sinFecha"], ["@X@"])
+
+    def test_html_con_linea_de_tiempo(self):
+        import sitio
+        with tempfile.TemporaryDirectory() as tmp:
+            d = Path(tmp)
+            sitio.generar_sitio(TOOLS.parent, hoy="2026-12-26", salida=d / "i.html",
+                                datos_json=d / "d.json")
+            html = (d / "i.html").read_text(encoding="utf-8")
+            for token in ("tl-wrap", "tl-gen", "tl-rama", "tl-evento", "tl-fit", "tiempoMontar",
+                          "tl-eje", "tl-barra", "tl-punto", "tl-marca", "d3.axisTop",
+                          "d3.zoom", "Lista en texto", "anio_nac"):
+                self.assertIn(token, html)
+            datos = json.loads((d / "d.json").read_text(encoding="utf-8"))
+            self.assertEqual(datos["personas"]["@I2@"]["anio_nac"], 1948)
+            self.assertEqual(datos["personas"]["@I4@"]["anio_defun"], 1990)
+            sitio.generar_sitio(TOOLS.parent, hoy="2026-12-26", edicion="web",
+                                salida=d / "w" / "index.html")
+            wh = (d / "w" / "index.html").read_text(encoding="utf-8")
+            self.assertIn('src="assets/tiempo.js"', wh)
+            self.assertTrue((d / "w" / "assets" / "tiempo.js").exists())
+
+
 class TestEventos(unittest.TestCase):
     """Eventos no vitales: lectura, puerta (check 2b), ejemplo, sitio e informes."""
 
