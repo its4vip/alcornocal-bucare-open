@@ -36,7 +36,7 @@ window.addEventListener("hashchange", () => {
 
 function fichaCita(sid) {
   const s = S[sid]; if (!s) return "";
-  return `<div class="cs-fuente"><strong>${esc(sid)} · ${esc(s.titulo)}</strong> <span class="sub">${esc(s.tipo || "")}${s.archivo ? " · " + esc(s.archivo) : ""}</span>${s.cita ? `<blockquote>${esc(s.cita)}</blockquote>` : ""}</div>`;
+  return `<div class="cs-fuente"><strong><span class="cid">${esc(sid)}</span> · ${esc(s.titulo)}</strong> <span class="sub">${esc(s.tipo || "")}${s.archivo ? " · " + esc(s.archivo) : ""}</span>${s.cita ? `<blockquote>${esc(s.cita)}</blockquote>` : ""}</div>`;
 }
 function fichaCronologia(p) {
   const cron = [];
@@ -94,7 +94,7 @@ function fichaQueFalta(p, id) {
     if (!q.abierta) return;
     const t = nf(q.texto + " " + (q.bloque || ""));
     if (t.includes(nombre) || (plano && t.includes(plano.toLowerCase()))) {
-      items.push(`<li><strong>${esc(q.id || "Pregunta")}</strong>: ${esc(q.texto)}${q.siguiente ? ` <span class="sub">→ ${esc(q.siguiente)}</span>` : ""}</li>`);
+      items.push(`<li><strong><span class="cid">${esc(q.id || "Pregunta")}</span></strong>: ${esc(q.texto)}${q.siguiente ? ` <span class="sub">→ ${esc(q.siguiente)}</span>` : ""}</li>`);
     }
   });
   (D.pistas.sin_padres || []).forEach(x => { if (x === id) items.push("<li>Sin padres en el árbol: línea abierta a investigar.</li>"); });
@@ -105,11 +105,11 @@ function fichaQueFalta(p, id) {
     const pers = (c.personas || []).map(x => String(x).replace(/@/g, ""));
     const t = nf(c.objetivo || "");
     if (pers.includes(plano) || t.includes(nombre)) {
-      items.push(`<li>Cobertura negativa <strong>${esc(c.id)}</strong>: ${esc(c.objetivo)} <span class="sub">· ${esc(c.estado || "")} · control: ${esc(c.control || "—")}</span></li>`);
+      items.push(`<li>Cobertura negativa <strong><span class="cid">${esc(c.id)}</span></strong>: ${esc(c.objetivo)} <span class="sub">· ${esc(c.estado || "")} · control: ${esc(c.control || "—")}</span></li>`);
     }
   });
   (D.homonimos || []).forEach(h => {
-    if (h.nuestro_id === id) items.push(`<li>Homónimo descartado (<strong>${esc(h.id)}</strong> · ${esc(h.nombre)} · ${esc(h.decision)}): ${esc(h.evidencia_que_desempata)}</li>`);
+    if (h.nuestro_id === id) items.push(`<li>Homónimo descartado (<strong><span class="cid">${esc(h.id)}</span></strong> · ${esc(h.nombre)} · ${esc(h.decision)}): ${esc(h.evidencia_que_desempata)}</li>`);
   });
   if (!(p.famc || []).some(e => e.conf !== "REFUTED")) items.push("<li>Faltan los padres: buscar partida de nacimiento o bautismo.</li>");
   return items.length ? "<ul class='limpia'>" + items.join("") + "</ul>" : "<p class='vacio'>Sin preguntas abiertas ni pistas asociadas.</p>";

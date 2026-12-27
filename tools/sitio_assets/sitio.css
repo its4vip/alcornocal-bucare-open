@@ -226,3 +226,34 @@
   .cs-fuente{border-left:3px solid var(--line);padding:2px 0 2px 10px;margin:6px 0}
   .cs-fuente blockquote{margin:4px 0 0}
   .card h4{font-size:12.5px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:12px 0 4px}
+
+  /* --- narrativa: recorrido guiado, presentación y resaltar evidencia (issue #20) --- */
+  .tour{position:fixed;left:0;right:0;bottom:0;z-index:55;background:var(--panel);border-top:1px solid var(--line);
+        box-shadow:0 -8px 24px rgba(0,0,0,.18)}
+  .tour.oculto{display:none}
+  .tour-prog{height:4px;background:var(--line)}
+  #tour-barra{height:4px;background:var(--accent);width:0;transition:width .25s ease}
+  .tour-caja{max-width:960px;margin:0 auto;padding:10px 16px 12px}
+  .tour-caja h3{margin:2px 0 4px;font-size:15px}
+  .tour-caja p{margin:4px 0}
+  .tour-botones{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+  .tour-botones button:disabled{opacity:.45;cursor:default}
+  .destello{animation:destello .35s ease}
+  @keyframes destello{from{opacity:.25}to{opacity:1}}
+  #sel-evidencia{font-size:12px}
+  body[data-evidencia="PROVEN"] .glink:not(.c-PROVEN), body[data-evidencia="PROVEN"] .gsector:not(.c-PROVEN),
+  body[data-evidencia="PROBABLE"] .glink:not(.c-PROBABLE), body[data-evidencia="PROBABLE"] .gsector:not(.c-PROBABLE),
+  body[data-evidencia="PROVISIONAL"] .glink:not(.c-PROVISIONAL), body[data-evidencia="PROVISIONAL"] .gsector:not(.c-PROVISIONAL),
+  body[data-evidencia="REFUTED"] .glink:not(.c-REFUTED), body[data-evidencia="REFUTED"] .gsector:not(.c-REFUTED){opacity:.12}
+  body[data-evidencia="PROVEN"] .glink.c-PROVEN, body[data-evidencia="PROVEN"] .gsector.c-PROVEN,
+  body[data-evidencia="PROBABLE"] .glink.c-PROBABLE, body[data-evidencia="PROBABLE"] .gsector.c-PROBABLE,
+  body[data-evidencia="PROVISIONAL"] .glink.c-PROVISIONAL, body[data-evidencia="PROVISIONAL"] .gsector.c-PROVISIONAL,
+  body[data-evidencia="REFUTED"] .glink.c-REFUTED, body[data-evidencia="REFUTED"] .gsector.c-REFUTED{stroke-width:3.2}
+  body.presentacion header.top .meta, body.presentacion #modo,
+  body.presentacion #btn-buscar, body.presentacion #btn-tema, body.presentacion #sel-evidencia,
+  body.presentacion .gcontroles, body.presentacion .tl-controles, body.presentacion .gleyenda,
+  body.presentacion .tl-ayuda, body.presentacion .lado, body.presentacion .cid,
+  body.presentacion .chip, body.presentacion .gpanel .sub{display:none!important}
+  body.presentacion .cols{grid-template-columns:1fr}
+  summary{cursor:pointer}
+  @media print{ .tour{display:none!important} }

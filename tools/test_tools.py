@@ -1594,6 +1594,63 @@ class TestGrafo(unittest.TestCase):
             self.assertTrue((d / "w" / "assets" / "grafo.js").exists())
 
 
+class TestNarrativa(unittest.TestCase):
+    """Narrativa (#20): recorrido guiado válido y controles de presentación/evidencia."""
+
+    def test_relato_valido_en_el_ejemplo(self):
+        import sitio
+        d = sitio.recolectar(TOOLS.parent, publico=True)
+        relato = d["relato"]
+        self.assertGreaterEqual(len(relato), 4)
+        for p in relato:
+            self.assertIn(p["vista"], ("familia", "arbol", "tiempo", "lugares", "registros",
+                                       "grupos", "busqueda", "pistas", "preguntas"))
+            self.assertTrue(p["titulo"].strip())
+            self.assertTrue(p["texto"].strip())
+            texto = p["titulo"] + " " + p["texto"]
+            for marca in ("@I", "@S", "@F", "RESN", "_CONF"):
+                self.assertNotIn(marca, texto)
+            if p.get("persona"):
+                self.assertIn(p["persona"], d["personas"])
+            if p.get("grafo"):
+                self.assertIn(p["grafo"], ("pedigri", "descendencia", "hourglass", "abanico"))
+        vistas = {p["vista"] for p in relato}
+        self.assertEqual(vistas, {"familia", "arbol", "tiempo", "preguntas"})
+        grafos = {p.get("grafo") for p in relato if p["vista"] == "arbol"}
+        self.assertEqual(grafos, {"pedigri", "abanico"})
+        ref = [p for p in relato if p.get("persona") == "@I11@"]
+        self.assertEqual(len(ref), 1)                    # la parada del vínculo refutado
+        self.assertIn("desmintió", ref[0]["texto"])
+        self.assertIn("homónimo", ref[0]["texto"])       # cita el ledger de homónimos
+
+    def test_relato_valido_en_privado(self):
+        import sitio
+        d = sitio.recolectar(TOOLS.parent, publico=False)
+        for p in d["relato"]:
+            if p.get("persona"):
+                self.assertIn(p["persona"], d["personas"])
+            self.assertNotIn("@I", p["texto"])
+
+    def test_html_con_narrativa(self):
+        import sitio
+        with tempfile.TemporaryDirectory() as tmp:
+            d = Path(tmp)
+            sitio.generar_sitio(TOOLS.parent, hoy="2026-12-26", salida=d / "i.html",
+                                datos_json=d / "d.json")
+            html = (d / "i.html").read_text(encoding="utf-8")
+            for token in ("btn-tour", "btn-presentar", "sel-evidencia", 'id="tour"',
+                          "tour-barra", "tour-next", "tour-prev", "tour-salir",
+                          "Narrativa", "aplicarParada", "presentacion", "data-evidencia",
+                          'body.presentacion', ".destello", "Recorrido", "Presentar",
+                          '"relato"', "relato"):
+                self.assertIn(token, html)
+            sitio.generar_sitio(TOOLS.parent, hoy="2026-12-26", edicion="web",
+                                salida=d / "w" / "index.html")
+            wh = (d / "w" / "index.html").read_text(encoding="utf-8")
+            self.assertIn('src="assets/narrativa.js"', wh)
+            self.assertTrue((d / "w" / "assets" / "narrativa.js").exists())
+
+
 class TestFicha(unittest.TestCase):
     """Ficha narrativa (#19): ego-grafo (layout puro) y bloques de la ficha."""
 

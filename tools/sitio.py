@@ -107,6 +107,92 @@ def _texto_transcripcion(base: Path, ruta_rel: str) -> str:
     return "\n\n".join(partes)
 
 
+def _relato(personas: dict, familias: dict, homonimos: list, preguntas: list, pistas: dict,
+            raiz_vis: str) -> list[dict]:
+    """Recorrido guiado (issue #20): paradas legibles, sin IDs ni jerga."""
+    if not personas:
+        return []
+
+    def nombre(pid: str) -> str:
+        return personas[pid]["nombre"]
+
+    def num_id(pid: str) -> int:
+        return int(re.sub(r"\D", "", pid) or 0)
+
+    def conexiones(pid: str) -> int:
+        p = personas[pid]
+        return len(p.get("famc", [])) + len(p.get("fams", []))
+
+    def antepasados(pid: str) -> int:
+        vistos: set[str] = set()
+        frontera, total = [pid], 0
+        while frontera:
+            sig = []
+            for x in frontera:
+                for e in personas[x].get("famc", []):
+                    if e["conf"] == "REFUTED":
+                        continue
+                    f = familias.get(e["fam"])
+                    if not f:
+                        continue
+                    for par in (f["marido"], f["mujer"]):
+                        if par and par in personas and par not in vistos:
+                            vistos.add(par)
+                            total += 1
+                            sig.append(par)
+            frontera = sig
+        return total
+
+    raiz = raiz_vis if raiz_vis in personas else max(personas, key=lambda x: (conexiones(x), -num_id(x)))
+    paradas: list[dict] = []
+    paradas.append({
+        "vista": "familia", "persona": raiz,
+        "titulo": "Una familia, sus papeles y sus dudas",
+        "texto": f"Empezamos por {nombre(raiz)}. Cada dato de esta ficha se apoya en un papel o "
+                 "en alguien que lo contó; lo que aún no se sabe queda aparte, a la vista."})
+    mejor = max(personas, key=lambda x: (antepasados(x), -num_id(x)))
+    if antepasados(mejor) >= 2:
+        paradas.append({
+            "vista": "arbol", "grafo": "pedigri", "persona": mejor,
+            "titulo": "De dónde viene la familia",
+            "texto": f"El árbol de {nombre(mejor)} sube por padres y madres. El estilo de cada "
+                     "línea dice lo firme que es la prueba: las pistas van punteadas."})
+        paradas.append({
+            "vista": "arbol", "grafo": "abanico", "persona": mejor,
+            "titulo": "Todo el abanico de un vistazo",
+            "texto": "El mismo árbol en forma de abanico: cada rama tiene su color y las casillas "
+                     "rayadas son antepasados que todavía no conocemos."})
+    refutados = [(pid, e) for pid, p in personas.items() for e in p.get("famc", [])
+                 if e["conf"] == "REFUTED"]
+    if refutados:
+        pid, e = refutados[0]
+        f = familias.get(e["fam"], {})
+        quien = " y ".join([nombre(x) for x in (f.get("marido"), f.get("mujer"))
+                            if x and x in personas]) or "sus padres"
+        hom = next((h for h in homonimos if h.get("nuestro_id") == pid), None)
+        extra = f" El homónimo quedó anotado como «{hom['nombre']}» ({hom['decision']})." if hom else ""
+        motivo = (e.get("nota") or "").strip()
+        if len(motivo) > 200:
+            motivo = motivo[:197].rsplit(" ", 1)[0] + "…"
+        texto = (f"{nombre(pid)} figuraba como hijo o hija de {quien}, pero el papel lo desmintió. "
+                 f"{motivo}{extra}")
+        paradas.append({"vista": "familia", "persona": pid,
+                        "titulo": "Una pista que resultó falsa", "texto": texto})
+    if any(p.get("anio_nac") for p in personas.values()):
+        paradas.append({
+            "vista": "tiempo", "titulo": "La vida en el tiempo",
+            "texto": "Cada barra es una vida y cada marca, un hecho documentado. Las que "
+                     "terminan en punto no tienen fecha de defunción conocida."})
+    abiertas = sum(1 for q in preguntas if q.get("abierta"))
+    if abiertas or pistas.get("sin_padres") or pistas.get("provisionales"):
+        paradas.append({
+            "vista": "preguntas", "titulo": "Lo que aún falta",
+            "texto": (f"Quedan {abiertas} pregunta(s) abiertas" if abiertas else "Quedan cabos sueltos")
+                     + " y búsquedas que ya se hicieron sin éxito; también están los vínculos que "
+                     "solo son pistas. Es el mapa de lo que viene después."})
+    return paradas
+
+
 def recolectar(base: Path, publico: bool = True, hoy: str | None = None) -> dict:
     """Construye el diccionario de datos del sitio (personas, familias, fuentes, lugares,
     grupos, preguntas, cobertura, homónimos, pistas)."""
@@ -250,6 +336,8 @@ def recolectar(base: Path, publico: bool = True, hoy: str | None = None) -> dict
                            "criterio": g.get("criterio", ""), "miembros": miembros})
 
     raiz_vis = raiz if raiz in personas else ""
+    pistas = {"sin_padres": sin_padres, "provisionales": provisionales}
+    relato = _relato(personas, familias, homonimos, preguntas, pistas, raiz_vis)
     return {
         "meta": {"titulo": "Sitio de consulta — Proyecto Alcornocal Bucare",
                  "generado": hoy, "modo": "publico" if publico else "privado",
@@ -257,7 +345,7 @@ def recolectar(base: Path, publico: bool = True, hoy: str | None = None) -> dict
         "personas": personas, "familias": familias, "fuentes": fuentes,
         "lugares": lista_lugares, "grupos": grupos_vis, "preguntas": preguntas,
         "cobertura": cobertura, "homonimos": homonimos,
-        "pistas": {"sin_padres": sin_padres, "provisionales": provisionales},
+        "pistas": pistas, "relato": relato,
     }
 
 
@@ -273,6 +361,7 @@ def _assets() -> dict[str, str]:
         "grafo": (ASSETS / "grafo.js").read_text(encoding="utf-8"),
         "tiempo": (ASSETS / "tiempo.js").read_text(encoding="utf-8"),
         "ficha": (ASSETS / "ficha.js").read_text(encoding="utf-8"),
+        "narrativa": (ASSETS / "narrativa.js").read_text(encoding="utf-8"),
         "d3": (ASSETS / "vendor" / "d3.min.js").read_text(encoding="utf-8"),
         "d3_licencia": (ASSETS / "vendor" / "d3.LICENSE.txt").read_text(encoding="utf-8"),
     }
@@ -307,6 +396,7 @@ def generar_sitio(base: Path, publico: bool = True, hoy: str | None = None,
         (adir / "grafo.js").write_text(assets["grafo"], encoding="utf-8", newline="\n")
         (adir / "tiempo.js").write_text(assets["tiempo"], encoding="utf-8", newline="\n")
         (adir / "ficha.js").write_text(assets["ficha"], encoding="utf-8", newline="\n")
+        (adir / "narrativa.js").write_text(assets["narrativa"], encoding="utf-8", newline="\n")
         (adir / "datos.js").write_text("const D = " + _datos_js(datos) + ";\n",
                                        encoding="utf-8", newline="\n")
         (adir / "vendor" / "d3.min.js").write_text(assets["d3"], encoding="utf-8", newline="\n")
@@ -347,6 +437,15 @@ __ESTILOS__
   <span class="meta" id="resumen"></span>
   <button class="icono" id="btn-buscar" type="button" title="Buscar (Ctrl+K)" aria-label="Abrir paleta de búsqueda">⌘K</button>
   <button class="icono" id="btn-tema" type="button" title="Cambiar tema claro/oscuro" aria-label="Cambiar tema">☾</button>
+  <select id="sel-evidencia" class="icono" title="Resaltar vínculos por nivel de evidencia" aria-label="Resaltar evidencia">
+    <option value="">Evidencia: todas</option>
+    <option value="PROVEN">Solo PROVEN</option>
+    <option value="PROBABLE">Solo PROBABLE</option>
+    <option value="PROVISIONAL">Solo PROVISIONAL</option>
+    <option value="REFUTED">Solo REFUTED</option>
+  </select>
+  <button class="icono" id="btn-tour" type="button" title="Recorrido guiado por el árbol">Recorrido</button>
+  <button class="icono" id="btn-presentar" type="button" title="Modo presentación (Esc para salir)">Presentar</button>
 </header>
 <nav class="tabs" id="tabs" role="tablist" aria-label="Vistas del sitio"></nav>
 <main id="contenido" tabindex="-1"></main>
@@ -355,6 +454,19 @@ __ESTILOS__
     <input id="paleta-q" type="search" placeholder="Ir a persona, lugar, fuente o vista…" aria-label="Buscar en la paleta" autocomplete="off">
     <ul id="paleta-res" class="paleta-res" role="listbox"></ul>
     <p class="sub">↑↓ mover · Enter abrir · Esc cerrar</p>
+  </div>
+</div>
+<div id="tour" class="tour oculto" role="region" aria-label="Recorrido guiado">
+  <div class="tour-prog"><div id="tour-barra"></div></div>
+  <div class="tour-caja">
+    <p class="sub" id="tour-paso"></p>
+    <h3 id="tour-titulo"></h3>
+    <p id="tour-texto"></p>
+    <div class="tour-botones">
+      <button type="button" class="icono" id="tour-prev">◀ Anterior</button>
+      <button type="button" class="icono" id="tour-next">Siguiente ▶</button>
+      <button type="button" class="icono" id="tour-salir">Salir (Esc)</button>
+    </div>
   </div>
 </div>
 __DATOS_SCRIPT__
@@ -375,7 +487,8 @@ def plantilla(datos: dict, assets: dict | None = None) -> str:
                      "<script>\n" + assets["js"].rstrip() + "\n</script>\n"
                      "<script>\n" + assets["grafo"].rstrip() + "\n</script>\n"
                      "<script>\n" + assets["tiempo"].rstrip() + "\n</script>\n"
-                     "<script>\n" + assets["ficha"].rstrip() + "\n</script>"))
+                     "<script>\n" + assets["ficha"].rstrip() + "\n</script>\n"
+                     "<script>\n" + assets["narrativa"].rstrip() + "\n</script>"))
 
 
 def _html_web(datos: dict) -> str:
@@ -389,7 +502,8 @@ def _html_web(datos: dict) -> str:
                      '<script src="assets/sitio.js"></script>\n'
                      '<script src="assets/grafo.js"></script>\n'
                      '<script src="assets/tiempo.js"></script>\n'
-                     '<script src="assets/ficha.js"></script>'))
+                     '<script src="assets/ficha.js"></script>\n'
+                     '<script src="assets/narrativa.js"></script>'))
 
 
 def main(argv: list[str] | None = None) -> int:

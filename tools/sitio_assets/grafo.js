@@ -677,7 +677,7 @@
       return "<li>" + esc((e.fecha || "s. f.") + " · " + (e.etiqueta || e.tipo) + (e.lugar ? " · " + e.lugar : "")) + "</li>";
     }).join("");
     panel.innerHTML = "<h3>" + esc(per.nombre) + "</h3>" +
-      "<p class='sub'>" + esc(per.id) + (per.privada ? " · RESN privacy" : "") + "</p>" +
+      "<p class='sub'><span class='cid'>" + esc(per.id) + "</span>" + (per.privada ? " · RESN privacy" : "") + "</p>" +
       "<dl class='kv'><dt>Nacimiento</dt><dd>" + esc(per.nac || "—") + (per.lugar_nac ? " · " + esc(per.lugar_nac) : "") + "</dd>" +
       "<dt>Defunción</dt><dd>" + esc(per.defun || "—") + (per.lugar_defun ? " · " + esc(per.lugar_defun) : "") + "</dd>" +
       "<dt>Fuentes</dt><dd>" + esc((per.fuentes || []).join(", ") || "—") + "</dd></dl>" +
