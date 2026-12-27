@@ -131,7 +131,12 @@ def recolectar(base: Path, publico: bool = True, hoy: str | None = None) -> dict
         if not (marido or mujer or hijos):
             continue
         familias[fid] = {"id": fid, "marido": marido, "mujer": mujer, "hijos": hijos,
-                         "matrimonio": f.matrimonio, "lugar_matrimonio": f.lugar_matrimonio}
+                         "matrimonio": f.matrimonio, "lugar_matrimonio": f.lugar_matrimonio,
+                         "eventos": [{"tipo": ev.tipo, "etiqueta": ev.etiqueta,
+                                      "fecha": ev.fecha, "lugar": ev.lugar,
+                                      "fuentes": [s for s in ev.fuentes if s in arbol.fuentes],
+                                      "nota": "" if (publico and _privado_txt(ev.nota)) else ev.nota}
+                                     for ev in f.eventos]}
 
     # Personas visibles
     referenciadas: set[str] = set()
@@ -150,11 +155,19 @@ def recolectar(base: Path, publico: bool = True, hoy: str | None = None) -> dict
         fams = [f for f in p.fams if f in familias]
         fuentes_p = [s for s in p.fuentes if s in arbol.fuentes]
         referenciadas.update(fuentes_p)
+        eventos = []
+        for ev in p.eventos:
+            ev_fuentes = [s for s in ev.fuentes if s in arbol.fuentes]
+            referenciadas.update(ev_fuentes)
+            eventos.append({"tipo": ev.tipo, "etiqueta": ev.etiqueta, "fecha": ev.fecha,
+                            "lugar": ev.lugar, "fuentes": ev_fuentes,
+                            "nota": "" if (publico and _privado_txt(ev.nota)) else ev.nota})
         nota = "" if (publico and _privado_txt(p.nota)) else p.nota
         personas[pid] = {
             "id": pid, "nombre": p.nombre, "sexo": p.sexo,
             "nac": p.nacimiento, "defun": p.defuncion,
             "lugar_nac": p.lugar_nacimiento, "lugar_defun": p.lugar_defuncion,
+            "eventos": eventos,
             "famc": famc, "fams": fams, "fuentes": fuentes_p, "nota": nota,
             "privada": privada(p),
         }
@@ -174,21 +187,35 @@ def recolectar(base: Path, publico: bool = True, hoy: str | None = None) -> dict
             "texto": "" if publico else _texto_transcripcion(base, transc),
         }
 
-    # Lugares (PLAC)
+    # Lugares (PLAC): nacimiento, defunción, matrimonio y eventos
     lugares: dict[str, dict] = {}
+
+    def _lugar(nombre: str) -> dict:
+        return lugares.setdefault(nombre, {"lugar": nombre, "nac": [], "def": [], "matr": [],
+                                           "otros": []})
+
     for pid, p in personas.items():
         for lugar, clave in ((p["lugar_nac"], "nac"), (p["lugar_defun"], "def")):
             lugar = lugar.strip()
             if lugar:
-                lugares.setdefault(lugar, {"lugar": lugar, "nac": [], "def": [], "matr": []})
-                lugares[lugar][clave].append(pid)
+                _lugar(lugar)[clave].append(pid)
+        for ev in p["eventos"]:
+            lugar = ev["lugar"].strip()
+            if lugar:
+                _lugar(lugar)["otros"].append(
+                    {"id": pid, "etiqueta": ev["etiqueta"] or ev["tipo"], "fecha": ev["fecha"]})
     for fid, f in familias.items():
         lugar = (f.get("lugar_matrimonio") or "").strip()
         if lugar:
-            lugares.setdefault(lugar, {"lugar": lugar, "nac": [], "def": [], "matr": []})
-            lugares[lugar]["matr"].append(fid)
+            _lugar(lugar)["matr"].append(fid)
+        for ev in f.get("eventos", []):
+            lugar = ev["lugar"].strip()
+            if lugar:
+                _lugar(lugar)["otros"].append(
+                    {"id": fid, "etiqueta": ev["etiqueta"] or ev["tipo"], "fecha": ev["fecha"]})
     lista_lugares = sorted(lugares.values(),
-                           key=lambda x: (-(len(x["nac"]) + len(x["def"]) + len(x["matr"])), x["lugar"]))
+                           key=lambda x: (-(len(x["nac"]) + len(x["def"]) + len(x["matr"])
+                                            + len(x["otros"])), x["lugar"]))
 
     # Pistas: sin padres en el árbol y vínculos PROVISIONAL
     sin_padres = [pid for pid, p in personas.items()
@@ -377,6 +404,20 @@ function ficha(id){
     <dt>Defunción</dt><dd>${esc(p.defun || "—")}${p.lugar_defun ? " · " + esc(p.lugar_defun) : ""}</dd></dl>`;
   if (p.nota) h += `<p>${esc(p.nota)}</p>`;
   h += "</div>";
+  const cron = [];
+  if (p.nac) cron.push({fecha: p.nac, etiqueta: "Nacimiento", lugar: p.lugar_nac || "", fuentes: []});
+  (p.eventos || []).forEach(ev => cron.push({fecha: ev.fecha, etiqueta: ev.etiqueta || ev.tipo, lugar: ev.lugar || "", fuentes: ev.fuentes || []}));
+  (p.fams || []).forEach(fid => { const f = F[fid]; if (f && f.matrimonio) cron.push({fecha: f.matrimonio, etiqueta: "Matrimonio", lugar: f.lugar_matrimonio || "", fuentes: []}); });
+  if (p.defun) cron.push({fecha: p.defun, etiqueta: "Defunción", lugar: p.lugar_defun || "", fuentes: []});
+  cron.sort((a, b) => (anioDe(a.fecha) || 9999) - (anioDe(b.fecha) || 9999));
+  h += `<div class="card"><h3>Cronología</h3>`;
+  if (!cron.length) h += "<p class='vacio'>Sin hechos fechados.</p>";
+  else {
+    h += `<table class="t"><thead><tr><th>Fecha</th><th>Hecho</th><th>Lugar</th><th>Fuentes</th></tr></thead><tbody>`;
+    cron.forEach(c => { h += `<tr><td>${esc(c.fecha || "—")}</td><td>${esc(c.etiqueta)}</td><td>${esc(c.lugar || "—")}</td><td>${(c.fuentes || []).map(esc).join(", ") || "—"}</td></tr>`; });
+    h += "</tbody></table>";
+  }
+  h += "</div>";
   h += `<div class="card"><h3>Padres</h3>`;
   if (activos.length){
     h += "<ul class='limpia'>";
@@ -479,18 +520,23 @@ function vArbol(){
 }
 
 function vTiempo(){
-  const por = {};
+  const filas = [];
   Object.keys(P).forEach(id => {
-    const y = anioDe(P[id].nac);
-    (por[y || "sin fecha"] = por[y || "sin fecha"] || []).push(id);
+    const p = P[id];
+    if (p.nac) filas.push({id, anio: anioDe(p.nac), fecha: p.nac, etiqueta: "Nacimiento", lugar: p.lugar_nac || ""});
+    (p.eventos || []).forEach(ev => filas.push({id, anio: anioDe(ev.fecha), fecha: ev.fecha, etiqueta: ev.etiqueta || ev.tipo, lugar: ev.lugar || ""}));
+    if (p.defun) filas.push({id, anio: anioDe(p.defun), fecha: p.defun, etiqueta: "Defunción", lugar: p.lugar_defun || ""});
   });
+  const por = {};
+  filas.forEach(f => { const k = f.anio ? f.anio : "sin fecha"; (por[k] = por[k] || []).push(f); });
   const claves = Object.keys(por).sort((a, b) => a === "sin fecha" ? 1 : b === "sin fecha" ? -1 : a - b);
   let max = 1; claves.forEach(k => { if (k !== "sin fecha") max = Math.max(max, por[k].length); });
-  let h = `<h2>Tiempo: por año de nacimiento</h2><table class="t"><thead><tr><th>Año</th><th>Personas</th></tr></thead><tbody>`;
+  let h = `<h2>Tiempo: hechos por año</h2><table class="t"><thead><tr><th>Año</th><th>Hechos</th></tr></thead><tbody>`;
   claves.forEach(k => {
     const cuantos = por[k].length;
+    const items = por[k].map(f => `${lnk(f.id)} <span class="sub">${esc(f.etiqueta)}${f.lugar ? " · " + esc(f.lugar) : ""}${k === "sin fecha" && f.fecha ? " · " + esc(f.fecha) : ""}</span>`).join(" · ");
     h += `<tr><td>${esc(k)}</td><td>` + (k === "sin fecha" ? "" : `<div class="barra" style="width:${Math.max(4, Math.round(100 * cuantos / max))}%;max-width:180px"></div>`) +
-         `<div>${por[k].sort((a,b)=>norm(nom(a)).localeCompare(norm(nom(b)))).map(id => `${lnk(id)} <span class="sub">${esc(anios(P[id]))}</span>`).join(" · ")}</div></td></tr>`;
+         `<div>${items}</div></td></tr>`;
   });
   h += "</tbody></table>";
   return h;
@@ -499,10 +545,11 @@ function anioDe(f){ const m = /(\\d{4})/.exec(f || ""); return m ? +m[1] : 0; }
 
 function vLugares(){
   if (!D.lugares.length) return "<h2>Lugares</h2><p class='vacio'>Sin lugares (PLAC) en el árbol.</p>";
-  let h = `<h2>Lugares</h2><table class="t"><thead><tr><th>Lugar</th><th>Nacimientos</th><th>Defunciones</th><th>Matrimonios</th></tr></thead><tbody>`;
+  let h = `<h2>Lugares</h2><table class="t"><thead><tr><th>Lugar</th><th>Nacimientos</th><th>Defunciones</th><th>Matrimonios</th><th>Otros hechos</th></tr></thead><tbody>`;
   D.lugares.forEach(l => {
     const b = ids => ids.map(id => id.startsWith("@F") ? (() => { const f = F[id]; return f ? `${f.marido && P[f.marido] ? esc(nom(f.marido)) : "?"} &amp; ${f.mujer && P[f.mujer] ? esc(nom(f.mujer)) : "?"} <span class="sub">${esc(f.matrimonio || "")}</span>` : esc(id); })() : `${lnk(id)} <span class="sub">${esc(anios(P[id]))}</span>`).join("<br>");
-    h += `<tr><td><strong>${esc(l.lugar)}</strong></td><td>${b(l.nac) || "—"}</td><td>${b(l.def) || "—"}</td><td>${b(l.matr) || "—"}</td></tr>`;
+    const otros = (l.otros || []).map(o => o.id.startsWith("@F") ? `Familia ${esc(o.id)} <span class="sub">${esc(o.etiqueta)} ${esc(o.fecha || "")}</span>` : `${lnk(o.id)} <span class="sub">${esc(o.etiqueta)} ${esc(o.fecha || "")}</span>`).join("<br>");
+    h += `<tr><td><strong>${esc(l.lugar)}</strong></td><td>${b(l.nac) || "—"}</td><td>${b(l.def) || "—"}</td><td>${b(l.matr) || "—"}</td><td>${otros || "—"}</td></tr>`;
   });
   return h + "</tbody></table>";
 }

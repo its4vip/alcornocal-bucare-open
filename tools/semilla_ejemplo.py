@@ -158,7 +158,9 @@ PERSONAS = [
      "lugar_nac": "Vereda Alta, Concejo de Montemar, País de Ejemplo",
      "defun": "2015-01-09", "lugar_defun": "Vereda Alta, Concejo de Montemar, País de Ejemplo",
      "famc": [("@F2@", "PROVEN", ["@S2@"], "")], "fams": ["@F1@"],
-     "fuentes": ["@S7@"]},
+     "fuentes": ["@S7@"],
+     "eventos": [{"tipo": "EVEN", "etiqueta": "Censo", "fecha": "1955",
+                  "lugar": "Puerto Nuevo, País de Ejemplo", "fuentes": ["@S7@"]}]},
     {"id": "@I3@", "nombre": "Carmen /Ibarra Sanabria/", "sexo": "F", "nac": "1950-08-30",
      "lugar_nac": "Vereda Alta, Concejo de Montemar, País de Ejemplo",
      "resn": ["privacy"],
@@ -169,7 +171,11 @@ PERSONAS = [
      "lugar_nac": "Vereda Alta, Concejo de Montemar, País de Ejemplo",
      "lugar_defun": "Vereda Alta, Concejo de Montemar, País de Ejemplo",
      "famc": [("@F4@", "PROVEN", ["@S4@"], "")], "fams": ["@F2@"],
-     "fuentes": ["@S7@"], "nota": "Jornalero en Vereda Alta."},
+     "fuentes": ["@S7@"], "nota": "Jornalero en Vereda Alta.",
+     "eventos": [
+         {"tipo": "OCCU", "valor": "Jornalero", "fecha": "1940", "fuentes": ["@S7@"]},
+         {"tipo": "RESI", "fecha": "1950", "lugar": "Montemar, País de Ejemplo",
+          "fuentes": ["@S7@"]}]},
     {"id": "@I5@", "nombre": "Matilde /Vela Pardo/", "sexo": "F", "nac": "1920-01-27",
      "defun": "2001-11-03",
      "lugar_nac": "Vereda Alta, Concejo de Montemar, País de Ejemplo",
@@ -209,7 +215,11 @@ PERSONAS = [
      "famc": [("@F4@", "REFUTED", ["@S8@", "@S9@"],
                "El árbol público (S8) la da por hija de Evaristo y Paula; el libro de bautismos "
                "(S9) la registra como hija de Celestino Robledal y Ángela Marín. Se conserva "
-               "el enlace para memoria de la pista.")]},
+               "el enlace para memoria de la pista.")],
+     "eventos": [{"tipo": "BAPM", "fecha": "1905-04-09",
+                  "lugar": "Vereda Alta, Concejo de Montemar, País de Ejemplo",
+                  "fuentes": ["@S9@"],
+                  "nota": "Hija de Celestino Robledal y Ángela Marín (S9)."}]},
     {"id": "@I12@", "nombre": "Rufino /Ibarra Godoy/", "sexo": "M", "nac": "ABT 1888",
      "defun": "1959-10-10",
      "lugar_nac": "Vereda Alta, Concejo de Montemar, País de Ejemplo",
@@ -226,7 +236,9 @@ FAMILIAS = [
     {"id": "@F1@", "marido": "@I2@", "mujer": "@I3@", "hijos": ["@I1@", "@I8@"],
      "matrimonio": "1977-06-18", "lugar_matr": "Vereda Alta, Concejo de Montemar, País de Ejemplo"},
     {"id": "@F2@", "marido": "@I4@", "mujer": "@I5@", "hijos": ["@I2@"],
-     "matrimonio": "1943-11-20", "lugar_matr": "Vereda Alta, Concejo de Montemar, País de Ejemplo"},
+     "matrimonio": "1943-11-20", "lugar_matr": "Vereda Alta, Concejo de Montemar, País de Ejemplo",
+     "eventos": [{"tipo": "EVEN", "etiqueta": "Censo familiar", "fecha": "1950",
+                  "lugar": "Puerto Nuevo, País de Ejemplo", "fuentes": ["@S7@"]}]},
     {"id": "@F3@", "marido": "@I6@", "mujer": "@I7@", "hijos": ["@I3@"],
      "matrimonio": "1943-09-12", "lugar_matr": "Vereda Alta, Concejo de Montemar, País de Ejemplo",
      "fuentes": ["@S5@"]},
@@ -245,6 +257,28 @@ GRUPOS = {
          "miembros": ["@I2@", "@I4@", "@I5@", "@I9@", "@I10@", "@I11@"]},
     ]
 }
+
+
+def _lineas_evento(ev: dict) -> list[str]:
+    """Líneas GEDCOM de un evento no vital (`RESI`, `OCCU`, `BAPM`, `EVEN`+`TYPE`…)."""
+    tipo = ev["tipo"]
+    if tipo == "EVEN":
+        l = ["1 EVEN"]
+        if ev.get("etiqueta"):
+            l.append(f"2 TYPE {ev['etiqueta']}")
+    elif ev.get("valor"):
+        l = [f"1 {tipo} {ev['valor']}"]
+    else:
+        l = [f"1 {tipo}"]
+    if ev.get("fecha"):
+        l.append(f"2 DATE {ev['fecha']}")
+    if ev.get("lugar"):
+        l.append(f"2 PLAC {ev['lugar']}")
+    for s in ev.get("fuentes", []):
+        l.append(f"2 SOUR {s}")
+    if ev.get("nota"):
+        l.append(f"2 NOTE {ev['nota']}")
+    return l
 
 
 def gedcom() -> str:
@@ -270,6 +304,8 @@ def gedcom() -> str:
             l += ["1 DEAT", f"2 DATE {p['defun']}"]
             if p.get("lugar_defun"):
                 l.append(f"2 PLAC {p['lugar_defun']}")
+        for ev in p.get("eventos", []):
+            l += _lineas_evento(ev)
         for fam, conf, fuentes, nota in p.get("famc", []):
             l += [f"1 FAMC {fam}", f"2 _CONF {conf}"]
             l += [f"2 SOUR {s}" for s in fuentes]
@@ -293,6 +329,8 @@ def gedcom() -> str:
             l += ["1 MARR", f"2 DATE {f['matrimonio']}"]
             if f.get("lugar_matr"):
                 l.append(f"2 PLAC {f['lugar_matr']}")
+        for ev in f.get("eventos", []):
+            l += _lineas_evento(ev)
         for s in f.get("fuentes", []):
             l.append(f"1 SOUR {s}")
     for sid, datos in FUENTES.items():

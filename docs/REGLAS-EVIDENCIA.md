@@ -62,6 +62,47 @@ papel:
 *(Idea de la regla de independencia adoptada de `IsaacGemal/family-history-starter`; ver
 «Ideas adoptadas» en la wiki.)*
 
+### Eventos y lugares (`RESI`, `OCCU`, `BAPM`, `EVEN`, …)
+
+Además de nacimiento (`BIRT`), defunción (`DEAT`) y matrimonio (`MARR`), el árbol admite
+**hechos no vitales** en personas y familias:
+
+```gedcom
+1 OCCU Jornalero
+2 DATE 1940
+2 SOUR @S7@
+1 RESI
+2 DATE 1950
+2 PLAC Montemar, País de Ejemplo
+2 SOUR @S7@
+1 EVEN
+2 TYPE Censo familiar
+2 DATE 1950
+2 PLAC Puerto Nuevo, País de Ejemplo
+2 SOUR @S7@
+1 BAPM
+2 DATE 1905-04-09
+2 PLAC Vereda Alta, Concejo de Montemar, País de Ejemplo
+2 SOUR @S9@
+```
+
+- **Etiquetas leídas**: `BAPM`/`CHR` (bautismo), `RESI` (residencia), `OCCU` (oficio),
+  `EMIG`, `IMMI`, `NATU` (naturalización), `CONF` (confirmación), `WILL`/`PROB`
+  (testamento / tramitación), `BURI`/`CREM` (sepultura / cremación), `ADOP`, `GRAD`,
+  `RETI` y la genérica `EVEN` con **`2 TYPE <texto>` obligatorio** (p. ej. `Censo`,
+  `Censo familiar`, `Viaje`).
+- Cada evento puede llevar `DATE`, `PLAC`, `SOUR` (una o varias) y `NOTE`.
+- **La puerta lo exige**: `EVEN` sin `TYPE`, un evento con `DATE` sin año reconocible o un
+  `2 SOUR` que no esté declarado en `fuentes.json` son errores (`verify.py`, check 2b).
+- **Un evento documenta un hecho, no un parentesco**: el `2 SOUR` de un `BAPM` no convierte
+  un `FAMC` en `PROVEN`; la confianza del vínculo se gradúa por la regla general (`2 SOUR`
+  del `FAMC` + tipo de fuente + cita).
+- En el sitio de consulta estos eventos salen en la **Cronología** de la ficha, en
+  **Tiempo** (todos los hechos con año) y en **Lugares** (columna «Otros hechos»); los
+  informes los incluyen en la cronología del dossier.
+- En el árbol de trabajo: poblar `PLAC` y eventos **solo con fuente y tras la puerta**; no
+  rellenar lugares «de memoria».
+
 ## Homónimos y conflaciones
 
 Dos personas con el mismo nombre y la misma época **no son la misma persona**. Antes de

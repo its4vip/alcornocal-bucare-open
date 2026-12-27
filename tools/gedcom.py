@@ -58,6 +58,61 @@ class Enlace:
 
 
 @dataclass
+class Evento:
+    """Hecho no vital de una persona o familia (`RESI`, `OCCU`, `BAPM`, `EVEN`+`TYPE`…)."""
+    tipo: str
+    etiqueta: str = ""
+    fecha: str = ""
+    lugar: str = ""
+    fuentes: list[str] = field(default_factory=list)
+    nota: str = ""
+
+
+# Etiquetas de evento que se leen además de BIRT/DEAT/MARR → etiqueta legible
+TAGS_EVENTO: dict[str, str] = {
+    "BAPM": "Bautismo",
+    "CHR": "Bautismo",
+    "RESI": "Residencia",
+    "OCCU": "Oficio",
+    "EMIG": "Emigración",
+    "IMMI": "Inmigración",
+    "NATU": "Naturalización",
+    "CONF": "Confirmación",
+    "WILL": "Testamento",
+    "PROB": "Tramitación de testamento",
+    "BURI": "Sepultura",
+    "CREM": "Cremación",
+    "ADOP": "Adopción",
+    "GRAD": "Graduación",
+    "RETI": "Jubilación",
+    "EVEN": "Evento",
+}
+
+
+def _evento(h: Nodo) -> Evento:
+    """Lee un evento: `DATE`, `PLAC`, `SOUR`, `NOTE` y, en `EVEN`, `TYPE` como etiqueta.
+    En etiquetas con valor (`1 OCCU Jornalero`) la etiqueta queda «Oficio: Jornalero»."""
+    d = h.primero("DATE")
+    pl = h.primero("PLAC")
+    tipo_txt = h.primero("TYPE")
+    nota = h.primero("NOTE")
+    if h.tag == "EVEN":
+        etiqueta = tipo_txt.valor.strip() if tipo_txt else ""
+    elif h.valor.strip():
+        etiqueta = f"{TAGS_EVENTO[h.tag]}: {h.valor.strip()}"
+    else:
+        etiqueta = TAGS_EVENTO.get(h.tag, h.tag)
+    return Evento(
+        tipo=h.tag,
+        etiqueta=etiqueta,
+        fecha=d.valor if d else "",
+        lugar=pl.valor if pl else "",
+        fuentes=[x.valor for x in h.hijos if x.tag == "SOUR" and x.valor],
+        nota=nota.valor if nota else "",
+    )
+
+
+@dataclass
 class Persona:
     id: str
     nombre: str = ""
@@ -71,6 +126,7 @@ class Persona:
     resn: list[str] = field(default_factory=list)
     lugar_nacimiento: str = ""
     lugar_defuncion: str = ""
+    eventos: list[Evento] = field(default_factory=list)
 
 
 @dataclass
@@ -81,6 +137,7 @@ class Familia:
     hijos: list[str] = field(default_factory=list)
     matrimonio: str = ""
     lugar_matrimonio: str = ""
+    eventos: list[Evento] = field(default_factory=list)
 
 
 @dataclass
@@ -155,6 +212,8 @@ def cargar(ruta: str | Path) -> Arbol:
                     p.nota = h.valor
                 elif h.tag == "RESN":
                     p.resn = [x.strip().lower() for x in h.valor.split(",") if x.strip()]
+                elif h.tag in TAGS_EVENTO:
+                    p.eventos.append(_evento(h))
             arbol.personas[p.id] = p
         elif r.tag == "FAM" and r.xref:
             f = Familia(id=r.xref)
@@ -170,6 +229,8 @@ def cargar(ruta: str | Path) -> Arbol:
                     f.matrimonio = d.valor if d else ""
                     pl = h.primero("PLAC")
                     f.lugar_matrimonio = pl.valor if pl else ""
+                elif h.tag in TAGS_EVENTO:
+                    f.eventos.append(_evento(h))
             arbol.familias[f.id] = f
         elif r.tag == "SOUR" and r.xref:
             titulo = r.primero("TITL")

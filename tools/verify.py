@@ -5,7 +5,8 @@ Uso:  python tools/verify.py data/arbol.ged [--fuentes data/fuentes.json]
 Comprueba:
   0. el archivo tiene personas (un GEDCOM vacío no es válido)
   1. IDs duplicados
-  2. referencias colgantes (FAMC/FAMS/SOUR/HUSB/WIFE/CHIL)
+  2. referencias colgantes (FAMC/FAMS/SOUR/HUSB/WIFE/CHIL) y eventos: `EVEN` sin `TYPE`,
+     fecha de evento sin año o `2 SOUR` de evento no declarada
   3. cada vínculo hijo→familia lleva _CONF válido y al menos una fuente declarada
      con tipo; PROVEN no puede sostenerse solo en árboles ajenos y exige que sus fuentes
      tengan `cita` textual y `archivo`; REFUTED lleva motivo
@@ -94,6 +95,23 @@ def verificar(ruta: Path, fuentes_json: Path | None = None) -> list[str]:
         for ref in filter(None, [f.marido, f.mujer, *f.hijos]):
             if ref not in arbol.personas:
                 errores.append(f"{f.id}: referencia a {ref} inexistente")
+
+    # 2b. Eventos: etiqueta TYPE en EVEN, año en DATE y fuentes declaradas
+    def _revisar_eventos(dueno: str, eventos) -> None:
+        for ev in eventos:
+            nombre_ev = ev.etiqueta or ev.tipo
+            if ev.tipo == "EVEN" and not ev.etiqueta.strip():
+                errores.append(f"{dueno}: EVEN sin 2 TYPE (¿qué evento es?)")
+            if ev.fecha and anio(ev.fecha) is None:
+                errores.append(f"{dueno}: evento «{nombre_ev}» con fecha sin año ({ev.fecha!r})")
+            for s in ev.fuentes:
+                if s not in arbol.fuentes:
+                    errores.append(f"{dueno}: SOUR {s} del evento «{nombre_ev}» no declarada")
+
+    for p in arbol.personas.values():
+        _revisar_eventos(p.id, p.eventos)
+    for f in arbol.familias.values():
+        _revisar_eventos(f.id, f.eventos)
 
     # 3. Confianza obligatoria, válida y sostenida por fuentes en cada vínculo hijo→familia
     for p in arbol.personas.values():

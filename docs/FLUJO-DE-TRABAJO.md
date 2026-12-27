@@ -176,10 +176,12 @@ python tools/sitio.py --privado       # uso local: con RESN, privadas marcadas y
   empiezan por `privado:`; **no incluye el texto de las transcripciones** (puede nombrar
   vivos). Es lo que se comparte; aun así, revisar antes de publicar (ver `docs/PRIVACIDAD.md`).
 - **Modo privado** (`--privado`, solo local): lo incluye todo y marca las privadas.
-- **Nueve vistas**: Familia (lista + ficha: relaciones con `_CONF`, hechos, lugares, fuentes
-  con cita), Árbol (pedigrí de 4 generaciones), Tiempo (por año de nacimiento), Lugares
-  (`PLAC` de nacimiento, defunción y matrimonio), Registros (fuentes; transcripciones solo en
-  modo privado), Grupos (`data/grupos.json`), Búsqueda (sin tildes ni mayúsculas), Pistas
+- **Nueve vistas**: Familia (lista + ficha con cronología de nacimiento, eventos, matrimonio
+  y defunción; relaciones con `_CONF`, hechos, lugares, fuentes con cita), Árbol (pedigrí de 4
+  generaciones), Tiempo (todos los hechos con año: nacimientos, eventos y defunciones),
+  Lugares (`PLAC` de nacimiento, defunción, matrimonio y **eventos** — columna «Otros
+  hechos»), Registros (fuentes; transcripciones solo en modo privado), Grupos
+  (`data/grupos.json`), Búsqueda (sin tildes ni mayúsculas), Pistas
   (personas sin padres en el árbol y vínculos `PROVISIONAL`) y Preguntas (cola de
   `investigacion/preguntas.md` con estado y siguiente paso, cobertura negativa y descartes
   del ledger de homónimos).

@@ -446,6 +446,13 @@ def generar_persona(base: Path, pid: str, ged: Path | None = None, fuentes: Path
             otro_p = arbol.personas.get(otro) if otro else None
             if otro_p and visible(otro_p):
                 eventos.append((fam.matrimonio, f"Matrimonio con {otro_p.nombre} ({otro_p.id})"))
+    for ev in p.eventos:
+        hecho = ev.etiqueta or ev.tipo
+        if ev.lugar:
+            hecho += f" — {ev.lugar}"
+        if ev.fuentes:
+            hecho += f" ({', '.join(ev.fuentes)})"
+        eventos.append((ev.fecha or "s. f.", hecho))
     if p.defuncion:
         eventos.append((p.defuncion, "Defunción"))
     if eventos:

@@ -1348,6 +1348,96 @@ class TestHomonimos(unittest.TestCase):
         self.assertEqual(homonimos.main(["--ruta", str(buena), "--ged", str(self.ged)]), 0)
 
 
+class TestEventos(unittest.TestCase):
+    """Eventos no vitales: lectura, puerta (check 2b), ejemplo, sitio e informes."""
+
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self.dir = Path(self._tmp.name)
+        self.fuentes = self.dir / "fuentes.json"
+        self.fuentes.write_text(json.dumps({"tipos": ["registro_civil", "entrevista", "arbol_ajeno"],
+            "fuentes": {"@S1@": {"tipo": "registro_civil", "titulo": "Partida",
+                                 "archivo": "Registro Civil", "cita": "cita textual"}}},
+            ensure_ascii=False), encoding="utf-8")
+
+    def tearDown(self):
+        self._tmp.cleanup()
+
+    def _errores(self, eventos: str) -> list[str]:
+        ruta = self.dir / "t.ged"
+        ruta.write_text(ged(
+            "0 @I1@ INDI\n1 NAME Uno /De Ejemplo/\n1 SEX M\n1 BIRT\n2 DATE 1900\n"
+            "1 DEAT\n2 DATE 1970\n" + eventos,
+            "0 @S1@ SOUR\n1 TITL Partida\n"), encoding="utf-8")
+        return verificar(ruta, self.fuentes)
+
+    def test_lee_eventos_con_fecha_lugar_fuente_y_nota(self):
+        from gedcom import cargar
+        ruta = self.dir / "e.ged"
+        ruta.write_text(ged(
+            "0 @I1@ INDI\n1 NAME Uno /De Ejemplo/\n1 SEX M\n1 BIRT\n2 DATE 1900\n1 DEAT\n2 DATE 1970\n"
+            "1 OCCU Jornalero\n2 DATE 1930\n1 RESI\n2 DATE 1935\n2 PLAC Vereda Alta, País de Ejemplo\n"
+            "2 SOUR @S1@\n2 NOTE residía con su familia\n"
+            "1 EVEN\n2 TYPE Censo\n2 DATE 1936\n2 PLAC Vereda Alta, País de Ejemplo\n"
+            "1 BAPM\n2 DATE 1901-01-06\n2 SOUR @S1@\n",
+            "0 @S1@ SOUR\n1 TITL Partida\n"), encoding="utf-8")
+        p = cargar(ruta).personas["@I1@"]
+        self.assertEqual([e.tipo for e in p.eventos], ["OCCU", "RESI", "EVEN", "BAPM"])
+        self.assertEqual(p.eventos[0].etiqueta, "Oficio: Jornalero")
+        self.assertEqual(p.eventos[1].lugar, "Vereda Alta, País de Ejemplo")
+        self.assertEqual(p.eventos[1].fuentes, ["@S1@"])
+        self.assertEqual(p.eventos[1].nota, "residía con su familia")
+        self.assertEqual(p.eventos[2].etiqueta, "Censo")
+        self.assertEqual(p.eventos[3].etiqueta, "Bautismo")
+        self.assertEqual(p.nacimiento, "1900")
+
+    def test_puerta_rechaza_even_sin_type(self):
+        errores = self._errores("1 EVEN\n2 DATE 1936\n")
+        self.assertTrue(any("EVEN sin 2 TYPE" in e for e in errores), errores)
+
+    def test_puerta_rechaza_fecha_sin_anio_y_fuente_colgante(self):
+        errores = self._errores("1 RESI\n2 DATE 'algún día'\n2 SOUR @S9@\n")
+        self.assertTrue(any("fecha sin año" in e for e in errores), errores)
+        self.assertTrue(any("no declarada" in e for e in errores), errores)
+
+    def test_puerta_acepta_eventos_validos_y_de_familia(self):
+        ruta = self.dir / "ok.ged"
+        ruta.write_text(ged(
+            "0 @I1@ INDI\n1 NAME Uno /De Ejemplo/\n1 SEX M\n1 BIRT\n2 DATE 1900\n1 DEAT\n2 DATE 1970\n"
+            "1 RESI\n2 DATE 1935\n2 PLAC Vereda Alta\n2 SOUR @S1@\n1 FAMS @F1@\n",
+            "0 @F1@ FAM\n1 HUSB @I1@\n1 EVEN\n2 TYPE Censo familiar\n2 DATE 1936\n2 PLAC Vereda Alta\n",
+            "0 @S1@ SOUR\n1 TITL Partida\n"), encoding="utf-8")
+        self.assertEqual(verificar(ruta, self.fuentes), [])
+
+    def test_ejemplo_trae_eventos(self):
+        from gedcom import cargar
+        arbol = cargar(Path(__file__).resolve().parent.parent / "data" / "arbol.ged")
+        i4 = arbol.personas["@I4@"]
+        self.assertEqual([e.etiqueta for e in i4.eventos], ["Oficio: Jornalero", "Residencia"])
+        self.assertEqual(arbol.familias["@F2@"].eventos[0].etiqueta, "Censo familiar")
+        self.assertEqual(arbol.personas["@I11@"].eventos[0].tipo, "BAPM")
+
+    def test_sitio_usa_eventos_en_lugares_y_cronologia(self):
+        import sitio
+        base = Path(__file__).resolve().parent.parent
+        d = sitio.recolectar(base, publico=True)
+        pn = next(l for l in d["lugares"] if l["lugar"].startswith("Puerto Nuevo"))
+        self.assertEqual(sorted(o["etiqueta"] for o in pn["otros"]), ["Censo", "Censo familiar"])
+        self.assertEqual(d["personas"]["@I4@"]["eventos"][0]["etiqueta"], "Oficio: Jornalero")
+        html = sitio.generar_sitio(base, hoy="2026-12-26", salida=self.dir / "s.html",
+                                   datos_json=self.dir / "s.json")["html"].read_text(encoding="utf-8")
+        self.assertIn("Cronología", html)
+        self.assertIn("Otros hechos", html)
+        self.assertIn("Bautismo", html)
+
+    def test_reporte_incluye_eventos_en_cronologia(self):
+        import reporte
+        md = reporte.generar_persona(Path(__file__).resolve().parent.parent, "@I4@",
+                                     hoy="2026-12-26").markdown()
+        self.assertIn("Oficio: Jornalero", md)
+        self.assertIn("Residencia — Montemar, País de Ejemplo", md)
+
+
 class TestSitio(unittest.TestCase):
     """sitio.py: modo público por defecto (sin RESN ni textos), datos embebidos y vistas."""
 

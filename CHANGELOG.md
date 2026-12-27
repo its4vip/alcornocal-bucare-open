@@ -6,6 +6,19 @@ entrada coincide con la etiqueta (`git tag`) y con la *release* de GitHub.
 
 ## [Unreleased]
 
+- **Eventos y lugares del GEDCOM (issue #14, v0.5.0)**: `tools/gedcom.py` lee hechos no
+  vitales (`BAPM/CHR`, `RESI`, `OCCU`, `EMIG`, `IMMI`, `NATU`, `CONF`, `WILL/PROB`,
+  `BURI/CREM`, `ADOP`, `GRAD`, `RETI`, `EVEN`+`2 TYPE`) en personas y familias, con `DATE`,
+  `PLAC`, `SOUR` y `NOTE`, en `Persona.eventos` / `Familia.eventos` (`OCCU Jornalero` →
+  «Oficio: Jornalero»). `verify.py` check 2b: `EVEN` sin `TYPE`, fecha de evento sin año o
+  `2 SOUR` no declarada son errores. Sitio: cronología en la ficha (tabla Fecha/Hecho/
+  Lugar/Fuentes), Tiempo con todos los hechos con año, Lugares con columna «Otros hechos»
+  (personas y familias). `reporte.py`: los eventos entran en la cronología del dossier.
+  Ejemplo (`semilla_ejemplo.py` → `data/arbol.ged` +22 líneas): `OCCU Jornalero` y `RESI`
+  (Tomás), `BAPM` (Amalia, 1905-04-09, S9), `EVEN Censo` (Andrés, 1955) y `EVEN Censo
+  familiar` (`@F2@`, 1950) en «Puerto Nuevo, País de Ejemplo». Docs: `REGLAS-EVIDENCIA.md`
+  §«Eventos y lugares», `FLUJO-DE-TRABAJO.md` vistas, READMEs. 7 pruebas nuevas (114).
+
 - **Reglas de evidencia: independencia de las fuentes** (`docs/REGLAS-EVIDENCIA.md`): nueva
   sección «Independencia de las fuentes» — un índice y la imagen del mismo registro cuentan
   una vez; copias o transcripciones del mismo acta tampoco son dos fuentes; un árbol ajeno
