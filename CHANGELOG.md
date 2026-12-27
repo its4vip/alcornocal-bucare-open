@@ -6,6 +6,24 @@ entrada coincide con la etiqueta (`git tag`) y con la *release* de GitHub.
 
 ## [Unreleased]
 
+- **Narrativa: recorrido guiado, modo presentación y resaltar evidencia (issue #20, v0.7.0)**:
+  `tools/sitio_assets/narrativa.js` + `D.relato` (paradas generadas desde los datos en
+  `sitio.py`, sin IDs ni jerga): 6 paradas en el ejemplo — portada de la ficha, árbol en
+  pedigrí, abanico radial, **vínculo refutado** (Amalia, con motivo y homónimo H01 del
+  ledger), línea de tiempo y «lo que aún falta». Barra del recorrido fija abajo con progreso,
+  ◀ Anterior / Siguiente ▶ / Fin, flechas ← → y Esc; cada parada fija persona y vista/grafo
+  (`grafoAbrir`) con transición fade (respetando `prefers-reduced-motion`). Selector
+  **Evidencia** en la cabecera (PROVEN / PROBABLE / PROVISIONAL / REFUTED): atenúa
+  (`opacity:.12`) los vínculos y sectores de otro nivel y engrosa los elegidos. Botón
+  **Presentar**: `body.presentacion` oculta IDs (`span.cid`), chips de jerga, meta,
+  controles de grafo/tiempo, leyendas y filtros; pestañas y enlaces siguen navegables; Esc o
+  «Salir (Esc)» salen; oculto al imprimir. 3 pruebas nuevas (132): relato válido en público
+  (vistas, personas, grafos, sin marcas «@I/@S/@F/RESN/_CONF», parada del refutado con
+  homónimo) y en privado; presencia de controles, CSS y `assets/narrativa.js`. Revisado en
+  navegador: recorrido 1→6 con navegación real (ficha, pedigrí 5 nodos, abanico 4 sectores,
+  tiempo, preguntas), Esc, presentación (chips/meta ocultos, nav intacta) y evidencia
+  (PROVEN normal; PROBABLE → op 0.12).
+
 - **Ficha narrativa y ego-grafo (issue #19, v0.7.0)**: la vista **Familia** se rehace como
   página de persona: **hero** (nombre, años, lugar, chips, nota y botones **Árbol**,
   **Abanico**, **Imprimir**), **Familia cercana** con **ego-grafo SVG** de 1–2 saltos

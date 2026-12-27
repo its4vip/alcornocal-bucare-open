@@ -175,7 +175,7 @@ python tools/sitio.py --edicion web   # edición para hospedar: sitio/web/ + ass
   - `web`: `sitio/web/index.html` + `assets/` con rutas relativas (sin CDN), para servir con
     caché y hospedar (Cloudflare Pages, ver `docs/DISENO-SITIO.md`).
   CSS y JS viven versionados en `tools/sitio_assets/` (`sitio.css`, `sitio.js`,
-  `grafo.js`, `tiempo.js`, `ficha.js`) y el subconjunto de **D3** (ISC) en `tools/sitio_assets/vendor/`.
+  `grafo.js`, `tiempo.js`, `ficha.js`, `narrativa.js`) y el subconjunto de **D3** (ISC) en `tools/sitio_assets/vendor/`.
   Derivados → `.gitignore`. En la edición archivo D3 se embebe junto al resto (un solo
   archivo, ~300 KB); en la web va como asset cacheable.
 - **Árbol gráfico interactivo** (vista Árbol): cuatro vistas — **pedigrí** de ascendientes,
@@ -189,6 +189,15 @@ python tools/sitio.py --edicion web   # edición para hospedar: sitio/web/ + ass
   (vectorial, con estilos resueltos inline) e **Imprimir / PDF** (el grafo sale a página
   completa con el CSS de impresión; en el navegador es vectorial). El layout es puro y
   determinista (`SitioGrafoLayout` en `grafo.js`) y se prueba con node en `test_tools.py`.
+- **Narrativa para familiares** (`tools/sitio_assets/narrativa.js`): botón **Recorrido**
+  (recorrido guiado por `D.relato`, 4–6 paradas generadas desde los datos: portada de la
+  ficha, árbol, abanico, vínculo refutado con el homónimo del ledger, línea de tiempo y «lo
+  que aún falta»; barra de progreso, ◀ Anterior / Siguiente ▶ / Fin, flechas ← → y Esc; cada
+  parada navega a la vista, persona y grafo correspondientes); selector **Evidencia** que
+  atenúa los vínculos de otro nivel en grafo, abanico y ego-grafo (`body[data-evidencia]`); y
+  **Presentar** (modo presentación: oculta IDs —clase `.cid`—, chips de jerga, meta,
+  controles de grafo/tiempo y filtros; la navegación por pestañas y enlaces sigue activa;
+  Esc o el botón «Salir (Esc)» vuelven a la normalidad).
 - **Navegación**: rutas por hash (`#/familia/@I4@`, `#/arbol/@I4@`, `#/lugares`), atrás/adelante
   del navegador, paleta de comandos `Ctrl+K` (vistas, personas, lugares, fuentes con ↑↓ y
   Enter), tema claro/oscuro persistente (`localStorage`, arranca con el del sistema), CSS de

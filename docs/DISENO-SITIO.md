@@ -100,7 +100,7 @@ flowchart LR
 3. **#17 Abanico radial** — 4–6 generaciones, colores por rama, export SVG/PDF. ✅ en `main` (2026-12-27).
 4. **#18 Línea de tiempo de vidas** — carriles, hitos, zoom de rango, filtros. ✅ en `main` (2026-12-27).
 5. **#19 Ficha narrativa** — hero, ego-grafo, «Cómo se sabe», «Qué falta». ✅ en `main` (2026-12-27).
-6. **#20 Narrativa** — modo presentación, resaltar evidencia, recorrido guiado.
+6. **#20 Narrativa** — modo presentación, resaltar evidencia, recorrido guiado. ✅ en `main` (2026-12-27).
 7. **#21 Documentación y Mermaid** — vista Documentación, diagramas pre-renderizados.
 8. **#22 Cloudflare Pages** — despliegue público con puertas de CI.
 
