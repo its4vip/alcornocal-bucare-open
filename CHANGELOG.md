@@ -6,6 +6,11 @@ entrada coincide con la etiqueta (`git tag`) y con la *release* de GitHub.
 
 ## [Unreleased]
 
+- **Recursos: directorio europeo** (`docs/RECURSOS.md`): nueva sección «Archivos digitales
+  europeos (directorio)» con la selección de los 95 portales de *The Ancestor Hunt*
+  (dic-2026) útil para el método (pan-europeos, España, Francia, Italia, Portugal), enlaces
+  oficiales comprobados, atribución al artículo y tres avisos: no cubre Latinoamérica, faltan
+  los archivos departamentales franceses (Córcega) y muchos portales bloquean bots (403).
 - **Ledger de homónimos (issue #3, v0.4.0)**: `data/homonimos.json` (1 caso ficticio:
   Amalia Robledal Marín, `@I11@`, conflación del árbol `@S8@` frente al bautismo `@S9@`) y
   `tools/homonimos.py` (solo stdlib): valida `version`, ids únicos `H01`…, `nombre`,

@@ -45,6 +45,45 @@ Directorios genéricos de fondos por país: guías de los archivos nacionales, *
 Research Wiki*, *Cyndi's List*, *WorldGenWeb*, *OnGenealogy*. Son guías de dónde mirar: se
 cita el registro, nunca el directorio.
 
+## Archivos digitales europeos (directorio)
+
+Directorio de 95 webs gratuitas de 29 países europeos publicado por *The Ancestor Hunt*
+(Kenneth R. Marks, diciembre de 2026), «95 European Digital Archives for Free Genealogy
+Records»: <https://theancestorhunt.com/blog/95-european-digital-archives-for-free-genealogy-records/>
+(la tabla completa está en un PDF enlazado desde el artículo). Son portales nacionales o
+agregadores —**dónde buscar el registro**, no la prueba: se cita el registro, no el portal—.
+Selección de los países que más se usan desde este método (enlaces comprobados al añadirlos):
+
+| País / zona | Portal | Qué hay |
+|---|---|---|
+| Pan-europeo | Europeana — europeana.eu | objetos digitales de bibliotecas y archivos |
+| Pan-europeo | Archives Portal Europe — archivesportaleurope.net | descripciones de fondos y enlaces a digitalizaciones |
+| Pan-europeo | Matricula Online — data.matricula-online.eu | registros parroquiales de varias diócesis |
+| Pan-europeo | Arolsen Archives — arolsen-archives.org | persecución nazi, trabajos forzados, desplazados |
+| España | PARES, Portal de Archivos Españoles — pares.mcu.es | archivos estatales, militares, Órdenes Militares, expedientes |
+| España | Biblioteca Virtual de Prensa Histórica — prensahistorica.mcu.es | prensa histórica digitalizada |
+| España | Biblioteca Digital Hispánica — bdh.bne.es | libros, mapas, manuscritos, fotografías |
+| Francia | FranceArchives — francearchives.gouv.fr | portal nacional y enlaces a los archivos departamentales |
+| Francia | Gallica — gallica.bnf.fr | prensa, libros, directorios, mapas |
+| Francia | Mémoire des Hommes (Ministerio de Defensa) | expedientes militares y bajas de guerra |
+| Francia | Archives Nationales d'Outre-Mer | registros civiles de colonias y territorios de ultramar |
+| Italia | Antenati, Archivio di Stato — antenati.cultura.gov.it | registros civiles (nacimiento, matrimonio, defunción) |
+| Italia | Internet Culturale — internetculturale.it | libros, manuscritos, mapas, colecciones de bibliotecas |
+| Portugal | Digitarq — digitarq.arquivos.pt | registros parroquiales, pasaportes, notariales |
+| Portugal | Tombo.pt — tombo.pt | índice de registros parroquiales digitalizados |
+| Portugal | Biblioteca Nacional Digital — bndigital.bnportugal.gov.pt | libros, mapas, prensa |
+
+Notas para usarlo sin equivocarse:
+
+- **No cubre Latinoamérica**: para Venezuela y Colombia siguen mandando FamilySearch, los
+  archivos diocesanos y los registros civiles locales (ver arriba).
+- **Faltan los archivos departamentales franceses** (p. ej. Corse-du-Sud y Haute-Corse):
+  para registros parroquiales de Córcega hay que ir al archivo departamental, no al portal
+  nacional.
+- Muchos de estos portales bloquean al navegador automático (403): se consultan a mano y se
+  anota en la bitácora.
+- La tabla del PDF **no trae URLs**: los enlaces de arriba son los portales oficiales.
+
 ## Cómo se usan los documentos
 
 - **Transcribe lo que ves** en `data/transcripciones/S<n>.md`, una página = un bloque, con
