@@ -80,17 +80,17 @@ def leer_preguntas(ruta: Path) -> list[dict]:
         if linea.startswith("## "):
             bloque, actual_q = linea[3:].strip(), None
             continue
-        if actual_q is not None:
-            ms = re.match(r"^-\s+\*\*Siguiente paso\*\*:\s*(.+)$", linea.strip())
-            if ms:
-                actual_q["siguiente"] = ms.group(1).strip()
-            continue
         m = re_chk.match(linea)
         if m:
             hecho = m.group(1).lower() == "x"
             salida.append({"id": "", "texto": m.group(2).strip(),
                            "estado": "resuelta" if hecho else "abierta", "bloque": bloque,
                            "abierta": not hecho, "siguiente": ""})
+            continue
+        if actual_q is not None:
+            ms = re.match(r"^-\s+\*\*Siguiente paso\*\*:\s*(.+)$", linea.strip())
+            if ms:
+                actual_q["siguiente"] = ms.group(1).strip()
     return salida
 
 
