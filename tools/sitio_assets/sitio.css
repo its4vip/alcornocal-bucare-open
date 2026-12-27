@@ -160,3 +160,28 @@
     .grafo-layout{grid-template-columns:1fr}
     .gpanel{position:static}
   }
+
+  /* --- abanico radial (issue #17) --- */
+  .gsector{stroke:var(--panel);stroke-width:1.5;cursor:pointer}
+  .gsector.c-PROVEN{stroke:var(--ok);stroke-width:1.8}
+  .gsector.c-PROBABLE{stroke:#2a6f97;stroke-dasharray:5 3}
+  .gsector.c-PROVISIONAL{stroke:var(--warn);stroke-dasharray:2 3}
+  .gsector.c-REFUTED{stroke:var(--bad);stroke-dasharray:4 3}
+  .gsector.sel{stroke:var(--warn);stroke-width:3}
+  .gsector:hover{filter:brightness(0.95)}
+  .gvacio{fill:#999;fill-opacity:.16;stroke:var(--line);stroke-dasharray:3 3}
+  .gsec-nombre{fill:var(--ink);font-family:var(--sans);font-weight:600}
+  .gsec-sub{fill:var(--muted);font-family:var(--sans)}
+  .gfoco{fill:var(--accent);fill-opacity:.14;stroke:var(--accent);stroke-width:2.4;cursor:pointer}
+  .gfoco.sel{stroke:var(--warn);stroke-width:3}
+  .gfoco:focus{outline:none}
+  .gfoco:focus-visible{stroke-width:3.4}
+
+  /* --- impresión del grafo: sale el SVG a página completa --- */
+  @media print{
+    .gcontroles, .gleyenda, .gpanel, .g-lista{display:none!important}
+    .grafo-layout{display:block}
+    .grafo-wrap{border:0;background:#fff}
+    .grafo-svg{width:100%!important;height:auto!important}
+    *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  }

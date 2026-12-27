@@ -151,12 +151,15 @@ function vArbol(){
         <button type="button" data-gvista="pedigri">Pedigrí</button>
         <button type="button" data-gvista="descendencia">Descendencia</button>
         <button type="button" data-gvista="hourglass">Reloj de arena</button>
+        <button type="button" data-gvista="abanico">Abanico</button>
       </div>
       <label class="sub">Generaciones <select id="g-prof" aria-label="Generaciones"><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option></select></label>
       <label class="sub"><input type="checkbox" id="g-refutados" aria-label="Mostrar vínculos refutados"> mostrar refutados</label>
       <button type="button" class="icono" id="g-fit" title="Ajustar a la pantalla">Ajustar</button>
+      <button type="button" class="icono" id="g-exportar" title="Descargar el grafo como SVG vectorial">Descargar SVG</button>
+      <button type="button" class="icono" id="g-imprimir" title="Imprimir o guardar como PDF">Imprimir / PDF</button>
     </div>
-    <p class="sub gleyenda"><span class="gl c-PROVEN">— PROVEN</span> <span class="gl c-PROBABLE">– – PROBABLE</span> <span class="gl c-PROVISIONAL">··· PROVISIONAL</span> <span class="gl c-REFUTED">- - × REFUTED</span> · clic en una ficha: panel · doble clic o Enter: ficha completa · rueda/arrastre: zoom</p>
+    <p class="sub gleyenda"><span class="gl c-PROVEN">— PROVEN</span> <span class="gl c-PROBABLE">– – PROBABLE</span> <span class="gl c-PROVISIONAL">··· PROVISIONAL</span> <span class="gl c-REFUTED">- - × REFUTED</span> · clic: panel · doble clic o Enter: ficha · rueda/arrastre: zoom · «Abanico»: radial de ascendientes</p>
     <div class="grafo-layout">
       <div class="grafo-wrap" id="grafo-wrap"></div>
       <aside class="gpanel card" id="grafo-panel" aria-live="polite"></aside>

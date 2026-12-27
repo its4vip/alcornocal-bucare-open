@@ -6,6 +6,21 @@ entrada coincide con la etiqueta (`git tag`) y con la *release* de GitHub.
 
 ## [Unreleased]
 
+- **Abanico radial y export vectorial (issue #17, v0.7.0)**: cuarta vista del grafo
+  («Abanico») con `SitioGrafoLayout.layoutAbanico` (puro, determinista): semicírculo
+  superior, foco en el disco central, anillos por generación (hasta 6), **colores por rama
+  de abuelos** (4 paletas), opacidad creciente con la generación, etiquetas giradas y
+  truncadas según el ancho del arco, años en las dos primeras generaciones, **arcos vacíos
+  rayados** cuando falta un antepasado conocido (sin cascada en ramas terminadas); los
+  `REFUTED` no entran en el abanico. Clic → panel, doble clic/Enter → ficha, «Centrar aquí»
+  reenfoca el abanico en esa persona. **«Descargar SVG»** (cualquier vista: clona el SVG con
+  estilos resueltos inline, `arbol-<id>-<vista>.svg`) e **«Imprimir / PDF»** (CSS de
+  impresión: el grafo sale solo, a página completa y conservando colores). «Ajustar» escala
+  hasta 1,6× para no dejar diminuto un abanico pequeño. 2 pruebas nuevas (124): geometría del
+  abanico (sectores por generación, arco total π, radios y ramas, sin solapes) y arcos
+  vacíos; presencia de botones/vistas en el HTML. Revisado en navegador (abanico, reenfoque,
+  descarga SVG).
+
 - **Grafo SVG interactivo (issue #16, v0.7.0)**: la vista Árbol pasa de rejilla a SVG con
   `tools/sitio_assets/grafo.js` (D3 ya vendorizado, ISC): **pedigrí** de ascendientes,
   **descendencia** y **reloj de arena**; layout propio determinista

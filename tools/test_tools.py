@@ -1502,6 +1502,77 @@ class TestGrafo(unittest.TestCase):
         self.assertEqual(ys["@H3@"], ys["@H0@"])  # pareja al lado
         self.assertGreater(ys["@H5@"], ys["@H0@"])  # hijos abajo
 
+    @staticmethod
+    def _hueco():
+        P = {pid: {"famc": [], "fams": [], "sexo": "M"} for pid in ("@R@", "@FA@", "@GA@")}
+        F = {"@F0@": {"marido": "@FA@", "mujer": None, "hijos": ["@R@"]},
+             "@F1@": {"marido": "@GA@", "mujer": None, "hijos": ["@FA@"]}}
+        P["@R@"]["famc"].append({"fam": "@F0@", "conf": "PROVEN"})
+        P["@FA@"]["famc"].append({"fam": "@F1@", "conf": "PROBABLE"})
+        P["@FA@"]["fams"].append("@F0@")
+        P["@GA@"]["fams"].append("@F1@")
+        return P, F, "@R@"
+
+    def _abanico(self):
+        import shutil
+        import subprocess
+        node = shutil.which("node")
+        if not node:
+            self.skipTest("node no disponible")
+        entradas = {"binaria": None, "hueco": None}
+        pp, pf, pr = self._binaria()
+        entradas["binaria"] = {"P": pp, "F": pf, "raiz": pr, "prof": 6}
+        hp, hf, hr = self._hueco()
+        entradas["hueco"] = {"P": hp, "F": hf, "raiz": hr, "prof": 2}
+        script = (
+            "const fs=require('fs'); const g=require(process.argv[1]);"
+            "const c=JSON.parse(fs.readFileSync(0,'utf8'));"
+            "function run(nombre,e){const a=g.layoutAbanico(e.P,e.F,e.raiz,e.prof,{});"
+            "const b=g.layoutAbanico(e.P,e.F,e.raiz,e.prof,{});"
+            "return {det:JSON.stringify(a)===JSON.stringify(b),sectores:a.sectores.length,"
+            "vacios:a.vacios.length,prof:a.prof,R0:a.R0,T:a.T,cx:a.cx,cy:a.cy,ancho:a.ancho,alto:a.alto,"
+            "s:a.sectores.map(s=>({id:s.id,gen:s.gen,i:s.i,a0:s.a0,a1:s.a1,r0:s.r0,r1:s.r1,conf:s.conf,rama:s.rama,mid:s.mid})),"
+            "v:a.vacios.map(s=>({gen:s.gen,i:s.i,a0:s.a0,a1:s.a1}))};}"
+            "const o={};Object.keys(c).forEach(k=>{o[k]=run(k,c[k]);});console.log(JSON.stringify(o));"
+        )
+        r = subprocess.run([node, "-e", script, str(TOOLS / "sitio_assets" / "grafo.js")],
+                           input=json.dumps(entradas), capture_output=True, text=True, timeout=60)
+        self.assertEqual(r.returncode, 0, r.stderr[-400:])
+        return json.loads(r.stdout)
+
+    def test_abanico_radial_sin_solapes_angulares(self):
+        o = self._abanico()
+        b = o["binaria"]
+        self.assertTrue(b["det"])
+        self.assertEqual(b["prof"], 4)            # el REFUTED de gen 4 corta el abanico
+        self.assertEqual(b["sectores"], 30)       # 2+4+8+16
+        self.assertEqual(b["vacios"], 0)
+        import math
+        for gen in (1, 2, 3, 4):
+            s = [x for x in b["s"] if x["gen"] == gen]
+            self.assertEqual(len(s), 2 ** gen)
+            self.assertAlmostEqual(sum(x["a0"] - x["a1"] for x in s), math.pi, places=6)
+            for x in s:
+                self.assertAlmostEqual(x["r0"], b["R0"] + (gen - 1) * b["T"], places=6)
+                self.assertAlmostEqual(x["r1"], b["R0"] + gen * b["T"], places=6)
+                self.assertIn(x["conf"], ("PROVEN", "PROBABLE", "PROVISIONAL"))
+                if gen == 1:
+                    self.assertIn(x["rama"], (0, 1))
+                else:
+                    self.assertIn(x["rama"], (0, 1, 2, 3))
+        # los sectores de la misma generación no se solapan (orden y arco > 0)
+        for gen in (1, 2, 3, 4):
+            s = sorted([x for x in b["s"] if x["gen"] == gen], key=lambda x: x["a1"])
+            for a, c in zip(s, s[1:]):
+                self.assertAlmostEqual(a["a0"], c["a1"], places=9)
+
+    def test_abanico_marca_arcos_vacios(self):
+        h = self._abanico()["hueco"]
+        self.assertEqual(h["sectores"], 2)        # FA (gen 1) y GA (gen 2)
+        self.assertEqual(h["vacios"], 2)          # madre desconocida (gen 1) y abuela (gen 2)
+        gens = sorted(x["gen"] for x in h["v"])
+        self.assertEqual(gens, [1, 2])
+
     def test_html_con_grafo_y_lista_accesible(self):
         import sitio
         with tempfile.TemporaryDirectory() as tmp:
@@ -1511,7 +1582,9 @@ class TestGrafo(unittest.TestCase):
             html = (d / "i.html").read_text(encoding="utf-8")
             for token in ('id="grafo-wrap"', "SitioGrafoLayout", "grafoMontar", "d3.zoom",
                           "Lista en texto", "data-gvista", "glink", "gnodo", "grafo-panel",
-                          "prefers-reduced-motion"):
+                          "prefers-reduced-motion", "layoutAbanico", "gsector", "gvacio",
+                          "gfoco", "g-exportar", "g-imprimir", "Descargar SVG",
+                          "Imprimir / PDF"):
                 self.assertIn(token, html)
             self.assertIn("Árbol", html)
             r = sitio.generar_sitio(TOOLS.parent, hoy="2026-12-26", edicion="web",

@@ -97,7 +97,7 @@ flowchart LR
    rutas hash, paleta `Ctrl+K`, tema oscuro, impresión. ✅ en `main` (2026-12-27).
 2. **#16 Grafo SVG interactivo** — pedigrí, descendencia y hourglass; zoom/pan, foco,
    estilos `_CONF`, colapsar ramas, lista alternativa. ✅ en `main` (2026-12-27).
-3. **#17 Abanico radial** — 4–6 generaciones, colores por rama, export SVG/PDF.
+3. **#17 Abanico radial** — 4–6 generaciones, colores por rama, export SVG/PDF. ✅ en `main` (2026-12-27).
 4. **#18 Línea de tiempo de vidas** — carriles, hitos, zoom de rango, filtros.
 5. **#19 Ficha narrativa** — hero, ego-grafo, «Cómo se sabe», «Qué falta».
 6. **#20 Narrativa** — modo presentación, resaltar evidencia, recorrido guiado.

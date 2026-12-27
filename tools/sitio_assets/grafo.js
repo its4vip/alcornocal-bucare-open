@@ -201,9 +201,52 @@
     return { nodos: nodos, enlaces: enlaces, ancho: maxX + PAD, alto: Math.max(yFin, maxY) + PAD };
   }
 
+  // --- layout abanico radial: semicírculo superior, foco en el centro ---
+  // PROF generaciones de ascendientes (1..6). Devuelve {sectores, vacios, cx, cy, radio, R0, T,
+  // ancho, alto, prof}. Los vínculos REFUTED no entran en el abanico.
+  function layoutAbanico(P, F, raiz, prof, opts) {
+    var R0 = 46, T = 76, PAD = 16;
+    var profMax = Math.max(1, Math.min(prof, 6));
+    var sectores = [], vacios = [];
+    if (!P[raiz]) return { sectores: [], vacios: [], cx: R0 + PAD, cy: R0 + PAD, radio: R0,
+                           R0: R0, T: T, ancho: 2 * R0 + 2 * PAD, alto: 2 * R0 + 2 * PAD, prof: 0 };
+    function activa(pid) {
+      return (P[pid].famc || []).filter(function (x) { return x.conf !== "REFUTED"; })[0] || null;
+    }
+    function paso(pid, gen, i, conf) {
+      var n = Math.pow(2, gen);
+      var a0 = Math.PI * (1 - i / n), a1 = Math.PI * (1 - (i + 1) / n);
+      var r0 = R0 + (gen - 1) * T, r1 = r0 + T;
+      var mid = (a0 + a1) / 2, rMid = (r0 + r1) / 2;
+      if (!pid || !P[pid]) { vacios.push({ gen: gen, i: i, a0: a0, a1: a1, r0: r0, r1: r1 }); return; }
+      sectores.push({ id: pid, gen: gen, i: i, a0: a0, a1: a1, r0: r0, r1: r1, conf: conf,
+                      mid: mid, rMid: rMid, anchoArco: (a0 - a1) * rMid,
+                      rama: gen >= 2 ? Math.floor(i / (n / 4)) : i });
+      if (gen >= profMax) return;
+      var e = activa(pid);
+      var f = e ? F[e.fam] : null;
+      if (!f || (!f.marido && !f.mujer)) return;
+      paso(f.marido || "", gen + 1, i * 2, e.conf);
+      paso(f.mujer || "", gen + 1, i * 2 + 1, e.conf);
+    }
+    var e0 = activa(raiz);
+    var f0 = e0 ? F[e0.fam] : null;
+    var profReal = 0;
+    if (f0 && (f0.marido || f0.mujer)) {
+      paso(f0.marido || "", 1, 0, e0.conf);
+      paso(f0.mujer || "", 1, 1, e0.conf);
+      sectores.concat(vacios).forEach(function (s) { if (s.gen > profReal) profReal = s.gen; });
+    }
+    var radio = R0 + profReal * T;
+    var ancho = 2 * radio + 2 * PAD, alto = radio + R0 + 2 * PAD;
+    var cx = radio + PAD, cy = radio + PAD;
+    return { sectores: sectores, vacios: vacios, cx: cx, cy: cy, radio: radio, R0: R0, T: T,
+             ancho: ancho, alto: alto, prof: profReal };
+  }
+
   var P_ = {}, F_ = {}, OPT_ = {};
   var API = { layoutPedigri: layoutPedigri, layoutDescendencia: layoutDescendencia,
-              layoutHourglass: layoutHourglass, W: W, H: H };
+              layoutHourglass: layoutHourglass, layoutAbanico: layoutAbanico, W: W, H: H };
   if (typeof module !== "undefined" && module.exports) module.exports = API;
   global.SitioGrafoLayout = API;
 
@@ -225,6 +268,7 @@
     var wrap = document.getElementById("grafo-wrap");
     if (!wrap) return;
     P_ = P; F_ = F; OPT_ = { colapsados: G.colapsados, refutados: G.refutados };
+    if (G.vista === "abanico") { montarAbanico(wrap); return; }
     var fn = G.vista === "descendencia" ? SitioGrafoLayout.layoutDescendencia
            : G.vista === "hourglass" ? SitioGrafoLayout.layoutHourglass
            : SitioGrafoLayout.layoutPedigri;
@@ -329,7 +373,7 @@
     var sel = d3.select(svg);
     sel.call(zoom);
     function ajustar(anim) {
-      var k = Math.min(1, (vw - 8) / datos.ancho, (vh - 8) / datos.alto);
+      var k = Math.min(1.6, (vw - 8) / datos.ancho, (vh - 8) / datos.alto);
       var tx = (vw - datos.ancho * k) / 2, ty = (vh - datos.alto * k) / 2;
       var tr = d3.zoomIdentity.translate(tx, ty).scale(k);
       if (anim && !reducido && sel.transition) sel.transition().duration(220).call(zoom.transform, tr);
@@ -392,19 +436,238 @@
       ev.preventDefault();
       abrir(ng.getAttribute("data-gid"));
     });
-    // controles
+    enlazarControles();
+  }
+
+  function enlazarControles() {
     document.querySelectorAll("[data-gvista]").forEach(function (b) {
       b.classList.toggle("act", b.getAttribute("data-gvista") === G.vista);
       b.onclick = function () { G.vista = b.getAttribute("data-gvista"); G.colapsados.clear(); montar(); };
     });
     var sp = document.getElementById("g-prof");
-    if (sp) { sp.value = String(G.prof); sp.onchange = function () { G.prof = parseInt(sp.value, 10) || 4; montar(); }; }
+    if (sp) {
+      sp.value = String(G.prof);
+      sp.onchange = function () { G.prof = parseInt(sp.value, 10) || 4; montar(); };
+    }
     var sr = document.getElementById("g-refutados");
-    if (sr) { sr.checked = G.refutados; sr.onchange = function () { G.refutados = sr.checked; montar(); }; }
+    if (sr) {
+      sr.checked = G.refutados;
+      sr.disabled = G.vista === "abanico";
+      sr.onchange = function () { G.refutados = sr.checked; montar(); };
+    }
     var fit = document.getElementById("g-fit");
     if (fit) fit.onclick = function () { if (G.fit) G.fit(true); };
+    var ex = document.getElementById("g-exportar");
+    if (ex) ex.onclick = exportarSVG;
+    var imp = document.getElementById("g-imprimir");
+    if (imp) imp.onclick = function () { window.print(); };
     var centro = document.getElementById("g-centro");
     if (centro) centro.onclick = function () { enfocarGrafo(actual); };
+  }
+
+  // --- abanico radial (issue #17) ---
+  var PALETA = ["#004C97", "#1f7a3d", "#a8620a", "#7a3e9d"];
+
+  function pathSector(cx, cy, a0, a1, r0, r1) {
+    function p(r, a) { return (cx + r * Math.cos(a)).toFixed(1) + " " + (cy - r * Math.sin(a)).toFixed(1); }
+    return "M " + p(r1, a0) + " A " + r1 + " " + r1 + " 0 0 1 " + p(r1, a1) + " L " + p(r0, a1) +
+           " A " + r0 + " " + r0 + " 0 0 0 " + p(r0, a0) + " Z";
+  }
+
+  function truncarA(texto, anchoPx, fs) {
+    var max = Math.max(3, Math.floor(anchoPx / (fs * 0.56)));
+    return texto.length > max ? texto.slice(0, max - 1) + "…" : texto;
+  }
+
+  function montarAbanico(wrap) {
+    var svgNS = "http://www.w3.org/2000/svg";
+    var datos = SitioGrafoLayout.layoutAbanico(P, F, actual, Math.max(G.prof, 3), {});
+    var panel = document.getElementById("grafo-panel");
+    var lista = document.getElementById("grafo-lista");
+    wrap.innerHTML = "";
+    var svg = document.createElementNS(svgNS, "svg");
+    svg.setAttribute("id", "grafo-svg");
+    svg.setAttribute("class", "grafo-svg");
+    svg.setAttribute("role", "img");
+    svg.setAttribute("aria-label", "Abanico de " + etiqueta(actual) + " — " + datos.prof + " generaciones");
+    svg.setAttribute("tabindex", "0");
+    var g = document.createElementNS(svgNS, "g");
+    g.setAttribute("id", "grafo-g");
+    svg.appendChild(g);
+    wrap.appendChild(svg);
+
+    // sectores vacíos primero (fondo)
+    datos.vacios.forEach(function (s) {
+      var p = document.createElementNS(svgNS, "path");
+      p.setAttribute("d", pathSector(datos.cx, datos.cy, s.a0, s.a1, s.r0, s.r1));
+      p.setAttribute("class", "gsector gvacio");
+      g.appendChild(p);
+    });
+    // sectores con persona
+    datos.sectores.forEach(function (s) {
+      var per = P[s.id]; if (!per) return;
+      var op = Math.min(0.9, 0.34 + 0.11 * s.gen);
+      var p = document.createElementNS(svgNS, "path");
+      p.setAttribute("d", pathSector(datos.cx, datos.cy, s.a0, s.a1, s.r0, s.r1));
+      p.setAttribute("class", "gsector c-" + (s.conf || "SIN_CONF"));
+      p.setAttribute("fill", PALETA[s.rama % PALETA.length]);
+      p.setAttribute("fill-opacity", op.toFixed(2));
+      p.setAttribute("data-gid", s.id);
+      p.setAttribute("tabindex", "0");
+      p.setAttribute("role", "button");
+      p.setAttribute("aria-label", per.nombre + (anios(per) ? ", " + anios(per) : "") + ", " + (s.conf || "") + ". Enter abre la ficha");
+      var tit = document.createElementNS(svgNS, "title");
+      tit.textContent = per.nombre + (anios(per) ? " · " + anios(per) : "") + " · " + (s.conf || "");
+      p.appendChild(tit);
+      g.appendChild(p);
+      var fs = s.gen <= 1 ? 12.5 : s.gen === 2 ? 11.5 : s.gen === 3 ? 10.5 : s.gen === 4 ? 9.5 : 8.5;
+      var mx = datos.cx + s.rMid * Math.cos(s.mid), my = datos.cy - s.rMid * Math.sin(s.mid);
+      var rot = 90 - s.mid * 180 / Math.PI;
+      var t = document.createElementNS(svgNS, "text");
+      t.setAttribute("class", "gsec-nombre");
+      t.setAttribute("x", mx.toFixed(1)); t.setAttribute("y", my.toFixed(1));
+      t.setAttribute("font-size", fs);
+      t.setAttribute("text-anchor", "middle");
+      t.setAttribute("transform", "rotate(" + rot.toFixed(1) + " " + mx.toFixed(1) + " " + my.toFixed(1) + ")");
+      t.textContent = truncarA(per.nombre, s.anchoArco - 6, fs);
+      g.appendChild(t);
+      if (s.gen <= 2 && anios(per) && s.anchoArco > fs * 4.2) {
+        var t2 = document.createElementNS(svgNS, "text");
+        t2.setAttribute("class", "gsec-sub");
+        t2.setAttribute("x", mx.toFixed(1)); t2.setAttribute("y", (my + fs).toFixed(1));
+        t2.setAttribute("font-size", fs - 2);
+        t2.setAttribute("text-anchor", "middle");
+        t2.setAttribute("transform", "rotate(" + rot.toFixed(1) + " " + mx.toFixed(1) + " " + my.toFixed(1) + ")");
+        t2.textContent = anios(per);
+        g.appendChild(t2);
+      }
+    });
+
+    // foco en el centro
+    var fr = document.createElementNS(svgNS, "circle");
+    fr.setAttribute("cx", datos.cx); fr.setAttribute("cy", datos.cy); fr.setAttribute("r", datos.R0 - 4);
+    fr.setAttribute("class", "gfoco");
+    fr.setAttribute("data-gid", actual);
+    fr.setAttribute("tabindex", "0");
+    fr.setAttribute("role", "button");
+    fr.setAttribute("aria-label", etiqueta(actual) + ", foco del abanico. Enter abre la ficha");
+    g.appendChild(fr);
+    var fper = P[actual];
+    if (fper) {
+      var nombreLargo = fper.nombre.split(" ");
+      var l1 = nombreLargo[0] || fper.nombre;
+      var l2 = nombreLargo.slice(1).join(" ");
+      var ft = document.createElementNS(svgNS, "text");
+      ft.setAttribute("class", "gsec-nombre");
+      ft.setAttribute("x", datos.cx); ft.setAttribute("y", datos.cy + (l2 ? -2 : 4));
+      ft.setAttribute("font-size", 12); ft.setAttribute("text-anchor", "middle");
+      ft.textContent = truncarA(l1, (datos.R0 - 8) * 1.7, 12);
+      g.appendChild(ft);
+      if (l2) {
+        var ft2 = document.createElementNS(svgNS, "text");
+        ft2.setAttribute("class", "gsec-sub");
+        ft2.setAttribute("x", datos.cx); ft2.setAttribute("y", datos.cy + 12);
+        ft2.setAttribute("font-size", 9.5); ft2.setAttribute("text-anchor", "middle");
+        ft2.textContent = truncarA(l2, (datos.R0 - 8) * 1.8, 9.5);
+        g.appendChild(ft2);
+      }
+    }
+
+    // zoom
+    var reducido = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+    var vw = Math.max(320, wrap.clientWidth || 900);
+    var vh = Math.max(300, Math.min(620, datos.alto + 20));
+    svg.setAttribute("width", vw); svg.setAttribute("height", vh);
+    var zoom = d3.zoom().scaleExtent([0.25, 2.5]).on("zoom", function (ev) {
+      g.setAttribute("transform", ev.transform.toString());
+    });
+    var sel = d3.select(svg);
+    sel.call(zoom);
+    function ajustar(anim) {
+      var k = Math.min(1.6, (vw - 8) / datos.ancho, (vh - 8) / datos.alto);
+      var tr = d3.zoomIdentity.translate((vw - datos.ancho * k) / 2, (vh - datos.alto * k) / 2).scale(k);
+      if (anim && !reducido && sel.transition) sel.transition().duration(220).call(zoom.transform, tr);
+      else sel.call(zoom.transform, tr);
+      G.fit = ajustar;
+    }
+    ajustar(false);
+
+    if (G.sel && P[G.sel]) g.querySelectorAll(".gsector").forEach(function (n) {
+      if (n.getAttribute("data-gid") === G.sel) n.classList.add("sel");
+    });
+    mostrarPanel(panel, G.sel && P[G.sel] ? G.sel : actual);
+
+    if (lista) {
+      var porGen = {};
+      datos.sectores.forEach(function (s) { (porGen[s.gen] = porGen[s.gen] || []).push(s); });
+      var html = "";
+      Object.keys(porGen).map(Number).sort(function (a, b) { return a - b; }).forEach(function (gn) {
+        html += "<h4>Generación " + gn + (gn === 1 ? " (padres)" : "") + "</h4><ul class='limpia'>";
+        porGen[gn].forEach(function (s) {
+          var per = P[s.id]; if (!per) return;
+          html += "<li>" + lnk(s.id) + " <span class='sub'>" + esc(anios(per) || "") + " · " + esc(s.conf || "") + "</span></li>";
+        });
+        html += "</ul>";
+      });
+      var vac = datos.vacios.length ? "<p class='sub'>" + datos.vacios.length + " casilla(s) vacía(s) de antepasado desconocido.</p>" : "";
+      lista.innerHTML = html ? html + vac : "<p class='vacio'>Sin ascendientes en el abanico.</p>" + vac;
+    }
+
+    svg.addEventListener("click", function (ev) {
+      var n = ev.target.closest("[data-gid]"); if (!n) return;
+      var id = n.getAttribute("data-gid"); if (!P[id]) return;
+      if (G.sel === id) { abrir(id); return; }
+      G.sel = id;
+      g.querySelectorAll("[data-gid]").forEach(function (x) { x.classList.toggle("sel", x.getAttribute("data-gid") === id); });
+      mostrarPanel(panel, id);
+    });
+    svg.addEventListener("dblclick", function (ev) {
+      var n = ev.target.closest("[data-gid]"); if (n) abrir(n.getAttribute("data-gid"));
+    });
+    svg.addEventListener("keydown", function (ev) {
+      if (ev.key !== "Enter" && ev.key !== " ") return;
+      var n = ev.target.closest("[data-gid]"); if (!n) return;
+      ev.preventDefault(); abrir(n.getAttribute("data-gid"));
+    });
+    enlazarControles();
+  }
+
+  var GRAFO_CSS = ".gnodo rect{fill:var(--panel);stroke:var(--line);stroke-width:1.2}" +
+    ".gnodo.foco rect{stroke:var(--accent);stroke-width:2}.gnodo.pareja rect{stroke-dasharray:4 3}" +
+    ".gnodo.sel rect{stroke:var(--warn);stroke-width:2.2}" +
+    ".gnombre{font-size:12.5px;font-weight:600;fill:var(--ink);font-family:sans-serif}" +
+    ".gsub{font-size:11px;fill:var(--muted);font-family:sans-serif}" +
+    ".glink{fill:none;stroke:#8a8880;stroke-width:1.7}.glink.c-PROVEN{stroke:var(--ok)}" +
+    ".glink.c-PROBABLE{stroke:#2a6f97;stroke-dasharray:9 5}.glink.c-PROVISIONAL{stroke:var(--warn);stroke-dasharray:2 5}" +
+    ".glink.c-REFUTED{stroke:var(--bad);stroke-dasharray:5 4}.glink.c-SIN_CONF{stroke:var(--bad);stroke-dasharray:2 4}" +
+    ".grefut{fill:var(--bad);font-size:14px;font-weight:700;text-anchor:middle}" +
+    ".gtoggle circle{fill:var(--panel);stroke:var(--line)}.gtoggle text{font-size:13px;fill:var(--muted);font-weight:700}" +
+    ".gsector{stroke:var(--panel);stroke-width:1.5;cursor:pointer}" +
+    ".gsector.c-PROVEN{stroke:var(--ok);stroke-width:1.8}.gsector.c-PROBABLE{stroke:#2a6f97;stroke-dasharray:5 3}" +
+    ".gsector.c-PROVISIONAL{stroke:var(--warn);stroke-dasharray:2 3}.gsector.c-REFUTED{stroke:var(--bad);stroke-dasharray:4 3}" +
+    ".gsector.sel{stroke:var(--warn);stroke-width:3}.gvacio{fill:#999;fill-opacity:.16;stroke:var(--line);stroke-dasharray:3 3}" +
+    ".gsec-nombre{fill:var(--ink);font-family:sans-serif;font-weight:600}.gsec-sub{fill:var(--muted);font-family:sans-serif}" +
+    ".gfoco{fill:var(--accent);fill-opacity:.14;stroke:var(--accent);stroke-width:2.4;cursor:pointer}";
+
+  function exportarSVG() {
+    var svg = document.getElementById("grafo-svg"); if (!svg) return;
+    var clon = svg.cloneNode(true);
+    clon.setAttribute("xmlns", "http://www.w3.org/2000/svg");
+    var cs = getComputedStyle(document.documentElement);
+    function varDe(n) { return (cs.getPropertyValue(n) || "").trim() || "#333"; }
+    var resueltas = {};
+    ["--panel", "--ink", "--muted", "--line", "--accent", "--ok", "--warn", "--bad"].forEach(function (n) { resueltas[n] = varDe(n); });
+    var css = GRAFO_CSS.replace(/var\((--[a-z-]+)\)/g, function (_m, n) { return resueltas[n] || "#333"; });
+    var st = document.createElementNS("http://www.w3.org/2000/svg", "style");
+    st.textContent = css;
+    clon.insertBefore(st, clon.firstChild);
+    var txt = new XMLSerializer().serializeToString(clon);
+    var blob = new Blob([txt], { type: "image/svg+xml;charset=utf-8" });
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "arbol-" + String(actual).replace(/@/g, "") + "-" + G.vista + ".svg";
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 800);
   }
 
   function mostrarPanel(panel, id) {
