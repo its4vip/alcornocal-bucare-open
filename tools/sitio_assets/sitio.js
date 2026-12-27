@@ -404,7 +404,8 @@ function initTema(){
 initTema();
 leerHash();
 $("titulo-sitio").textContent = D.meta.titulo;
-$("modo").textContent = D.meta.modo === "publico" ? "edición pública (sin personas privadas)" : "modo privado — uso local";
+$("modo").textContent = D.meta.modo === "publico" ? "edición pública (sin privados)" : "privado — solo local";
 $("modo").className = "badge " + (D.meta.modo === "publico" ? "pub" : "priv");
-$("resumen").textContent = `${Object.keys(P).length} personas · ${Object.keys(F).length} familias · ${Object.keys(S).length} fuentes · generado ${D.meta.generado}`;
+$("resumen").textContent = `${Object.keys(P).length} personas · ${Object.keys(F).length} familias · ${Object.keys(S).length} fuentes`;
+  $("resumen").title = "generado " + D.meta.generado;
 pintar();

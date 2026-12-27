@@ -431,6 +431,7 @@ _ESQUELETO = """<!doctype html>
 __ESTILOS__
 </head>
 <body>
+<a class="saltar" href="#contenido">Saltar al contenido</a>
 <header class="top">
   <h1 id="titulo-sitio"></h1>
   <span class="badge" id="modo"></span>

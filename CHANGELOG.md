@@ -6,6 +6,23 @@ entrada coincide con la etiqueta (`git tag`) y con la *release* de GitHub.
 
 ## [Unreleased]
 
+- **Criterios de diseño del sitio (evaluación de skills anti-slop, 2026-12-27)**:
+  `docs/CRITERIOS-DISENO.md` recoge la evaluación de los 10 repos de la lista de @maxinspo
+  (licencias verificadas, MIT/Apache-2.0/sin licencia) y **12 criterios comprobables**
+  adoptados como concepto (Hallmark *Floor* #9/#12–13; no-slop-ui tablas/estados vacíos/acción
+  visible; impeccable tokens y oscuro; emilkowalski motion). Aplicado al sitio: fuera las
+  **etiquetas en mayúsculas espaciadas** (`hero-etiqueta`, `card h4` ahora en caja de frase,
+  sin `letter-spacing`); **`:focus-visible` global**; enlace **«Saltar al contenido»**
+  (`.saltar` + `#contenido`); **estado vacío** sobrio (`.vacio` con borde discontinuo y
+  fondo); **tablas que se escanean** (zebra tenue en claro y oscuro, cabecera sin saltos,
+  `line-height`); controles con `min-height:34px` en móvil; cabecera en una línea a 1280 px
+  (badge y resumen compactos, fecha de generación como `title`). Nota: el artículo del
+  criterio 1 se comprueba con `TestDiseno` (3 pruebas nuevas → **135**), que también valida
+  el HTML accesible, el orden del hero y la documentación con sus licencias. Revisado en
+  navegador: `Tab` enfoca «Saltar al contenido» (`left:0`, outline 2px), cabecera 47 px de
+  alto, hero de la ficha termina en y=355 a 1280×800, vacío de Búsqueda con borde
+  discontinuo, zebra en Lugares.
+
 - **Narrativa: recorrido guiado, modo presentación y resaltar evidencia (issue #20, v0.7.0)**:
   `tools/sitio_assets/narrativa.js` + `D.relato` (paradas generadas desde los datos en
   `sitio.py`, sin IDs ni jerga): 6 paradas en el ejemplo — portada de la ficha, árbol en

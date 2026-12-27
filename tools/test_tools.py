@@ -1594,6 +1594,52 @@ class TestGrafo(unittest.TestCase):
             self.assertTrue((d / "w" / "assets" / "grafo.js").exists())
 
 
+class TestDiseno(unittest.TestCase):
+    """Criterios de diseño (docs/CRITERIOS-DISENO.md): comprobaciones baratas."""
+
+    def test_css_cumple_los_criterios(self):
+        css = (TOOLS / "sitio_assets" / "sitio.css").read_text(encoding="utf-8")
+        self.assertNotIn("text-transform:uppercase", css)      # criterio 1
+        self.assertNotIn("letter-spacing", css)                # criterio 1
+        self.assertIn(":focus-visible{outline:2px solid var(--accent)", css)  # 3
+        self.assertIn("@media (prefers-reduced-motion: reduce)", css)          # 4
+        self.assertIn("table.t tbody tr:nth-child(even)", css)                # 6
+        self.assertIn('html[data-tema="oscuro"] .vacio', css)                 # 5/10
+        i = css.index(".vacio{")
+        bloque = css[i:css.index("}", i)]
+        self.assertIn("dashed", bloque) and self.assertIn("background", bloque)
+        self.assertIn(".saltar{", css) and ".saltar:focus" in css             # 7
+        self.assertIn("min-height:34px", css)                                 # 11
+        self.assertIn('html[data-tema="oscuro"]', css)                        # 10
+
+    def test_html_accesible_y_hero(self):
+        import sitio
+        with tempfile.TemporaryDirectory() as tmp:
+            d = Path(tmp)
+            sitio.generar_sitio(TOOLS.parent, hoy="2026-12-26", salida=d / "i.html",
+                                datos_json=d / "d.json")
+            html = (d / "i.html").read_text(encoding="utf-8")
+            self.assertIn('<html lang="es">', html)
+            self.assertIn('class="saltar" href="#contenido"', html)
+            self.assertIn('id="contenido"', html)
+            # hero de la ficha: nombre, años y acciones en la misma tarjeta, en ese orden
+            self.assertIn('class="card ficha-hero"', html)
+            i = html.index("function ficha(id)")
+            j = html.index("hero-acciones", i)
+            self.assertLess(html.index("<h2>", i), j)
+            self.assertLess(html.index("hero-meta", i), j)
+            # estados vacíos explícitos
+            self.assertGreaterEqual(html.count("class='vacio'") + html.count('class="vacio"'), 6)
+
+    def test_criterios_documentados_con_licencias(self):
+        doc = (TOOLS.parent / "docs" / "CRITERIOS-DISENO.md").read_text(encoding="utf-8")
+        for token in ("hallmark", "no-slop-ui", "design-anti-slop", "impeccable",
+                      "emilkowalski", "MIT", "Apache-2.0", "sin licencia",
+                      "text-transform:uppercase", "TestDiseno"):
+            self.assertIn(token, doc)
+        self.assertIn("CRITERIOS-DISENO.md", (TOOLS.parent / "docs" / "DISENO-SITIO.md").read_text(encoding="utf-8"))
+
+
 class TestNarrativa(unittest.TestCase):
     """Narrativa (#20): recorrido guiado válido y controles de presentación/evidencia."""
 

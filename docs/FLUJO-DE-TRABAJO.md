@@ -201,7 +201,9 @@ python tools/sitio.py --edicion web   # edición para hospedar: sitio/web/ + ass
 - **Navegación**: rutas por hash (`#/familia/@I4@`, `#/arbol/@I4@`, `#/lugares`), atrás/adelante
   del navegador, paleta de comandos `Ctrl+K` (vistas, personas, lugares, fuentes con ↑↓ y
   Enter), tema claro/oscuro persistente (`localStorage`, arranca con el del sistema), CSS de
-  impresión y `prefers-reduced-motion`. Diseño y plan gráfico: `docs/DISENO-SITIO.md`.
+  impresión y `prefers-reduced-motion`. Diseño y plan gráfico: `docs/DISENO-SITIO.md`;
+  criterios de diseño y fuentes evaluadas: `docs/CRITERIOS-DISENO.md` (los comprueba
+  `TestDiseno` en `tools/test_tools.py`).
 - **Modo público (defecto)**: excluye a las personas con `RESN privacy` (o
   confidential/private), sus vínculos y las fuentes que solo ellas citan; omite notas que
   empiezan por `privado:`; **no incluye el texto de las transcripciones** (puede nombrar

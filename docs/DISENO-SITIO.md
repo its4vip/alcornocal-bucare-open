@@ -1,5 +1,7 @@
 # Diseño del sitio gráfico (v0.7.0)
 
+Criterios de diseño y fuentes evaluadas: `docs/CRITERIOS-DISENO.md`.
+
 Nota de diseño aprobada el 2026-12-26. Recoge el diagnóstico del sitio v0.4.0, las
 decisiones tomadas (motor gráfico, Markdown con Mermaid, hospedaje), las referencias abiertas
 en las que se inspira y el plan troceado en issues del milestone
