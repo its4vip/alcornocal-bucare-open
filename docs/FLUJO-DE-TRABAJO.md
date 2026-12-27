@@ -238,6 +238,12 @@ python tools/sitio.py --edicion web   # edición para hospedar: sitio/web/ + ass
   **generación** (distancia al foco del árbol), **rama** (primer apellido) y **hito**;
   tooltip al pasar el ratón o al enfocar; clic o Enter en nombre/barra/marca → ficha; lista
   en tabla accesible debajo y banda «sin fecha» al final,
+  **Documentación**: los `.md` públicos de `docs/` convertidos a HTML en el build con
+  `markdown_minimo` (sin JS de terceros ni `fetch`): índice de documentos y lectura con
+  ruta `#/docs/<id>`; los diagramas Mermaid de los docs se ven nativos en GitHub y en el
+  sitio salen como SVG pre-renderizado de `tools/sitio_assets/diagramas/` (regenerar con
+  `python tools/render_diagramas.py`, que usa `mermaid-cli`; no es dependencia del build),
+  embebidos como data URI en la edición archivo y como `assets/diagramas/*.svg` en la web,
   Lugares (`PLAC` de nacimiento, defunción, matrimonio y **eventos** — columna «Otros
   hechos»), Registros (fuentes; transcripciones solo en modo privado), Grupos
   (`data/grupos.json`), Búsqueda (sin tildes ni mayúsculas), Pistas
