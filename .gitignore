@@ -8,6 +8,8 @@ acopio/*
 # Derivados regenerables
 sitio/visor/paginas/
 sitio/visor.html
+sitio/index.html
+sitio/datos.json
 data/derivados/
 export/
 informes/

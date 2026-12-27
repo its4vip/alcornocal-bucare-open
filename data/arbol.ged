@@ -11,6 +11,7 @@
 1 RESN privacy
 1 BIRT
 2 DATE 1979-05-14
+2 PLAC Vereda Alta, Concejo de Montemar, País de Ejemplo
 1 FAMC @F1@
 2 _CONF PROVEN
 2 SOUR @S1@
@@ -19,8 +20,10 @@
 1 SEX M
 1 BIRT
 2 DATE 1948-03-22
+2 PLAC Vereda Alta, Concejo de Montemar, País de Ejemplo
 1 DEAT
 2 DATE 2015-01-09
+2 PLAC Vereda Alta, Concejo de Montemar, País de Ejemplo
 1 FAMC @F2@
 2 _CONF PROVEN
 2 SOUR @S2@
@@ -32,6 +35,7 @@
 1 RESN privacy
 1 BIRT
 2 DATE 1950-08-30
+2 PLAC Vereda Alta, Concejo de Montemar, País de Ejemplo
 1 FAMC @F3@
 2 _CONF PROVEN
 2 SOUR @S3@
@@ -43,8 +47,10 @@
 1 SEX M
 1 BIRT
 2 DATE 1918-06-11
+2 PLAC Vereda Alta, Concejo de Montemar, País de Ejemplo
 1 DEAT
 2 DATE 1990-02-04
+2 PLAC Vereda Alta, Concejo de Montemar, País de Ejemplo
 1 FAMC @F4@
 2 _CONF PROVEN
 2 SOUR @S4@
@@ -56,8 +62,10 @@
 1 SEX F
 1 BIRT
 2 DATE 1920-01-27
+2 PLAC Vereda Alta, Concejo de Montemar, País de Ejemplo
 1 DEAT
 2 DATE 2001-11-03
+2 PLAC Montemar, País de Ejemplo
 1 FAMS @F2@
 1 SOUR @S7@
 0 @I6@ INDI
@@ -65,8 +73,10 @@
 1 SEX M
 1 BIRT
 2 DATE 1915-02-17
+2 PLAC Vereda Alta, Concejo de Montemar, País de Ejemplo
 1 DEAT
 2 DATE 1988-07-30
+2 PLAC Vereda Alta, Concejo de Montemar, País de Ejemplo
 1 FAMC @F5@
 2 _CONF PROVISIONAL
 2 SOUR @S8@
@@ -78,8 +88,10 @@
 1 SEX F
 1 BIRT
 2 DATE 1917-06-05
+2 PLAC Concejo de Montemar, País de Ejemplo
 1 DEAT
 2 DATE 1995-04-21
+2 PLAC Vereda Alta, Concejo de Montemar, País de Ejemplo
 1 FAMS @F3@
 1 SOUR @S5@
 1 SOUR @S7@
@@ -89,6 +101,7 @@
 1 RESN privacy
 1 BIRT
 2 DATE 1981-09-09
+2 PLAC Vereda Alta, Concejo de Montemar, País de Ejemplo
 1 FAMC @F1@
 2 _CONF PROVISIONAL
 2 SOUR @S8@
@@ -98,24 +111,30 @@
 1 SEX M
 1 BIRT
 2 DATE ABT 1885
+2 PLAC Vereda Alta, Concejo de Montemar, País de Ejemplo
 1 DEAT
 2 DATE 1961-03-14
+2 PLAC Vereda Alta, Concejo de Montemar, País de Ejemplo
 1 FAMS @F4@
 0 @I10@ INDI
 1 NAME Paula /Lozano Tejera/
 1 SEX F
 1 BIRT
 2 DATE ABT 1887
+2 PLAC Vereda Alta, Concejo de Montemar, País de Ejemplo
 1 DEAT
 2 DATE 1972-01-30
+2 PLAC Montemar, País de Ejemplo
 1 FAMS @F4@
 0 @I11@ INDI
 1 NAME Amalia /Robledal Marín/
 1 SEX F
 1 BIRT
 2 DATE 1905-04-02
+2 PLAC Vereda Alta, Concejo de Montemar, País de Ejemplo
 1 DEAT
 2 DATE 1978-10-12
+2 PLAC Montemar, País de Ejemplo
 1 FAMC @F4@
 2 _CONF REFUTED
 2 SOUR @S8@
@@ -126,16 +145,20 @@
 1 SEX M
 1 BIRT
 2 DATE ABT 1888
+2 PLAC Vereda Alta, Concejo de Montemar, País de Ejemplo
 1 DEAT
 2 DATE 1959-10-10
+2 PLAC Vereda Alta, Concejo de Montemar, País de Ejemplo
 1 FAMS @F5@
 0 @I13@ INDI
 1 NAME Dolores /Nadal Vilar/
 1 SEX F
 1 BIRT
 2 DATE ABT 1890
+2 PLAC Vereda Alta, Concejo de Montemar, País de Ejemplo
 1 DEAT
 2 DATE 1968-05-22
+2 PLAC Vereda Alta, Concejo de Montemar, País de Ejemplo
 1 FAMS @F5@
 0 @F1@ FAM
 1 HUSB @I2@
@@ -144,18 +167,21 @@
 1 CHIL @I8@
 1 MARR
 2 DATE 1977-06-18
+2 PLAC Vereda Alta, Concejo de Montemar, País de Ejemplo
 0 @F2@ FAM
 1 HUSB @I4@
 1 WIFE @I5@
 1 CHIL @I2@
 1 MARR
 2 DATE 1943-11-20
+2 PLAC Vereda Alta, Concejo de Montemar, País de Ejemplo
 0 @F3@ FAM
 1 HUSB @I6@
 1 WIFE @I7@
 1 CHIL @I3@
 1 MARR
 2 DATE 1943-09-12
+2 PLAC Vereda Alta, Concejo de Montemar, País de Ejemplo
 1 SOUR @S5@
 0 @F4@ FAM
 1 HUSB @I9@
@@ -164,12 +190,14 @@
 1 CHIL @I11@
 1 MARR
 2 DATE ABT 1908
+2 PLAC Vereda Alta, Concejo de Montemar, País de Ejemplo
 0 @F5@ FAM
 1 HUSB @I12@
 1 WIFE @I13@
 1 CHIL @I6@
 1 MARR
 2 DATE ABT 1912
+2 PLAC Vereda Alta, Concejo de Montemar, País de Ejemplo
 0 @S1@ SOUR
 1 TITL Partida de nacimiento de Lucía Robledal Ibarra (1979)
 0 @S2@ SOUR

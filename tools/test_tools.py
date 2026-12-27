@@ -1348,5 +1348,86 @@ class TestHomonimos(unittest.TestCase):
         self.assertEqual(homonimos.main(["--ruta", str(buena), "--ged", str(self.ged)]), 0)
 
 
+class TestSitio(unittest.TestCase):
+    """sitio.py: modo público por defecto (sin RESN ni textos), datos embebidos y vistas."""
+
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self.dir = Path(self._tmp.name)
+        self.base = TOOLS.parent
+
+    def tearDown(self):
+        self._tmp.cleanup()
+
+    def _datos(self, html: str) -> dict:
+        import json as _json
+        m = re.search(r"const D = (\{.*?\});\n", html, re.S)
+        return _json.loads(m.group(1).replace("<\\/", "</"))
+
+    def _html(self, publico=True, hoy="2026-12-26"):
+        import sitio
+        res = sitio.generar_sitio(self.base, publico=publico, hoy=hoy,
+                                  salida=self.dir / "i.html", datos_json=self.dir / "d.json")
+        return res, res["html"].read_text(encoding="utf-8")
+
+    def test_publico_por_defecto_sin_vivos_ni_transcripciones(self):
+        res, html = self._html(publico=True)
+        self.assertEqual(res["modo"], "publico")
+        d = self._datos(html)
+        self.assertEqual(d["meta"]["modo"], "publico")
+        self.assertEqual(len(d["personas"]), 10)
+        self.assertNotIn("@I1@", d["personas"])          # Lucía (RESN)
+        self.assertNotIn("@I3@", d["personas"])          # Carmen (RESN)
+        for mal in ("Lucía", "Carmen", "Marcos"):
+            self.assertNotIn(mal, html)
+        self.assertNotIn("catorce de mayo", html)        # texto de la transcripción S1
+        self.assertEqual(len(d["fuentes"]), 6)           # S1, S3 y S6 solo las citan privados
+        for s in ("@S1@", "@S3@", "@S6@"):
+            self.assertNotIn(s, d["fuentes"])
+        self.assertIn("edición pública", html)
+
+    def test_privado_incluye_todo_y_textos(self):
+        res, html = self._html(publico=False)
+        d = self._datos(html)
+        self.assertEqual(len(d["personas"]), 13)
+        self.assertIn("@I1@", d["personas"])
+        self.assertTrue(d["personas"]["@I1@"]["privada"])
+        self.assertIn("catorce de mayo", html)          # texto de la transcripción S1
+        self.assertIn("modo privado", html)
+
+    def test_vistas_y_teclado(self):
+        _, html = self._html()
+        for v in ("familia", "arbol", "tiempo", "lugares", "registros", "grupos",
+                  "busqueda", "pistas", "preguntas"):
+            self.assertIn(v, html)
+        for token in ("const RENDER", "keydown", "ArrowRight", "ArrowLeft",
+                      "aria-selected", "data-id", "max-width:900px", "max-width:700px"):
+            self.assertIn(token, html)
+        self.assertNotIn("fetch(", html)
+        self.assertNotIn("<script src", html)
+        self.assertNotIn('href="http', html)
+
+    def test_datos_clave(self):
+        import sitio
+        d = sitio.recolectar(self.base, publico=True)
+        self.assertTrue(any("Vereda Alta" in l["lugar"] for l in d["lugares"]))
+        self.assertIn("@I5@", d["pistas"]["sin_padres"])
+        self.assertTrue(any(v["persona"] == "@I6@" for v in d["pistas"]["provisionales"]))
+        self.assertEqual([q["id"] for q in d["preguntas"]], ["Q-001", "Q-002", "Q-003"])
+        self.assertTrue(d["preguntas"][0]["siguiente"].startswith("pedir imagen"))
+        self.assertEqual([c["id"] for c in d["cobertura"]], ["C01", "C02", "C03"])
+        self.assertEqual([h["id"] for h in d["homonimos"]], ["H01"])
+        self.assertEqual([g["id"] for g in d["grupos"]], ["todos", "robledal"])
+        self.assertIn("@I4@", d["grupos"][1]["miembros"])
+
+    def test_cli(self):
+        import sitio
+        rc = sitio.main(["--base", str(self.base), "--salida", str(self.dir / "x.html"),
+                         "--datos", str(self.dir / "x.json"), "--fecha", "2026-12-26"])
+        self.assertEqual(rc, 0)
+        self.assertTrue((self.dir / "x.json").exists())
+        self.assertTrue((self.dir / "x.html").exists())
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

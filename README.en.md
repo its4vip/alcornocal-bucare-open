@@ -7,7 +7,7 @@ software project: **GEDCOM 7 as the single source of truth**, Git version contro
 **graded evidence on every parent-child link**, and an automated integrity gate that keeps
 leads from sneaking into the tree as if they were proof.
 
-**Current version: [v0.3.0](CHANGELOG.md) — 2026-12-25.**
+**Current version: [v0.4.0](CHANGELOG.md) — 2026-12-25.**
 
 This repository is not a family tree: the **Robledal–Ibarra** family in it is **fictional**.
 It is the template and the test bench so you can build your own without publishing real data.
@@ -55,10 +55,12 @@ git clone <url of your copy>
 cd alcornocal-bucare-open
 python tools/verify.py data/arbol.ged     # ✓ arbol.ged: sin problemas
 python tools/cobertura.py                 # generations table for the example
-python tools/test_tools.py                # 102 tests, OK
+python tools/test_tools.py                # 107 tests, OK
 python tools/canario.py                   # leak canary: no fake secret leaves to export/
 python tools/pii_check.py --history       # PII and secrets: tree and Git history
 python tools/homonimos.py                 # validate data/homonimos.json (namesake ledger)
+python tools/sitio.py                     # static query site (public, no living) → sitio/index.html
+python tools/sitio.py --privado           # ... local mode: with RESN, private flags and transcriptions
 python tools/render_visor.py              # attachment viewer (example S1) → sitio/visor.html
 python tools/transcribir_anexos.py --fuente S2 --pdf acopio/anexo.pdf   # PDF → transcription
 python tools/exportar_publico.py          # public copy without living people → export/

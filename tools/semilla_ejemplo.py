@@ -151,58 +151,89 @@ FUENTES = {
 # famc: (familia, confianza, [fuentes], motivo/nota)
 PERSONAS = [
     {"id": "@I1@", "nombre": "Lucía /Robledal Ibarra/", "sexo": "F", "nac": "1979-05-14",
+     "lugar_nac": "Vereda Alta, Concejo de Montemar, País de Ejemplo",
      "resn": ["privacy"],
      "famc": [("@F1@", "PROVEN", ["@S1@"], "")]},
     {"id": "@I2@", "nombre": "Andrés /Robledal Vela/", "sexo": "M", "nac": "1948-03-22",
-     "defun": "2015-01-09", "famc": [("@F2@", "PROVEN", ["@S2@"], "")], "fams": ["@F1@"],
+     "lugar_nac": "Vereda Alta, Concejo de Montemar, País de Ejemplo",
+     "defun": "2015-01-09", "lugar_defun": "Vereda Alta, Concejo de Montemar, País de Ejemplo",
+     "famc": [("@F2@", "PROVEN", ["@S2@"], "")], "fams": ["@F1@"],
      "fuentes": ["@S7@"]},
     {"id": "@I3@", "nombre": "Carmen /Ibarra Sanabria/", "sexo": "F", "nac": "1950-08-30",
+     "lugar_nac": "Vereda Alta, Concejo de Montemar, País de Ejemplo",
      "resn": ["privacy"],
      "famc": [("@F3@", "PROVEN", ["@S3@", "@S6@"], "")], "fams": ["@F1@"],
      "nota": "Entrevistada el 2026-11-10 (S6)."},
     {"id": "@I4@", "nombre": "Tomás /Robledal Lozano/", "sexo": "M", "nac": "1918-06-11",
-     "defun": "1990-02-04", "famc": [("@F4@", "PROVEN", ["@S4@"], "")], "fams": ["@F2@"],
+     "defun": "1990-02-04",
+     "lugar_nac": "Vereda Alta, Concejo de Montemar, País de Ejemplo",
+     "lugar_defun": "Vereda Alta, Concejo de Montemar, País de Ejemplo",
+     "famc": [("@F4@", "PROVEN", ["@S4@"], "")], "fams": ["@F2@"],
      "fuentes": ["@S7@"], "nota": "Jornalero en Vereda Alta."},
     {"id": "@I5@", "nombre": "Matilde /Vela Pardo/", "sexo": "F", "nac": "1920-01-27",
-     "defun": "2001-11-03", "fams": ["@F2@"], "fuentes": ["@S7@"]},
+     "defun": "2001-11-03",
+     "lugar_nac": "Vereda Alta, Concejo de Montemar, País de Ejemplo",
+     "lugar_defun": "Montemar, País de Ejemplo",
+     "fams": ["@F2@"], "fuentes": ["@S7@"]},
     {"id": "@I6@", "nombre": "Julián /Ibarra Nadal/", "sexo": "M", "nac": "1915-02-17",
      "defun": "1988-07-30",
+     "lugar_nac": "Vereda Alta, Concejo de Montemar, País de Ejemplo",
+     "lugar_defun": "Vereda Alta, Concejo de Montemar, País de Ejemplo",
      "famc": [("@F5@", "PROVISIONAL", ["@S8@"],
                "Solo un árbol público lo enlaza con sus padres; falta registro.")],
      "fams": ["@F3@"], "fuentes": ["@S5@"]},
     {"id": "@I7@", "nombre": "Antonia /Sanabria Camps/", "sexo": "F", "nac": "1917-06-05",
-     "defun": "1995-04-21", "fams": ["@F3@"], "fuentes": ["@S5@", "@S7@"]},
+     "defun": "1995-04-21",
+     "lugar_nac": "Concejo de Montemar, País de Ejemplo",
+     "lugar_defun": "Vereda Alta, Concejo de Montemar, País de Ejemplo",
+     "fams": ["@F3@"], "fuentes": ["@S5@", "@S7@"]},
     {"id": "@I8@", "nombre": "Marcos /Robledal Ibarra/", "sexo": "M", "nac": "1981-09-09",
+     "lugar_nac": "Vereda Alta, Concejo de Montemar, País de Ejemplo",
      "resn": ["privacy"],
      "famc": [("@F1@", "PROVISIONAL", ["@S8@"],
                "Hermano citado en el árbol público (S8); falta partida de nacimiento.")]},
     {"id": "@I9@", "nombre": "Evaristo /Robledal Ansó/", "sexo": "M", "nac": "ABT 1885",
-     "defun": "1961-03-14", "fams": ["@F4@"]},
+     "defun": "1961-03-14",
+     "lugar_nac": "Vereda Alta, Concejo de Montemar, País de Ejemplo",
+     "lugar_defun": "Vereda Alta, Concejo de Montemar, País de Ejemplo",
+     "fams": ["@F4@"]},
     {"id": "@I10@", "nombre": "Paula /Lozano Tejera/", "sexo": "F", "nac": "ABT 1887",
-     "defun": "1972-01-30", "fams": ["@F4@"]},
+     "defun": "1972-01-30",
+     "lugar_nac": "Vereda Alta, Concejo de Montemar, País de Ejemplo",
+     "lugar_defun": "Montemar, País de Ejemplo",
+     "fams": ["@F4@"]},
     {"id": "@I11@", "nombre": "Amalia /Robledal Marín/", "sexo": "F", "nac": "1905-04-02",
      "defun": "1978-10-12",
+     "lugar_nac": "Vereda Alta, Concejo de Montemar, País de Ejemplo",
+     "lugar_defun": "Montemar, País de Ejemplo",
      "famc": [("@F4@", "REFUTED", ["@S8@", "@S9@"],
                "El árbol público (S8) la da por hija de Evaristo y Paula; el libro de bautismos "
                "(S9) la registra como hija de Celestino Robledal y Ángela Marín. Se conserva "
                "el enlace para memoria de la pista.")]},
     {"id": "@I12@", "nombre": "Rufino /Ibarra Godoy/", "sexo": "M", "nac": "ABT 1888",
-     "defun": "1959-10-10", "fams": ["@F5@"]},
+     "defun": "1959-10-10",
+     "lugar_nac": "Vereda Alta, Concejo de Montemar, País de Ejemplo",
+     "lugar_defun": "Vereda Alta, Concejo de Montemar, País de Ejemplo",
+     "fams": ["@F5@"]},
     {"id": "@I13@", "nombre": "Dolores /Nadal Vilar/", "sexo": "F", "nac": "ABT 1890",
-     "defun": "1968-05-22", "fams": ["@F5@"]},
+     "defun": "1968-05-22",
+     "lugar_nac": "Vereda Alta, Concejo de Montemar, País de Ejemplo",
+     "lugar_defun": "Vereda Alta, Concejo de Montemar, País de Ejemplo",
+     "fams": ["@F5@"]},
 ]
 
 FAMILIAS = [
     {"id": "@F1@", "marido": "@I2@", "mujer": "@I3@", "hijos": ["@I1@", "@I8@"],
-     "matrimonio": "1977-06-18"},
+     "matrimonio": "1977-06-18", "lugar_matr": "Vereda Alta, Concejo de Montemar, País de Ejemplo"},
     {"id": "@F2@", "marido": "@I4@", "mujer": "@I5@", "hijos": ["@I2@"],
-     "matrimonio": "1943-11-20"},
+     "matrimonio": "1943-11-20", "lugar_matr": "Vereda Alta, Concejo de Montemar, País de Ejemplo"},
     {"id": "@F3@", "marido": "@I6@", "mujer": "@I7@", "hijos": ["@I3@"],
-     "matrimonio": "1943-09-12", "fuentes": ["@S5@"]},
+     "matrimonio": "1943-09-12", "lugar_matr": "Vereda Alta, Concejo de Montemar, País de Ejemplo",
+     "fuentes": ["@S5@"]},
     {"id": "@F4@", "marido": "@I9@", "mujer": "@I10@", "hijos": ["@I4@", "@I11@"],
-     "matrimonio": "ABT 1908"},
+     "matrimonio": "ABT 1908", "lugar_matr": "Vereda Alta, Concejo de Montemar, País de Ejemplo"},
     {"id": "@F5@", "marido": "@I12@", "mujer": "@I13@", "hijos": ["@I6@"],
-     "matrimonio": "ABT 1912"},
+     "matrimonio": "ABT 1912", "lugar_matr": "Vereda Alta, Concejo de Montemar, País de Ejemplo"},
 ]
 
 RAIZ_ID = "@I1@"
@@ -233,8 +264,12 @@ def gedcom() -> str:
             l.append(f"1 RESN {','.join(p['resn'])}")
         if p.get("nac"):
             l += ["1 BIRT", f"2 DATE {p['nac']}"]
+            if p.get("lugar_nac"):
+                l.append(f"2 PLAC {p['lugar_nac']}")
         if p.get("defun"):
             l += ["1 DEAT", f"2 DATE {p['defun']}"]
+            if p.get("lugar_defun"):
+                l.append(f"2 PLAC {p['lugar_defun']}")
         for fam, conf, fuentes, nota in p.get("famc", []):
             l += [f"1 FAMC {fam}", f"2 _CONF {conf}"]
             l += [f"2 SOUR {s}" for s in fuentes]
@@ -256,6 +291,8 @@ def gedcom() -> str:
             l.append(f"1 CHIL {h}")
         if f.get("matrimonio"):
             l += ["1 MARR", f"2 DATE {f['matrimonio']}"]
+            if f.get("lugar_matr"):
+                l.append(f"2 PLAC {f['lugar_matr']}")
         for s in f.get("fuentes", []):
             l.append(f"1 SOUR {s}")
     for sid, datos in FUENTES.items():

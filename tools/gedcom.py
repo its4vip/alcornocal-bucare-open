@@ -69,6 +69,8 @@ class Persona:
     fuentes: list[str] = field(default_factory=list)
     nota: str = ""
     resn: list[str] = field(default_factory=list)
+    lugar_nacimiento: str = ""
+    lugar_defuncion: str = ""
 
 
 @dataclass
@@ -78,6 +80,7 @@ class Familia:
     mujer: str | None = None
     hijos: list[str] = field(default_factory=list)
     matrimonio: str = ""
+    lugar_matrimonio: str = ""
 
 
 @dataclass
@@ -135,9 +138,13 @@ def cargar(ruta: str | Path) -> Arbol:
                 elif h.tag == "BIRT":
                     d = h.primero("DATE")
                     p.nacimiento = d.valor if d else ""
+                    pl = h.primero("PLAC")
+                    p.lugar_nacimiento = pl.valor if pl else ""
                 elif h.tag == "DEAT":
                     d = h.primero("DATE")
                     p.defuncion = d.valor if d else ""
+                    pl = h.primero("PLAC")
+                    p.lugar_defuncion = pl.valor if pl else ""
                 elif h.tag == "FAMC":
                     p.famc.append(_enlace(h))
                 elif h.tag == "FAMS":
@@ -161,6 +168,8 @@ def cargar(ruta: str | Path) -> Arbol:
                 elif h.tag == "MARR":
                     d = h.primero("DATE")
                     f.matrimonio = d.valor if d else ""
+                    pl = h.primero("PLAC")
+                    f.lugar_matrimonio = pl.valor if pl else ""
             arbol.familias[f.id] = f
         elif r.tag == "SOUR" and r.xref:
             titulo = r.primero("TITL")

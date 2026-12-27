@@ -6,21 +6,47 @@ entrada coincide con la etiqueta (`git tag`) y con la *release* de GitHub.
 
 ## [Unreleased]
 
-- **Recursos: directorio europeo** (`docs/RECURSOS.md`): nueva sección «Archivos digitales
-  europeos (directorio)» con la selección de los 95 portales de *The Ancestor Hunt*
-  (dic-2026) útil para el método (pan-europeos, España, Francia, Italia, Portugal), enlaces
-  oficiales comprobados, atribución al artículo y tres avisos: no cubre Latinoamérica, faltan
-  los archivos departamentales franceses (Córcega) y muchos portales bloquean bots (403).
-- **Ledger de homónimos (issue #3, v0.4.0)**: `data/homonimos.json` (1 caso ficticio:
-  Amalia Robledal Marín, `@I11@`, conflación del árbol `@S8@` frente al bautismo `@S9@`) y
-  `tools/homonimos.py` (solo stdlib): valida `version`, ids únicos `H01`…, `nombre`,
-  `nuestro_id` **existente** en el GEDCOM (con o sin `@`), objeto `homonimo` con al menos
-  un campo (`id_externo`, `fechas`, `padres`, `cónyuge`, `lugar`),
-  `evidencia_que_desempata` no vacía, `decision` (`descartado`/`sin_confirmar`) y `fecha`
-  ISO; CLI con resumen y `--check`; `verify.py` check 7 lo valida si existe junto al GEDCOM
-  (errores con prefijo `homónimos:`). Esquema documentado en
-  `docs/REGLAS-EVIDENCIA.md` §«Homónimos y conflaciones»; `AGENTS.md` regla 12 y comando;
-  7 pruebas nuevas (102 en total); READMEs.
+_Nada pendiente._
+
+## [v0.4.0] — 2026-12-25
+
+**Sitio de consulta** (issues #3, #12 y #13): de `data/` a `sitio/index.html` — un solo
+archivo autónomo con nueve vistas para leer el árbol, la evidencia y lo que falta; por
+defecto en **edición pública** (sin personas `RESN` ni textos que las nombren). 107 pruebas.
+
+- **`tools/sitio.py`** (issue #12, solo stdlib): `python tools/sitio.py` escribe
+  `sitio/index.html` + `sitio/datos.json` (datos embebidos; sin `fetch()`, sin servidor, sin
+  recursos remotos). Modo público por defecto: excluye personas `RESN privacy`, sus vínculos
+  y las fuentes que solo ellas citan, omite notas `privado:` y no incluye texto de
+  transcripciones; `--privado` (uso local) lo incluye todo y marca las privadas. Datos:
+  personas, familias, fuentes (cita/archivo), lugares, grupos, preguntas, cobertura negativa
+  y ledger de homónimos. `--salida`, `--datos`, `--base`, `--fecha`.
+- **Lugares de verdad**: `tools/gedcom.py` lee `2 PLAC` en `BIRT`, `DEAT` y `MARR`
+  (`lugar_nacimiento`, `lugar_defuncion`, `lugar_matrimonio`); el ejemplo añade lugares a
+  todas las personas y familias (`semilla_ejemplo.py`, `data/arbol.ged` +28 líneas `PLAC`).
+- **Vistas** (issue #13): Familia (lista + ficha con relaciones y `_CONF`, vínculos
+  `REFUTED` aparte, fuentes con cita), Árbol (pedigrí de 4 generaciones, refutados fuera),
+  Tiempo (año de nacimiento), Lugares (nac./def./matrimonios por lugar), Registros (fuentes
+  y transcripciones), Grupos (`data/grupos.json`), Búsqueda (sin tildes ni mayúsculas),
+  Pistas (personas sin padres en el árbol y vínculos `PROVISIONAL`) y Preguntas (cola con
+  estado y siguiente paso, cobertura negativa completa con control, descartes de homónimos).
+  Teclado: pestañas `<button>`, flechas `←`/`→`, `Ctrl+K` a la búsqueda. CSS a 1280 / 900 /
+  700 px. Revisado en navegador (Familia, Árbol, Preguntas; 1280 px).
+- **Ledger de homónimos** (issue #3): `data/homonimos.json` (1 caso ficticio: Amalia Robledal
+  Marín, `@I11@`, conflación del árbol `@S8@` frente al bautismo `@S9@`) y `tools/homonimos.py`:
+  valida `version`, ids únicos `H01`…, `nombre`, `nuestro_id` existente en el GEDCOM (con o
+  sin `@`), objeto `homonimo` con al menos un campo, `evidencia_que_desempata` no vacía,
+  `decision` (`descartado`/`sin_confirmar`) y `fecha` ISO; `verify.py` check 7 lo valida si
+  está junto al GEDCOM (prefijo `homónimos:`); esquema en `docs/REGLAS-EVIDENCIA.md`;
+  `AGENTS.md` regla 12 y comando.
+- **Recursos: directorio europeo** (`docs/RECURSOS.md`): «Archivos digitales europeos
+  (directorio)» con la selección de los 95 portales de *The Ancestor Hunt* (dic-2026) útil
+  para el método, enlaces oficiales comprobados, atribución y tres avisos: no cubre
+  Latinoamérica, faltan los archivos departamentales franceses (Córcega) y muchos portales
+  bloquean bots (403).
+- **Docs y pruebas**: `docs/FLUJO-DE-TRABAJO.md` §«Sitio de consulta», README ES/EN,
+  `AGENTS.md`, `.gitignore` (`sitio/index.html`, `sitio/datos.json`); 12 pruebas nuevas
+  (TestSitio 5 + TestHomonimos 7) → **107**.
 
 ## [v0.3.0] — 2026-12-25
 
@@ -208,7 +234,8 @@ Privacidad exigible y exportación redactada.
 - Reglas de evidencia, flujo de trabajo, recursos y guía de réplica en `docs/`.
 - Créditos del mantenedor y sección de contribuidores en el README.
 
-[Unreleased]: https://github.com/its4vip/alcornocal-bucare-open/compare/v0.3.0...HEAD
+[Unreleased]: https://github.com/its4vip/alcornocal-bucare-open/compare/v0.4.0...HEAD
+[v0.4.0]: https://github.com/its4vip/alcornocal-bucare-open/releases/tag/v0.4.0
 [v0.3.0]: https://github.com/its4vip/alcornocal-bucare-open/releases/tag/v0.3.0
 [v0.2.4]: https://github.com/its4vip/alcornocal-bucare-open/releases/tag/v0.2.4
 [v0.6.0]: https://github.com/its4vip/alcornocal-bucare-open/releases/tag/v0.6.0

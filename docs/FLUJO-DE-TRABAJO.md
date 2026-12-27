@@ -161,6 +161,32 @@ python tools/render_visor.py --pdf acopio/anexo.pdf   # rasteriza las páginas c
   - El visor es un archivo de **trabajo**: lleva vivos y notas; no se publica ni se comparte
     (ver `docs/PRIVACIDAD.md`).
 
+## Sitio de consulta
+
+```bash
+python tools/sitio.py                 # MODO PÚBLICO (por defecto): sin personas RESN → sitio/index.html + sitio/datos.json
+python tools/sitio.py --privado       # uso local: con RESN, privadas marcadas y texto de transcripciones
+```
+
+- **`sitio.py`** (solo stdlib) lee `data/` y escribe un único `sitio/index.html` **autónomo**
+  (datos embebidos; sin `fetch()`, sin servidor, sin recursos remotos) más `sitio/datos.json`
+  con lo mismo. Derivados → `.gitignore`.
+- **Modo público (defecto)**: excluye a las personas con `RESN privacy` (o
+  confidential/private), sus vínculos y las fuentes que solo ellas citan; omite notas que
+  empiezan por `privado:`; **no incluye el texto de las transcripciones** (puede nombrar
+  vivos). Es lo que se comparte; aun así, revisar antes de publicar (ver `docs/PRIVACIDAD.md`).
+- **Modo privado** (`--privado`, solo local): lo incluye todo y marca las privadas.
+- **Nueve vistas**: Familia (lista + ficha: relaciones con `_CONF`, hechos, lugares, fuentes
+  con cita), Árbol (pedigrí de 4 generaciones), Tiempo (por año de nacimiento), Lugares
+  (`PLAC` de nacimiento, defunción y matrimonio), Registros (fuentes; transcripciones solo en
+  modo privado), Grupos (`data/grupos.json`), Búsqueda (sin tildes ni mayúsculas), Pistas
+  (personas sin padres en el árbol y vínculos `PROVISIONAL`) y Preguntas (cola de
+  `investigacion/preguntas.md` con estado y siguiente paso, cobertura negativa y descartes
+  del ledger de homónimos).
+- Teclado: pestañas con `<button>` y flechas `←`/`→`; `Ctrl+K` lleva a la búsqueda; todo
+  enlace de persona es botón enfocable. CSS a una columna por debajo de 700 px (y lista más
+  estrecha a 900 px).
+
 ## Sesiones en paralelo (worktrees)
 
 - Un `git worktree add ../wt-nombre rama` por sesión simultánea (humana o agente).

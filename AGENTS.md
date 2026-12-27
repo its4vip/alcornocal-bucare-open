@@ -87,7 +87,8 @@ python tools/reporte.py fuentes --formato todos
 python tools/reporte.py persona @I4@ --formato todos   # dossier (--publico para compartir)
 python tools/reporte.py rama --formato todos --pdf     # línea directa (+ PDF opcional)
 python tools/transcribir_anexos.py --fuente S2 --pdf acopio/anexo.pdf   # transcripción de un anexo
-python tools/render_visor.py               # visor imagen + transcripción → sitio/visor.html
+python tools/render_visor.py                # visor imagen + transcripción → sitio/visor.html
+python tools/sitio.py                       # sitio de consulta (público por defecto; --privado local)
 ```
 
 ## Estilo de las notas
