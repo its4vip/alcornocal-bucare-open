@@ -6,7 +6,10 @@ entrada coincide con la etiqueta (`git tag`) y con la *release* de GitHub.
 
 ## [Unreleased]
 
-_Nada pendiente._
+- **Corrección en `tools/sitio.py`**: `leer_preguntas()` ya no descarta las tareas
+  `- [ ] **…**` / `- [x] **…**` que aparecen dentro de un bloque `Q-xx` (las de fuera
+  siempre se leían). Detectado al portar v0.4.0 al árbol de trabajo real. Sin cambios en el
+  ejemplo (107 pruebas siguen en verde).
 
 ## [v0.4.0] — 2026-12-25
 
