@@ -6,6 +6,21 @@ entrada coincide con la etiqueta (`git tag`) y con la *release* de GitHub.
 
 ## [Unreleased]
 
+- **Grafo SVG interactivo (issue #16, v0.7.0)**: la vista Árbol pasa de rejilla a SVG con
+  `tools/sitio_assets/grafo.js` (D3 ya vendorizado, ISC): **pedigrí** de ascendientes,
+  **descendencia** y **reloj de arena**; layout propio determinista
+  (`SitioGrafoLayout.layoutPedigri/layoutDescendencia/layoutHourglass`, sin DOM) con poda de
+  ramas vacías; zoom/arrastre (`d3.zoom`), «Ajustar», generaciones 2–6, colapsar/expandir
+  ramas (+/−), clic → panel lateral con resumen (doble clic o Enter → ficha), interruptor
+  «mostrar refutados» (ocultos por defecto), leyenda y **estilos de línea por `_CONF`**
+  (continua `PROVEN`, discontinua `PROBABLE`, punteada `PROVISIONAL`, roja con × `REFUTED`),
+  «Centrar aquí», `aria-label`/`<title>` por nodo y **lista en texto** equivalente.
+  `grafo.js` va en ambas ediciones (en archivo se embebe D3+grafo con el resto); CSS del
+  grafo en `sitio.css`. 5 pruebas nuevas (122): layouts con node (árbol binario de 6
+  generaciones sin solapes, refutados, colapso, descendencia y hourglass) y presencia de
+  grafo/lista/estilos. Revisado en navegador (pedigrí, descendencia, hourglass, refutados y
+  colapso, tema oscuro).
+
 - **Base del sitio gráfico (issue #15, v0.7.0)**: CSS/JS salen del string Python a
   `tools/sitio_assets/{sitio.css,sitio.js}`; **D3 vendorizado** (subconjunto ISC:
   selection, array, shape, scale, axis, zoom, transition, hierarchy; 159 KB min / ~51 KB gz,

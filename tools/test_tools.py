@@ -1348,6 +1348,179 @@ class TestHomonimos(unittest.TestCase):
         self.assertEqual(homonimos.main(["--ruta", str(buena), "--ged", str(self.ged)]), 0)
 
 
+class TestGrafo(unittest.TestCase):
+    """Grafo SVG (#16): layout puro determinista (node), sin solapes, HTML con grafo y lista."""
+
+    @staticmethod
+    def _binaria():
+        P, F = {}, {}
+        cont = [0]
+
+        def nuevo():
+            cont[0] += 1
+            pid = f"@P{cont[0]}@"
+            P[pid] = {"famc": [], "fams": []}
+            return pid
+
+        raiz = nuevo()
+        confs = ["PROVEN", "PROBABLE", "PROVISIONAL", "PROVEN", "REFUTED", "PROVEN"]
+        frontera = [(raiz, 0)]
+        while frontera:
+            sig = []
+            for pid, gen in frontera:
+                if gen >= 6:
+                    continue
+                padre, madre = nuevo(), nuevo()
+                fid = f"@F{len(F) + 1}@"
+                F[fid] = {"marido": padre, "mujer": madre, "hijos": [pid]}
+                P[pid]["famc"].append({"fam": fid, "conf": confs[gen]})
+                P[padre]["fams"].append(fid)
+                P[madre]["fams"].append(fid)
+                sig += [(padre, gen + 1), (madre, gen + 1)]
+            frontera = sig
+        return P, F, raiz
+
+    @staticmethod
+    def _descendencia():
+        P, F = {}, {}
+
+        def add(pid, sexo="M"):
+            P[pid] = {"famc": [], "fams": [], "sexo": sexo}
+            return pid
+
+        r0, s0 = add("@D0@"), add("@D1@", "F")
+        c1, s1 = add("@D2@"), add("@D3@", "F")
+        c2, s2 = add("@D4@"), add("@D5@", "F")
+        g = [add(f"@D{i}@") for i in range(6, 10)]
+        F["@FR0@"] = {"marido": r0, "mujer": s0, "hijos": [c1, c2]}
+        F["@FR1@"] = {"marido": c1, "mujer": s1, "hijos": [g[0], g[1]]}
+        F["@FR2@"] = {"marido": c2, "mujer": s2, "hijos": [g[2], g[3]]}
+        P[r0]["fams"].append("@FR0@")
+        P[s0]["fams"].append("@FR0@")
+        P[c1]["fams"].append("@FR1@")
+        P[c1]["famc"].append({"fam": "@FR0@", "conf": "PROVEN"})
+        P[s1]["fams"].append("@FR1@")
+        P[c2]["fams"].append("@FR2@")
+        P[c2]["famc"].append({"fam": "@FR0@", "conf": "PROVEN"})
+        P[s2]["fams"].append("@FR2@")
+        for i, h in enumerate(g):
+            P[h]["famc"].append({"fam": "@FR1@" if i < 2 else "@FR2@", "conf": "PROVEN"})
+        return P, F, r0
+
+    @staticmethod
+    def _reloj():
+        P = {pid: {"famc": [], "fams": [], "sexo": "M"} for pid in
+             ("@H0@", "@H1@", "@H2@", "@H3@", "@H4@", "@H5@", "@H6@")}
+        F = {"@FA@": {"marido": "@H1@", "mujer": "@H2@", "hijos": ["@H0@"]},
+             "@FB@": {"marido": "@H0@", "mujer": "@H3@", "hijos": ["@H5@", "@H6@"]}}
+        P["@H0@"]["famc"].append({"fam": "@FA@", "conf": "PROVEN"})
+        P["@H0@"]["fams"].append("@FB@")
+        P["@H3@"]["fams"].append("@FB@")
+        P["@H1@"]["fams"].append("@FA@")
+        P["@H2@"]["fams"].append("@FA@")
+        for h in ("@H5@", "@H6@"):
+            P[h]["famc"].append({"fam": "@FB@", "conf": "PROVEN"})
+        return P, F, "@H0@"
+
+    def _layouts(self):
+        import shutil
+        import subprocess
+        node = shutil.which("node")
+        if not node:
+            self.skipTest("node no disponible")
+        pp, pf, pr = self._binaria()
+        dp, df, dr = self._descendencia()
+        hp, hf, hr = self._reloj()
+        entradas = {
+            "pedigri": {"P": pp, "F": pf, "raiz": pr, "prof": 6, "opts": {}},
+            "pedigri_ref": {"P": pp, "F": pf, "raiz": pr, "prof": 6, "opts": {"refutados": True}},
+            "pedigri_col": {"P": pp, "F": pf, "raiz": pr, "prof": 6, "opts": {"colapsados": [f"a:{pr}"]}},
+            "descendencia": {"P": dp, "F": df, "raiz": dr, "prof": 4, "opts": {}},
+            "descendencia_col": {"P": dp, "F": df, "raiz": dr, "prof": 4,
+                                 "opts": {"colapsados": [f"d:{dr}"]}},
+            "hourglass": {"P": hp, "F": hf, "raiz": hr, "prof": 2, "opts": {}},
+        }
+        script = (
+            "const fs=require('fs'); const g=require(process.argv[1]);"
+            "const c=JSON.parse(fs.readFileSync(0,'utf8'));"
+            "const fn={pedigri:'layoutPedigri',pedigri_ref:'layoutPedigri',pedigri_col:'layoutPedigri',"
+            "descendencia:'layoutDescendencia',descendencia_col:'layoutDescendencia',hourglass:'layoutHourglass'};"
+            "function run(nombre,e){const f=g[fn[nombre]];const a=f(e.P,e.F,e.raiz,e.prof,e.opts||{});"
+            "const b=f(e.P,e.F,e.raiz,e.prof,e.opts||{});let sol=0;"
+            "for(let i=0;i<a.nodos.length;i++)for(let j=i+1;j<a.nodos.length;j++){const x=a.nodos[i],y=a.nodos[j];"
+            "if(x.x<y.x+y.w&&y.x<x.x+x.w&&x.y<y.y+y.h&&y.y<x.y+x.h)sol++;}"
+            "return {nodos:a.nodos.length,enlaces:a.enlaces.length,det:JSON.stringify(a)===JSON.stringify(b),"
+            "solapes:sol,ids:a.nodos.map(n=>n.id),ys:a.nodos.map(n=>[n.id,n.gen,Math.round(n.y)]),"
+            "confs:a.enlaces.map(e=>e.conf)};}"
+            "const o={};Object.keys(c).forEach(k=>{o[k]=run(k,c[k]);});console.log(JSON.stringify(o));"
+        )
+        r = subprocess.run([node, "-e", script, str(TOOLS / "sitio_assets" / "grafo.js")],
+                           input=json.dumps(entradas), capture_output=True, text=True, timeout=60)
+        self.assertEqual(r.returncode, 0, r.stderr[-400:])
+        return json.loads(r.stdout)
+
+    def test_pedigri_seis_generaciones_determinista_sin_solapes(self):
+        o = self._layouts()
+        p = o["pedigri"]
+        self.assertTrue(p["det"])
+        self.assertEqual(p["solapes"], 0)
+        self.assertEqual(p["nodos"], 31)          # gen 0..4: 1+2+4+8+16 (el REFUTED de gen 4 corta)
+        self.assertEqual(p["enlaces"], 30)        # 2 por persona con padres (15 × 2)
+        self.assertEqual(set(p["confs"]), {"PROVEN", "PROBABLE", "PROVISIONAL"})
+
+    def test_pedigri_refutados_y_colapso(self):
+        o = self._layouts()
+        pr = o["pedigri_ref"]
+        self.assertEqual(pr["nodos"], 127)        # gen 0..6 completos: 1+2+4+8+16+32+64
+        self.assertEqual(pr["enlaces"], 126)
+        self.assertEqual(pr["solapes"], 0)
+        self.assertEqual(pr["confs"].count("REFUTED"), 32)
+        pc = o["pedigri_col"]
+        self.assertEqual(pc["nodos"], 1)          # colapso de la raíz: sin padres
+        self.assertEqual(pc["enlaces"], 0)
+
+    def test_descendencia_y_colapso(self):
+        o = self._layouts()
+        d = o["descendencia"]
+        self.assertTrue(d["det"])
+        self.assertEqual(d["solapes"], 0)
+        self.assertEqual(d["nodos"], 10)          # raíz+pareja, 2 hijos+parejas, 4 nietos
+        self.assertEqual(d["enlaces"], 6)
+        c = o["descendencia_col"]
+        self.assertEqual(c["nodos"], 2)           # raíz + pareja, sin hijos
+        self.assertEqual(c["enlaces"], 0)
+
+    def test_hourglass_arriba_y_abajo(self):
+        o = self._layouts()
+        hg = o["hourglass"]
+        self.assertTrue(hg["det"])
+        self.assertEqual(hg["solapes"], 0)
+        self.assertEqual(hg["nodos"], 6)          # padres, foco+pareja, 2 hijos
+        ys = dict((i, y) for i, g, y in hg["ys"])
+        self.assertLess(ys["@H1@"], ys["@H0@"])   # padres arriba
+        self.assertLess(ys["@H2@"], ys["@H0@"])
+        self.assertEqual(ys["@H3@"], ys["@H0@"])  # pareja al lado
+        self.assertGreater(ys["@H5@"], ys["@H0@"])  # hijos abajo
+
+    def test_html_con_grafo_y_lista_accesible(self):
+        import sitio
+        with tempfile.TemporaryDirectory() as tmp:
+            d = Path(tmp)
+            sitio.generar_sitio(TOOLS.parent, hoy="2026-12-26", salida=d / "i.html",
+                                datos_json=d / "d.json")
+            html = (d / "i.html").read_text(encoding="utf-8")
+            for token in ('id="grafo-wrap"', "SitioGrafoLayout", "grafoMontar", "d3.zoom",
+                          "Lista en texto", "data-gvista", "glink", "gnodo", "grafo-panel",
+                          "prefers-reduced-motion"):
+                self.assertIn(token, html)
+            self.assertIn("Árbol", html)
+            r = sitio.generar_sitio(TOOLS.parent, hoy="2026-12-26", edicion="web",
+                                    salida=d / "w" / "index.html")
+            wh = (d / "w" / "index.html").read_text(encoding="utf-8")
+            self.assertIn('src="assets/grafo.js"', wh)
+            self.assertTrue((d / "w" / "assets" / "grafo.js").exists())
+
+
 class TestEventos(unittest.TestCase):
     """Eventos no vitales: lectura, puerta (check 2b), ejemplo, sitio e informes."""
 

@@ -113,3 +113,50 @@
   @media (prefers-reduced-motion: reduce){
     *{transition:none!important;animation:none!important;scroll-behavior:auto!important}
   }
+
+  /* --- grafo SVG interactivo (issue #16) --- */
+  .gcontroles{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:6px 0}
+  .gseg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--panel)}
+  .gseg button{font:inherit;font-size:13px;border:0;background:transparent;padding:5px 10px;cursor:pointer;color:var(--ink);border-right:1px solid var(--line)}
+  .gseg button:last-child{border-right:0}
+  .gseg button.act{background:#e8eef7;color:var(--accent);font-weight:600}
+  html[data-tema="oscuro"] .gseg button.act{background:#1c2b3d}
+  .gleyenda{margin:4px 0 10px}
+  .gl{margin-right:10px;font-family:var(--mono);font-size:11px}
+  .gl.c-PROVEN{color:var(--ok)} .gl.c-PROBABLE{color:#2a6f97} .gl.c-PROVISIONAL{color:var(--warn)} .gl.c-REFUTED{color:var(--bad)}
+  .grafo-layout{display:grid;grid-template-columns:minmax(0,1fr) 270px;gap:12px;align-items:start}
+  .grafo-wrap{background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden;min-height:320px}
+  .grafo-svg{display:block;width:100%;cursor:grab;touch-action:none}
+  .grafo-svg:active{cursor:grabbing}
+  .grafo-svg:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+  .gnodo{cursor:pointer}
+  .gnodo rect{fill:#fff;stroke:var(--line);stroke-width:1.2}
+  html[data-tema="oscuro"] .gnodo rect{fill:#232321}
+  .gnodo.foco rect{stroke:var(--accent);stroke-width:2}
+  .gnodo.pareja rect{stroke-dasharray:4 3}
+  .gnodo.sel rect{stroke:var(--warn);stroke-width:2.2}
+  .gnodo:focus{outline:none}
+  .gnodo:focus-visible rect{stroke:var(--accent);stroke-width:2.6}
+  .gnombre{font-size:12.5px;font-weight:600;fill:var(--ink);font-family:var(--sans)}
+  .gsub{font-size:11px;fill:var(--muted);font-family:var(--sans)}
+  .glink{fill:none;stroke:#8a8880;stroke-width:1.7}
+  .glink.c-PROVEN{stroke:var(--ok)}
+  .glink.c-PROBABLE{stroke:#2a6f97;stroke-dasharray:9 5}
+  .glink.c-PROVISIONAL{stroke:var(--warn);stroke-dasharray:2 5}
+  .glink.c-REFUTED{stroke:var(--bad);stroke-dasharray:5 4}
+  .glink.c-SIN_CONF{stroke:var(--bad);stroke-dasharray:2 4}
+  .grefut{fill:var(--bad);font-size:14px;font-weight:700;text-anchor:middle;font-family:var(--sans)}
+  .gtoggle{cursor:pointer}
+  .gtoggle circle{fill:var(--panel);stroke:var(--line)}
+  .gtoggle text{font-size:13px;fill:var(--muted);font-weight:700;font-family:var(--mono)}
+  .gtoggle:hover circle{stroke:var(--accent)}
+  .gpanel{position:sticky;top:8px;min-height:120px}
+  .gpanel h3{font-size:14px;margin:0 0 2px}
+  .gpanel h4{font-size:12px;margin:8px 0 3px;color:var(--muted)}
+  .g-lista{margin-top:12px}
+  .g-lista summary{cursor:pointer;font-size:13px}
+  .g-lista h4{font-size:12px;margin:8px 0 3px;color:var(--muted)}
+  @media (max-width:900px){
+    .grafo-layout{grid-template-columns:1fr}
+    .gpanel{position:static}
+  }

@@ -269,6 +269,7 @@ def _assets() -> dict[str, str]:
     return {
         "css": (ASSETS / "sitio.css").read_text(encoding="utf-8"),
         "js": (ASSETS / "sitio.js").read_text(encoding="utf-8"),
+        "grafo": (ASSETS / "grafo.js").read_text(encoding="utf-8"),
         "d3": (ASSETS / "vendor" / "d3.min.js").read_text(encoding="utf-8"),
         "d3_licencia": (ASSETS / "vendor" / "d3.LICENSE.txt").read_text(encoding="utf-8"),
     }
@@ -300,6 +301,7 @@ def generar_sitio(base: Path, publico: bool = True, hoy: str | None = None,
                               encoding="utf-8", newline="\n")
         (adir / "sitio.css").write_text(assets["css"], encoding="utf-8", newline="\n")
         (adir / "sitio.js").write_text(assets["js"], encoding="utf-8", newline="\n")
+        (adir / "grafo.js").write_text(assets["grafo"], encoding="utf-8", newline="\n")
         (adir / "datos.js").write_text("const D = " + _datos_js(datos) + ";\n",
                                        encoding="utf-8", newline="\n")
         (adir / "vendor" / "d3.min.js").write_text(assets["d3"], encoding="utf-8", newline="\n")
@@ -364,7 +366,9 @@ def plantilla(datos: dict, assets: dict | None = None) -> str:
             .replace("__TITULO__", datos["meta"]["titulo"])
             .replace("__ESTILOS__", "<style>\n" + assets["css"].rstrip() + "\n</style>")
             .replace("__DATOS_SCRIPT__", "<script>\nconst D = " + _datos_js(datos) + ";\n</script>")
-            .replace("__JS_SCRIPT__", "<script>\n" + assets["js"].rstrip() + "\n</script>"))
+            .replace("__JS_SCRIPT__", "<script>\n" + assets["d3"].rstrip() + "\n</script>\n"
+                     "<script>\n" + assets["js"].rstrip() + "\n</script>\n"
+                     "<script>\n" + assets["grafo"].rstrip() + "\n</script>"))
 
 
 def _html_web(datos: dict) -> str:
@@ -375,7 +379,8 @@ def _html_web(datos: dict) -> str:
             .replace("__DATOS_SCRIPT__", '<script src="assets/datos.js"></script>')
             .replace("__JS_SCRIPT__",
                      '<script src="assets/vendor/d3.min.js"></script>\n'
-                     '<script src="assets/sitio.js"></script>'))
+                     '<script src="assets/sitio.js"></script>\n'
+                     '<script src="assets/grafo.js"></script>'))
 
 
 def main(argv: list[str] | None = None) -> int:

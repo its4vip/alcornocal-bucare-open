@@ -174,8 +174,17 @@ python tools/sitio.py --edicion web   # edición para hospedar: sitio/web/ + ass
     embebidos; sin `fetch()`, sin servidor, sin recursos remotos) más `sitio/datos.json`.
   - `web`: `sitio/web/index.html` + `assets/` con rutas relativas (sin CDN), para servir con
     caché y hospedar (Cloudflare Pages, ver `docs/DISENO-SITIO.md`).
-  CSS y JS viven versionados en `tools/sitio_assets/` (`sitio.css`, `sitio.js`) y el
-  subconjunto de **D3** (ISC) en `tools/sitio_assets/vendor/`. Derivados → `.gitignore`.
+  CSS y JS viven versionados en `tools/sitio_assets/` (`sitio.css`, `sitio.js`,
+  `grafo.js`) y el subconjunto de **D3** (ISC) en `tools/sitio_assets/vendor/`.
+  Derivados → `.gitignore`. En la edición archivo D3 se embebe junto al resto (un solo
+  archivo, ~300 KB); en la web va como asset cacheable.
+- **Árbol gráfico interactivo** (vista Árbol): tres vistas — **pedigrí** de ascendientes,
+  **descendencia** y **reloj de arena**; generaciones 2–6; zoom/arrastre (`d3-zoom`),
+  «Ajustar», colapsar/expandir ramas (+/−), clic en una ficha → panel lateral con resumen
+  (doble clic o Enter → ficha completa), interruptor «mostrar refutados», leyenda y estilos
+  de línea por `_CONF` (continua `PROVEN`, discontinua `PROBABLE`, punteada `PROVISIONAL`,
+  roja con × `REFUTED`); «Lista en texto» accesible bajo el grafo. El layout es puro y
+  determinista (`SitioGrafoLayout` en `grafo.js`) y se prueba con node en `test_tools.py`.
 - **Navegación**: rutas por hash (`#/familia/@I4@`, `#/arbol/@I4@`, `#/lugares`), atrás/adelante
   del navegador, paleta de comandos `Ctrl+K` (vistas, personas, lugares, fuentes con ↑↓ y
   Enter), tema claro/oscuro persistente (`localStorage`, arranca con el del sistema), CSS de

@@ -145,19 +145,23 @@ function ancestros(id, prof){
 
 function vArbol(){
   const p = P[actual]; if (!p) return "<p class='vacio'>Sin persona.</p>";
-  const niveles = ancestros(actual, 3);
-  let h = `<h2>Árbol de ${esc(p.nombre)}</h2><p class="sub">Cuatro generaciones de ascendientes directos (vínculos REFUTED no se muestran). <button class="lnk" id="volver-ficha">Ver ficha</button></p>`;
-  h += `<div class="arbol">`;
-  niveles.forEach((niv, g) => {
-    h += `<div class="gen"><div class="sub" style="min-width:54px">Gen ${g + 1}</div>`;
-    niv.forEach(n => {
-      if (n.id && P[n.id]) h += `<div class="nodo"><button class="n" data-id="${esc(n.id)}">${esc(nom(n.id))}</button><div class="sub">${esc(anios(P[n.id]))}</div>${n.conf ? chip(n.conf) : ""}</div>`;
-      else h += `<div class="nodo vacio">—</div>`;
-    });
-    h += "</div>";
-  });
-  h += "</div>";
-  return h;
+  return `<h2>Árbol de ${esc(p.nombre)} <button class="lnk" id="volver-ficha">Ver ficha</button></h2>
+    <div class="gcontroles" role="toolbar" aria-label="Controles del árbol">
+      <div class="gseg" id="g-vistas" role="group" aria-label="Vista del grafo">
+        <button type="button" data-gvista="pedigri">Pedigrí</button>
+        <button type="button" data-gvista="descendencia">Descendencia</button>
+        <button type="button" data-gvista="hourglass">Reloj de arena</button>
+      </div>
+      <label class="sub">Generaciones <select id="g-prof" aria-label="Generaciones"><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option></select></label>
+      <label class="sub"><input type="checkbox" id="g-refutados" aria-label="Mostrar vínculos refutados"> mostrar refutados</label>
+      <button type="button" class="icono" id="g-fit" title="Ajustar a la pantalla">Ajustar</button>
+    </div>
+    <p class="sub gleyenda"><span class="gl c-PROVEN">— PROVEN</span> <span class="gl c-PROBABLE">– – PROBABLE</span> <span class="gl c-PROVISIONAL">··· PROVISIONAL</span> <span class="gl c-REFUTED">- - × REFUTED</span> · clic en una ficha: panel · doble clic o Enter: ficha completa · rueda/arrastre: zoom</p>
+    <div class="grafo-layout">
+      <div class="grafo-wrap" id="grafo-wrap"></div>
+      <aside class="gpanel card" id="grafo-panel" aria-live="polite"></aside>
+    </div>
+    <details class="card g-lista"><summary>Lista en texto (accesible)</summary><div id="grafo-lista"></div></details>`;
 }
 
 function vTiempo(){
@@ -285,7 +289,10 @@ function pintar(){
     };
   }
   if (vista === "busqueda"){ const q = $("q"); if (q){ q.oninput = buscar; q.focus(); buscar(); } }
-  if (vista === "arbol"){ const v = $("volver-ficha"); if (v) v.onclick = () => abrir(actual); }
+  if (vista === "arbol"){
+    const v = $("volver-ficha"); if (v) v.onclick = () => abrir(actual);
+    if (window.grafoMontar) window.grafoMontar();
+  }
 }
 
 document.addEventListener("click", ev => {
