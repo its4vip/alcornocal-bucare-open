@@ -6,6 +6,26 @@ entrada coincide con la etiqueta (`git tag`) y con la *release* de GitHub.
 
 ## [Unreleased]
 
+- **Documentación en el sitio y diagramas Mermaid pre-renderizados (issue #21, v0.7.0)**:
+  nueva vista **Documentación** (décima): `sitio.py` convierte a HTML en el build — con
+  `markdown_minimo`, solo stdlib, sin JS de terceros ni `fetch` — los docs públicos de
+  `docs/` (`DOCS_SITIO`: Reglas de evidencia, Flujo de trabajo, Replicar el método,
+  Criterios de diseño, Recursos; títulos, listas, tablas, código, citas, enlaces y
+  `mermaid`). Los docs se excluyen si citan rutas internas (`NO_PUBLICABLE`:
+  `../alcornocal…`, OneDrive, rutas de usuario); `PRIVACIDAD.md` queda fuera porque su
+  ejemplo de GEDCOM nombra a la persona `RESN` del árbol de ejemplo. Los diagramas Mermaid
+  (`docs/FLUJO-DE-TRABAJO.md` ×2, `docs/DISENO-SITIO.md` ×1) se ven nativos en GitHub y se
+  pre-renderizan con `tools/render_diagramas.py` (`@mermaid-js/mermaid-cli` MIT, por `npx`)
+  a `tools/sitio_assets/diagramas/<sha1>.svg` + `indice.json`; el sitio los incrusta como
+  data URI (edición archivo) o `assets/diagramas/*.svg` (web) — sin `mermaid.js` en runtime;
+  si falta un SVG, cae al fuente en `<pre class="mermaid-src">`. Ruta `#/docs[/<id>]`,
+  «← Todos los documentos», enlaces internos entre docs (`*.md` → `#/docs/<id>`), entrada
+  en la paleta `Ctrl+K`, estilos `.doc`, en presentación se oculta la ruta del archivo.
+  5 pruebas nuevas (`TestDocs` → **140**): `markdown_minimo`, Mermaid con SVG o fallback,
+  exclusión de docs internos, sitio/archivo/web (data URI, 2 SVG como assets, sin CDN ni
+  `fetch`), y cobertura Mermaid↔`indice.json` en ambos docs. Revisado en navegador:
+  índice de 5 docs, FLUJO con sus 2 diagramas visibles, vuelta y carga directa por hash.
+
 - **Criterios de diseño del sitio (evaluación de skills anti-slop, 2026-12-27)**:
   `docs/CRITERIOS-DISENO.md` recoge la evaluación de los 10 repos de la lista de @maxinspo
   (licencias verificadas, MIT/Apache-2.0/sin licencia) y **12 criterios comprobables**

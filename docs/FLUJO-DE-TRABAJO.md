@@ -3,6 +3,21 @@
 El repositorio es el laboratorio; la investigación se organiza en torno a **preguntas** y
 **sesiones**, no a impulsos.
 
+```mermaid
+flowchart TD
+  A[Pregunta de investigación] --> B[Rama pregunta/nombre-corto]
+  B --> C[Buscar en archivos y fuentes]
+  C --> D{¿Un registro responde?}
+  D -- sí --> E[Anotar fuente y cita textual en fuentes.json]
+  D -- no --> F[Control + anotar en cobertura_busquedas.json]
+  E --> G[Editar la semilla de arbol.ged]
+  F --> G
+  G --> H[verify.py y test_tools.py]
+  H --> I[CHANGELOG y commit]
+  I --> J[CI verify.yml]
+  J --> K[Tag y release]
+```
+
 ## Una pregunta = una rama
 
 - Cada pregunta de investigación se escribe en `investigacion/preguntas.md` con estado
@@ -91,7 +106,7 @@ nivel (para eso están `verify.py`, las reglas de evidencia y la revisión human
 ## Informes para la familia
 
 `tools/reporte.py` convierte los datos en documentos legibles e imprimibles (Markdown y
-HTML autocontenido con CSS de impresión; sin `fetch()` ni recursos remotos). Se escriben en
+HTML autocontenido con CSS de impresión; sin `fetch` ni recursos remotos). Se escriben en
 `informes/` (ignorada por Git):
 
 ```bash
@@ -150,7 +165,7 @@ python tools/render_visor.py --pdf acopio/anexo.pdf   # rasteriza las páginas c
   existente. Si no hay lector de PDF sale 2 con el mensaje de qué instalar.
 - **`render_visor.py`** lee las transcripciones y escribe `sitio/visor.html` **autónomo**:
   dataset embebido, imágenes por ruta relativa en `sitio/visor/paginas/<S>-<p>.jpg|png`
-  (gitignored), sin `fetch()` ni recursos remotos. Si falta la imagen de una página genera
+  (gitignored), sin `fetch` ni recursos remotos. Si falta la imagen de una página genera
   un placeholder PNG (solo stdlib) y el visor lo marca como «imagen de ejemplo».
   - Interfaz: lista con chip de calidad, rejilla imagen | transcripción, `←`/`→` entre
     páginas, *Ampliar/Ajustar*, aviso en manuscritos; dos columnas y, por debajo de 760 px,
@@ -171,7 +186,7 @@ python tools/sitio.py --edicion web   # edición para hospedar: sitio/web/ + ass
 
 - **`sitio.py`** (solo stdlib) lee `data/` y escribe el sitio. **Dos ediciones**:
   - `archivo` (defecto): un único `sitio/index.html` **autónomo** (CSS, datos y JS
-    embebidos; sin `fetch()`, sin servidor, sin recursos remotos) más `sitio/datos.json`.
+    embebidos; sin `fetch`, sin servidor, sin recursos remotos) más `sitio/datos.json`.
   - `web`: `sitio/web/index.html` + `assets/` con rutas relativas (sin CDN), para servir con
     caché y hospedar (Cloudflare Pages, ver `docs/DISENO-SITIO.md`).
   CSS y JS viven versionados en `tools/sitio_assets/` (`sitio.css`, `sitio.js`,
@@ -209,7 +224,7 @@ python tools/sitio.py --edicion web   # edición para hospedar: sitio/web/ + ass
   empiezan por `privado:`; **no incluye el texto de las transcripciones** (puede nombrar
   vivos). Es lo que se comparte; aun así, revisar antes de publicar (ver `docs/PRIVACIDAD.md`).
 - **Modo privado** (`--privado`, solo local): lo incluye todo y marca las privadas.
-- **Nueve vistas**: **Familia** (lista + ficha narrativa: hero con años/lugares/botones
+- **Diez vistas**: **Familia** (lista + ficha narrativa: hero con años/lugares/botones
   Árbol·Abanico·Imprimir; **ego-grafo** SVG de 1–2 saltos —padres, hermanos, pareja, hijos,
   nietos— con `_CONF` por línea y los `REFUTED` aparte; **Cronología** en lista vertical;
   **«Cómo se sabe»** con cita textual por vínculo y hecho y motivo de los refutados;
@@ -241,6 +256,18 @@ python tools/sitio.py --edicion web   # edición para hospedar: sitio/web/ + ass
 - Los IDs nuevos se reservan mentalmente por bloques (p. ej. una rama usa `@I200@–@I299@`).
 
 ## Cambios
+
+```mermaid
+flowchart LR
+  E[Editar semilla o arbol.ged] --> V[verify.py]
+  V --> T[test_tools.py]
+  T --> C[canario.py]
+  C --> P[pii_check.py --history]
+  P --> X[exportar_publico.py]
+  X --> CI[CI verify.yml]
+  CI --> R[Tag y release]
+```
+
 
 1. Editar el GEDCOM **o el script semilla que lo genera** (`tools/semilla_ejemplo.py` es el
    modelo: el script es el diff y la procedencia). Para cargas grandes, nunca a mano.

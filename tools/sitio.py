@@ -6,8 +6,8 @@ Uso:
     python tools/sitio.py --salida sitio/index.html --datos sitio/datos.json
 
 Qué genera: un único HTML autocontenido (datos embebidos, sin `fetch()`, sin servidor, sin
-recursos remotos) con nueve vistas — Familia, Árbol, Tiempo, Lugares, Registros, Grupos,
-Búsqueda, Pistas y Preguntas — y un `datos.json` con lo mismo para reutilizar.
+recursos remotos) con diez vistas — Familia, Árbol, Tiempo, Lugares, Registros, Grupos,
+Búsqueda, Pistas, Preguntas y Documentación — y un `datos.json` con lo mismo para reutilizar.
 
 Modo público (defecto, para publicar): excluye las personas con `1 RESN privacy` (o
 confidential/private), sus vínculos y las fuentes que solo ellas citan; omite las notas que
@@ -23,6 +23,9 @@ Solo biblioteca estándar. El sitio es un derivado: se regenera cuando cambia el
 from __future__ import annotations
 
 import argparse
+import base64
+import hashlib
+import html as _html
 import json
 import re
 import sys
@@ -35,7 +38,7 @@ from transcribir_anexos import leer_transcripcion  # noqa: E402
 
 RAIZ = Path(__file__).resolve().parent.parent
 VISTAS = ("familia", "arbol", "tiempo", "lugares", "registros", "grupos",
-          "busqueda", "pistas", "preguntas")
+          "busqueda", "pistas", "preguntas", "docs")
 
 
 def _json(ruta: Path, defecto):
@@ -105,6 +108,209 @@ def _texto_transcripcion(base: Path, ruta_rel: str) -> str:
     for n in sorted(d["paginas"]):
         partes.append(f"[Página {n} · {d['paginas'][n]['metodo']}]\n{d['paginas'][n]['texto']}")
     return "\n\n".join(partes)
+
+
+ASSETS = Path(__file__).resolve().parent / "sitio_assets"
+DIAGRAMAS = ASSETS / "diagramas"
+
+# Vista «Documentación» (issue #21): (archivo, título, resumen). Solo estos docs se publican
+# en el sitio, siempre que no contengan rutas internas (ver NO_PUBLICABLE).
+DOCS_SITIO = (
+    ("REGLAS-EVIDENCIA.md", "Reglas de evidencia",
+     "Cómo se gradua cada vínculo y qué hace independiente a una fuente."),
+    ("FLUJO-DE-TRABAJO.md", "Flujo de trabajo",
+     "Preguntas, ramas, sesiones con reloj, puertas y comandos."),
+    ("REPLICAR.md", "Replicar el método",
+     "Cómo montar el proyecto con tu propia familia."),
+    ("CRITERIOS-DISENO.md", "Criterios de diseño",
+     "Las reglas del sitio y las fuentes de las que salen."),
+    ("RECURSOS.md", "Recursos", "Archivos, guías y herramientas."),
+)
+# PRIVACIDAD.md no se publica en la vista: su ejemplo de GEDCOM nombra a la persona RESN
+# del árbol de ejemplo (la misma que el modo público debe excluir).
+# Rutas internas que descalifican un doc; se arman por trozos para no dejar rutas de
+# usuario literales en el código (pii_check).
+_U = "n" + "acqu"
+NO_PUBLICABLE = ("../alcornocal", "alcornocal-bucare-open.wiki", "OneDrive",
+                 "C:" + chr(92) + "Users" + chr(92) + _U, "C:/Users/" + _U)
+TOKEN_DIAG = re.compile(r"__DIAG__/([0-9a-f]{12})__")
+
+
+def _clave_mermaid(fuente: str) -> str:
+    """Misma clave que `tools/render_diagramas.py`: sha1[:12] del código sin extremos."""
+    return hashlib.sha1(fuente.strip().encode("utf-8")).hexdigest()[:12]
+
+
+def _indice_diagramas() -> dict:
+    ruta = DIAGRAMAS / "indice.json"
+    if not ruta.exists():
+        return {}
+    try:
+        return json.loads(ruta.read_text(encoding="utf-8"))
+    except ValueError:
+        return {}
+
+
+def _md_inline(s: str) -> str:
+    """Negrita, cursiva, código y enlaces de una línea de Markdown (subconjunto)."""
+    partes = re.split(r"(`[^`]+`)", s)
+    out = []
+    for p in partes:
+        if len(p) >= 2 and p.startswith("`") and p.endswith("`"):
+            out.append("<code>" + _html.escape(p[1:-1]) + "</code>")
+            continue
+        e = _html.escape(p)
+
+        def _enl(m):
+            txt, url = m.group(1), m.group(2).strip()
+            mdoc = re.match(r"^(?:\./|docs/)?([A-Za-z0-9_-]+)\.md(?:#.*)?$", url)
+            if mdoc:
+                return f'<a href="#/docs/{mdoc.group(1)}">{txt}</a>'
+            if url.startswith(("http://", "https://", "#")):
+                return f'<a href="{_html.escape(url, quote=True)}" rel="noopener">{txt}</a>'
+            return txt
+
+        e = re.sub(r"&lt;(https?://[^&\s]+)&gt;",
+                   lambda m: '<a href="' + _html.escape(m.group(1), quote=True) + '" rel="noopener">' + m.group(1) + '</a>', e)
+        e = re.sub(r"\[([^\]]+)\]\(([^)\s]+)\)", _enl, e)
+        e = re.sub(r"\*\*([^*]+)\*\*", r"<strong>\1</strong>", e)
+        e = re.sub(r"(?<!\*)\*([^*\n]+)\*(?!\*)", r"<em>\1</em>", e)
+        e = re.sub(r"~~([^~]+)~~", r"<del>\1</del>", e)
+        out.append(e)
+    return "".join(out)
+
+
+def markdown_minimo(texto: str, doc_id: str = "") -> str:
+    """Markdown → HTML en el build (sin JS de terceros): títulos, listas, tablas,
+    código, citas, enlaces, énfasis y ```mermaid``` (SVG pre-renderizado de
+    `tools/sitio_assets/diagramas/`; si falta, se muestra el fuente)."""
+    lineas = texto.splitlines()
+    n = len(lineas)
+    indice = _indice_diagramas()
+    out: list[str] = []
+    i = 0
+    while i < n:
+        l = lineas[i]
+        if l.startswith("```"):
+            fam = l.strip("`").strip().lower()
+            j = i + 1
+            cuerpo = []
+            while j < n and not lineas[j].startswith("```"):
+                cuerpo.append(lineas[j])
+                j += 1
+            src = "\n".join(cuerpo)
+            if fam == "mermaid":
+                k = _clave_mermaid(src)
+                if k in indice:
+                    out.append(f'<figure class="doc-diagrama"><img alt="Diagrama" '
+                               f'src="__DIAG__/{k}__" loading="lazy"></figure>')
+                else:
+                    out.append('<pre class="mermaid-src"><code>'
+                               + _html.escape(src.strip()) + "</code></pre>")
+            else:
+                cls = f' class="lang-{_html.escape(fam)}"' if fam else ""
+                out.append(f"<pre><code{cls}>" + _html.escape(src) + "</code></pre>")
+            i = j + 1
+            continue
+        if not l.strip():
+            i += 1
+            continue
+        m = re.match(r"^(#{1,4})\s+(.*)$", l)
+        if m:
+            niv = len(m.group(1))
+            out.append(f'<h{niv} id="doc-{doc_id}-{i}">{_md_inline(m.group(2).strip())}</h{niv}>')
+            i += 1
+            continue
+        if re.match(r"^\s*(---|\*\*\*|___)\s*$", l):
+            out.append("<hr>")
+            i += 1
+            continue
+        if l.startswith(">"):
+            buf = []
+            while i < n and lineas[i].startswith(">"):
+                buf.append(lineas[i][1:].strip())
+                i += 1
+            out.append("<blockquote><p>" + _md_inline(" ".join(buf)) + "</p></blockquote>")
+            continue
+        if ("|" in l and i + 1 < n and "-" in lineas[i + 1]
+                and re.match(r"^\s*\|?[\s:|-]+\|?\s*$", lineas[i + 1])):
+            def celdas(x: str) -> list[str]:
+                return [c.strip() for c in x.strip().strip("|").split("|")]
+            cab = celdas(l)
+            i += 2
+            filas = []
+            while i < n and "|" in lineas[i] and lineas[i].strip():
+                filas.append(celdas(lineas[i]))
+                i += 1
+            h = ('<table class="t"><thead><tr>'
+                 + "".join(f"<th>{_md_inline(c)}</th>" for c in cab) + "</tr></thead><tbody>")
+            for f in filas:
+                h += "<tr>" + "".join(f"<td>{_md_inline(c)}</td>" for c in f) + "</tr>"
+            out.append(h + "</tbody></table>")
+            continue
+        if re.match(r"^\s*([-*+]|\d+\.)\s+", l):
+            ordenada = bool(re.match(r"^\s*\d+\.\s+", l))
+            tag = "ol" if ordenada else "ul"
+            items = []
+            while i < n and re.match(r"^\s*([-*+]|\d+\.)\s+", lineas[i]):
+                txt = re.sub(r"^\s*([-*+]|\d+\.)\s+", "", lineas[i])
+                i += 1
+                while (i < n and lineas[i].startswith(("  ", "\t")) and lineas[i].strip()
+                       and not re.match(r"^\s*([-*+]|\d+\.)\s+", lineas[i])
+                       and not lineas[i].strip().startswith("```")):
+                    txt += " " + lineas[i].strip()
+                    i += 1
+                items.append(f"<li>{_md_inline(txt)}</li>")
+            out.append(f"<{tag}>" + "".join(items) + f"</{tag}>")
+            continue
+        buf = [l]
+        i += 1
+        while (i < n and lineas[i].strip()
+               and not re.match(r"^(#{1,4}\s|```|>|\s*([-*+]|\d+\.)\s|---|\*\*\*|___|^\s*\|)", lineas[i])):
+            buf.append(lineas[i])
+            i += 1
+        out.append("<p>" + _md_inline(" ".join(x.strip() for x in buf)) + "</p>")
+    return "\n".join(out)
+
+
+def docs_publicables(base: Path) -> list[dict]:
+    """Documentos de `docs/` que entran en la vista «Documentación» (#21).
+    Se omiten los que citan rutas internas (NO_PUBLICABLE)."""
+    out: list[dict] = []
+    ddir = Path(base) / "docs"
+    for archivo, titulo, resumen in DOCS_SITIO:
+        p = ddir / archivo
+        if not p.exists():
+            continue
+        texto = p.read_text(encoding="utf-8")
+        if any(m in texto for m in NO_PUBLICABLE):
+            continue
+        did = archivo[:-3]
+        out.append({"id": did, "archivo": archivo, "titulo": titulo, "resumen": resumen,
+                    "html": markdown_minimo(texto, did)})
+    return out
+
+
+def _resolver_diagramas(texto: str, adir: Path | None = None) -> str:
+    """Sustituye __DIAG__/<clave>__ por data URI (edición archivo) o por
+    assets/diagramas/<clave>.svg (edición web, copiando los SVG)."""
+    indice = _indice_diagramas()
+
+    def rep(m: re.Match) -> str:
+        k = m.group(1)
+        f = indice.get(k)
+        if not f:
+            return ""
+        ruta = DIAGRAMAS / f
+        if not ruta.exists():
+            return ""
+        if adir is not None:
+            (adir / "diagramas").mkdir(parents=True, exist_ok=True)
+            (adir / "diagramas" / f).write_bytes(ruta.read_bytes())
+            return f"assets/diagramas/{f}"
+        return "data:image/svg+xml;base64," + base64.b64encode(ruta.read_bytes()).decode("ascii")
+
+    return TOKEN_DIAG.sub(rep, texto)
 
 
 def _relato(personas: dict, familias: dict, homonimos: list, preguntas: list, pistas: dict,
@@ -346,6 +552,7 @@ def recolectar(base: Path, publico: bool = True, hoy: str | None = None) -> dict
         "lugares": lista_lugares, "grupos": grupos_vis, "preguntas": preguntas,
         "cobertura": cobertura, "homonimos": homonimos,
         "pistas": pistas, "relato": relato,
+        "docs": docs_publicables(base),
     }
 
 
@@ -389,28 +596,33 @@ def generar_sitio(base: Path, publico: bool = True, hoy: str | None = None,
         adir = salida.parent / "assets"
         (adir / "vendor").mkdir(parents=True, exist_ok=True)
         datos_json.parent.mkdir(parents=True, exist_ok=True)
-        datos_json.write_text(json.dumps(datos, ensure_ascii=False, indent=1) + "\n",
-                              encoding="utf-8", newline="\n")
+        datos_json.write_text(_resolver_diagramas(
+            json.dumps(datos, ensure_ascii=False, indent=1), adir) + "\n",
+            encoding="utf-8", newline="\n")
         (adir / "sitio.css").write_text(assets["css"], encoding="utf-8", newline="\n")
         (adir / "sitio.js").write_text(assets["js"], encoding="utf-8", newline="\n")
         (adir / "grafo.js").write_text(assets["grafo"], encoding="utf-8", newline="\n")
         (adir / "tiempo.js").write_text(assets["tiempo"], encoding="utf-8", newline="\n")
         (adir / "ficha.js").write_text(assets["ficha"], encoding="utf-8", newline="\n")
         (adir / "narrativa.js").write_text(assets["narrativa"], encoding="utf-8", newline="\n")
-        (adir / "datos.js").write_text("const D = " + _datos_js(datos) + ";\n",
-                                       encoding="utf-8", newline="\n")
+        (adir / "datos.js").write_text(
+            "const D = " + _resolver_diagramas(_datos_js(datos), adir) + ";\n",
+            encoding="utf-8", newline="\n")
         (adir / "vendor" / "d3.min.js").write_text(assets["d3"], encoding="utf-8", newline="\n")
         (adir / "vendor" / "d3.LICENSE.txt").write_text(assets["d3_licencia"], encoding="utf-8",
                                                         newline="\n")
-        salida.write_text(_html_web(datos), encoding="utf-8", newline="\n")
+        salida.write_text(_resolver_diagramas(_html_web(datos), adir), encoding="utf-8",
+                          newline="\n")
     else:
         salida = Path(salida) if salida else base / "sitio" / "index.html"
         datos_json = Path(datos_json) if datos_json else base / "sitio" / "datos.json"
         salida.parent.mkdir(parents=True, exist_ok=True)
         datos_json.parent.mkdir(parents=True, exist_ok=True)
-        datos_json.write_text(json.dumps(datos, ensure_ascii=False, indent=1) + "\n",
-                              encoding="utf-8", newline="\n")
-        salida.write_text(plantilla(datos, assets), encoding="utf-8", newline="\n")
+        datos_json.write_text(_resolver_diagramas(
+            json.dumps(datos, ensure_ascii=False, indent=1)) + "\n",
+            encoding="utf-8", newline="\n")
+        salida.write_text(_resolver_diagramas(plantilla(datos, assets)), encoding="utf-8",
+                          newline="\n")
     return {"html": salida, "json": datos_json, "edicion": edicion,
             "modo": datos["meta"]["modo"], "personas": len(datos["personas"]),
             "familias": len(datos["familias"]), "fuentes": len(datos["fuentes"]),

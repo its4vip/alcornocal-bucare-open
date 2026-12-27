@@ -1,7 +1,7 @@
 const P = D.personas, F = D.familias, S = D.fuentes;
 const VISTAS = [["familia","Familia"],["arbol","Árbol"],["tiempo","Tiempo"],["lugares","Lugares"],
                 ["registros","Registros"],["grupos","Grupos"],["busqueda","Búsqueda"],
-                ["pistas","Pistas"],["preguntas","Preguntas"]];
+                ["pistas","Pistas"],["preguntas","Preguntas"],["docs","Documentación"]];
 let vista = "familia";
 let actual = (D.meta.raiz && P[D.meta.raiz]) ? D.meta.raiz : Object.keys(P)[0] || "";
 const $ = id => document.getElementById(id);
@@ -17,9 +17,11 @@ const fuentesDe = p => {
   return ids;
 };
 let silencioHash = false;
+let docSel = "";
 function ponerHash(){
-  const conId = vista === "familia" || vista === "arbol";
-  const h = "#/" + vista + (conId && actual ? "/" + actual : "");
+  const conId = vista === "familia" || vista === "arbol" || vista === "docs";
+  const ident = vista === "docs" ? docSel : actual;
+  const h = "#/" + vista + (conId && ident ? "/" + ident : "");
   if (location.hash !== h){ silencioHash = true; location.hash = h; }
 }
 function ir(v){ vista = v; ponerHash(); pintar(); $("contenido").focus(); }
@@ -28,6 +30,7 @@ function leerHash(){
   const partes = decodeURIComponent((location.hash || "").replace(/^#\/?/, "")).split("/");
   if (VISTAS.some(x => x[0] === partes[0])) vista = partes[0];
   if (partes[1] && P[partes[1]]) actual = partes[1];
+  if (partes[0] === "docs") docSel = (D.docs || []).some(d => d.id === partes[1]) ? partes[1] : "";
 }
 window.addEventListener("hashchange", () => {
   if (silencioHash){ silencioHash = false; return; }
@@ -318,9 +321,27 @@ function vPreguntas(){
   return h + "</div>";
 }
 
+function vDocs(){
+  const docs = D.docs || [];
+  if (!docs.length) return `<h2>Documentación</h2><p class="vacio">No hay documentos publicados.</p>`;
+  const d = docs.find(x => x.id === docSel);
+  if (d){
+    return `<p><button class="lnk" data-doc="">← Todos los documentos</button></p>
+      <article class="doc"><p class="sub doc-fuente">docs/${esc(d.archivo)}</p>${d.html}</article>`;
+  }
+  let h = `<h2>Documentación</h2>
+    <p class="sub">Cómo se investiga y cómo funciona este sitio: los documentos del repositorio, tal cual.</p><div class="doc-lista">`;
+  docs.forEach(x => {
+    h += `<div class="card doc-item"><h3><button class="lnk" data-doc="${esc(x.id)}">${esc(x.titulo)}</button></h3>
+      <p class="sub">${esc(x.resumen)}</p>
+      <p><button type="button" class="icono" data-doc="${esc(x.id)}">Leer</button></p></div>`;
+  });
+  return h + "</div>";
+}
+
 const RENDER = {familia: vFamilia, arbol: vArbol, tiempo: vTiempo, lugares: vLugares,
                 registros: vRegistros, grupos: vGrupos, busqueda: vBusqueda, pistas: vPistas,
-                preguntas: vPreguntas};
+                preguntas: vPreguntas, docs: vDocs};
 
 function pintar(){
   document.querySelectorAll("#tabs button").forEach(b => b.setAttribute("aria-selected", b.dataset.vista === vista));
@@ -342,6 +363,8 @@ function pintar(){
 }
 
 document.addEventListener("click", ev => {
+  const dd = ev.target.closest("[data-doc]");
+  if (dd){ docSel = dd.dataset.doc || ""; ponerHash(); pintar(); window.scrollTo(0, 0); return; }
   const t = ev.target.closest("[data-vista]");
   if (t){ ir(t.dataset.vista); return; }
   const b = ev.target.closest("[data-id]");
@@ -368,6 +391,7 @@ function palPintar(){
   VISTAS.forEach(([v, n]) => { if (!q || norm(n).includes(q)) items.push({tipo: "Vista", texto: n, extra: "", go: () => ir(v)}); });
   Object.keys(P).forEach(id => { if (!q || norm(nom(id)).includes(q)) items.push({tipo: "Persona", texto: nom(id), extra: anios(P[id]), go: () => abrir(id)}); });
   if (q) D.lugares.forEach(l => { if (norm(l.lugar).includes(q)) items.push({tipo: "Lugar", texto: l.lugar, extra: "", go: () => ir("lugares")}); });
+  (D.docs || []).forEach(d => { if (!q || norm(d.titulo).includes(q)) items.push({tipo: "Documento", texto: d.titulo, extra: "", go: () => { docSel = d.id; ir("docs"); }}); });
   if (q) Object.keys(S).forEach(sid => { const s = S[sid]; if (norm((s.titulo || "") + " " + sid).includes(q)) items.push({tipo: "Fuente", texto: s.titulo || sid, extra: sid, go: () => ir("registros")}); });
   palItems = items.slice(0, 14);
   if (palIdx >= palItems.length) palIdx = 0;

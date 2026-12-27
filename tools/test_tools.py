@@ -1594,6 +1594,108 @@ class TestGrafo(unittest.TestCase):
             self.assertTrue((d / "w" / "assets" / "grafo.js").exists())
 
 
+class TestDocs(unittest.TestCase):
+    """Vista Documentación y diagramas Mermaid pre-renderizados (#21)."""
+
+    def test_markdown_minimo(self):
+        import sitio
+        md = ("# Título\n\nTexto **negrita** y `code` y [otro](REGLAS-EVIDENCIA.md) y "
+              "<script>x</script>.\n\n- uno\n- dos\n\n```js\nlet a = 1 < 2;\n```\n\n"
+              "> cita\n\n| A | B |\n|---|---|\n| 1 | 2 |\n")
+        h = sitio.markdown_minimo(md, "T")
+        self.assertIn("<h1 ", h) and self.assertIn("Título</h1>", h)
+        self.assertIn("<strong>negrita</strong>", h)
+        self.assertIn("<code>code</code>", h)
+        self.assertIn('<a href="#/docs/REGLAS-EVIDENCIA">otro</a>', h)
+        self.assertIn("&lt;script&gt;", h) and self.assertNotIn("<script>", h)
+        self.assertIn("<ul><li>uno</li><li>dos</li></ul>", h)
+        self.assertIn('<pre><code class="lang-js">let a = 1 &lt; 2;</code></pre>', h)
+        self.assertIn("<blockquote><p>cita</p></blockquote>", h)
+        self.assertIn('<table class="t"><thead><tr><th>A</th><th>B</th></tr></thead>', h)
+        # autolink
+        self.assertIn('href="https://ejemplo.invalid/x"', sitio.markdown_minimo("<https://ejemplo.invalid/x>"))
+
+    def test_mermaid_con_svg_o_fallback(self):
+        import sitio
+        indice = sitio._indice_diagramas()
+        self.assertTrue(indice, "falta tools/sitio_assets/diagramas/indice.json")
+        # un bloque mermaid conocido usa el SVG pre-renderizado
+        k, f = sorted(indice.items())[0]
+        self.assertTrue((sitio.DIAGRAMAS / f).exists())
+        import render_diagramas  # módulo hermano en tools/
+        fuente = next(iter(render_diagramas.bloques().items()))
+        h = sitio.markdown_minimo("```mermaid\n" + fuente[1] + "\n```", "d")
+        self.assertIn(f'<img alt="Diagrama" src="__DIAG__/{fuente[0]}__"', h)
+        # un bloque desconocido cae al fuente en <pre>, sin romper
+        h2 = sitio.markdown_minimo("```mermaid\nflowchart LR\n  X --> Y\n```", "d")
+        self.assertIn('<pre class="mermaid-src"><code>', h2)
+        self.assertIn("X --&gt; Y", h2)
+
+    def test_no_se_publican_docs_internos(self):
+        import sitio
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp)
+            (base / "docs").mkdir()
+            (base / "docs" / "PUB.md").write_text("# Público\n\nTexto.\n", encoding="utf-8")
+            (base / "docs" / "INT.md").write_text(
+                "# Interno\n\nVer ../alcornocal-bucare-open/tools.\n", encoding="utf-8")
+            orig = sitio.DOCS_SITIO
+            sitio.DOCS_SITIO = (("PUB.md", "Público", "ok"), ("INT.md", "Interno", "no"))
+            try:
+                docs = sitio.docs_publicables(base)
+            finally:
+                sitio.DOCS_SITIO = orig
+            self.assertEqual([d["id"] for d in docs], ["PUB"])
+            self.assertIn("<h1 ", docs[0]["html"])
+
+    def test_documentacion_en_el_sitio_y_assets(self):
+        import sitio
+        with tempfile.TemporaryDirectory() as tmp:
+            d = Path(tmp)
+            sitio.generar_sitio(TOOLS.parent, hoy="2026-12-26", salida=d / "i.html",
+                                datos_json=d / "d.json")
+            html = (d / "i.html").read_text(encoding="utf-8")
+            for token in ('["docs","Documentación"]', "data-doc", "vDocs", "doc-diagrama",
+                          "doc-fuente", "Todos los documentos", "data:image/svg+xml;base64,",
+                          "Flujo de trabajo"):
+                self.assertIn(token, html)
+            self.assertNotIn("__DIAG__/", html)            # tokens resueltos en la edición archivo
+            self.assertNotIn("mermaid.min.js", html)
+            datos = json.loads((d / "d.json").read_text(encoding="utf-8"))
+            ids = [x["id"] for x in datos["docs"]]
+            self.assertIn("FLUJO-DE-TRABAJO", ids)
+            self.assertNotIn("PRIVACIDAD", ids)
+            flujo = next(x for x in datos["docs"] if x["id"] == "FLUJO-DE-TRABAJO")
+            self.assertEqual(flujo["html"].count("data:image/svg+xml;base64,"), 2)
+            # edición web: los SVG van como assets (sin CDN)
+            sitio.generar_sitio(TOOLS.parent, hoy="2026-12-26", edicion="web",
+                                salida=d / "w" / "index.html")
+            wh = (d / "w" / "index.html").read_text(encoding="utf-8")
+            self.assertNotIn("cdn", wh.lower())
+            self.assertNotIn("__DIAG__/", wh)
+            diag = d / "w" / "assets" / "diagramas"
+            self.assertTrue(diag.exists())
+            svgs = list(diag.glob("*.svg"))
+            self.assertEqual(len(svgs), 2)
+            wjs = (d / "w" / "assets" / "datos.js").read_text(encoding="utf-8")
+            self.assertIn("assets/diagramas/", wjs)
+            self.assertNotIn("__DIAG__/", wjs)
+
+    def test_mermaid_en_docs_y_svg_versionados(self):
+        import render_diagramas
+        import sitio
+        for nombre in ("DISENO-SITIO.md", "FLUJO-DE-TRABAJO.md"):
+            texto = (TOOLS.parent / "docs" / nombre).read_text(encoding="utf-8")
+            self.assertIn("```mermaid", texto, nombre)
+        fuentes = render_diagramas.bloques()
+        self.assertGreaterEqual(len(fuentes), 4)
+        indice = sitio._indice_diagramas()
+        for k in fuentes:
+            self.assertIn(k, indice)
+            self.assertTrue((sitio.DIAGRAMAS / indice[k]).exists())
+            self.assertIn("<svg", (sitio.DIAGRAMAS / indice[k]).read_text(encoding="utf-8")[:200])
+
+
 class TestDiseno(unittest.TestCase):
     """Criterios de diseño (docs/CRITERIOS-DISENO.md): comprobaciones baratas."""
 

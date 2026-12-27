@@ -9,7 +9,7 @@ en las que se inspira y el plan troceado en issues del milestone
 
 ## Diagnóstico de partida (v0.4.0)
 
-- **Fortalezas que se conservan**: offline (sin `fetch()` ni CDN), modo público por defecto
+- **Fortalezas que se conservan**: offline (sin `fetch` ni CDN), modo público por defecto
   (sin `RESN`), derivado regenerable (no se versiona), solo stdlib en Python, teclado,
   responsive 1280/900/700 y 114 pruebas.
 - **Debilidades visuales**: todo es lista o tabla; sin `svg`, `canvas`, zoom ni rutas hash
@@ -75,6 +75,22 @@ Los proyectos GPL/AGPL **no** se copian: son referencia de UX. Solo se vendoriza
 
 ```mermaid
 flowchart LR
+  SEM[tools/semilla_informe_2022.py] --> GED[data/arbol.ged]
+  GED --> PY[tools/sitio.py]
+  PY --> DJ[sitio/datos.json]
+  PY --> A[Edición archivo: un HTML autocontenido]
+  PY --> W[Edición web: index.html + assets/]
+  D3[D3 subconjunto ISC vendorizado] --> A
+  D3 --> W
+  DOCS[docs/*.md] --> MD[Markdown a HTML en el build]
+  SVG[tools/sitio_assets/diagramas/*.svg] --> MD
+  MD --> A
+  MD --> W
+  W --> CF[Cloudflare Pages]
+```
+
+```mermaid
+flowchart LR
   G[(data/arbol.ged)] --> P[tools/gedcom.py]
   F[data/fuentes.json<br/>grupos · cobertura · homónimos<br/>preguntas.md · transcripciones] --> S[tools/sitio.py]
   P --> S
@@ -103,7 +119,7 @@ flowchart LR
 4. **#18 Línea de tiempo de vidas** — carriles, hitos, zoom de rango, filtros. ✅ en `main` (2026-12-27).
 5. **#19 Ficha narrativa** — hero, ego-grafo, «Cómo se sabe», «Qué falta». ✅ en `main` (2026-12-27).
 6. **#20 Narrativa** — modo presentación, resaltar evidencia, recorrido guiado. ✅ en `main` (2026-12-27).
-7. **#21 Documentación y Mermaid** — vista Documentación, diagramas pre-renderizados.
+7. **#21 Documentación y Mermaid** — vista Documentación, diagramas pre-renderizados. ✅ en `main` (2026-12-27).
 8. **#22 Cloudflare Pages** — despliegue público con puertas de CI.
 
 **Fuera de alcance por ahora**: mapa/territorio (requiere poblar `PLAC` y coordenadas),

@@ -262,7 +262,7 @@
   body.presentacion #btn-buscar, body.presentacion #btn-tema, body.presentacion #sel-evidencia,
   body.presentacion .gcontroles, body.presentacion .tl-controles, body.presentacion .gleyenda,
   body.presentacion .tl-ayuda, body.presentacion .lado, body.presentacion .cid,
-  body.presentacion .chip, body.presentacion .gpanel .sub{display:none!important}
+  body.presentacion .chip, body.presentacion .gpanel .sub, body.presentacion .doc-fuente{display:none!important}
   body.presentacion .cols{grid-template-columns:1fr}
   summary{cursor:pointer}
   @media print{ .tour{display:none!important} }
@@ -271,3 +271,25 @@
   .saltar{position:absolute;left:-9999px;top:0;background:var(--panel);color:var(--accent);padding:8px 12px;
           border:1px solid var(--line);border-radius:0 0 8px 0;z-index:70;font-size:13px;text-decoration:underline}
   .saltar:focus{left:0}
+
+  /* --- vista Documentación (issue #21) --- */
+  .doc{max-width:880px}
+  .doc-fuente{margin:0 0 6px}
+  .doc h1{font-size:20px;margin:8px 0 10px;border-bottom:1px solid var(--line);padding-bottom:6px}
+  .doc h2{font-size:16.5px;margin:20px 0 8px}
+  .doc h3{font-size:14.5px;margin:16px 0 6px}
+  .doc h4{font-size:13.5px;margin:14px 0 4px}
+  .doc p,.doc li{font-size:14px;line-height:1.55}
+  .doc ul,.doc ol{padding-left:22px;margin:8px 0}
+  .doc code{font-family:var(--mono);font-size:12.5px;background:rgba(0,0,0,.05);padding:1px 4px;border-radius:4px}
+  html[data-tema="oscuro"] .doc code{background:rgba(255,255,255,.08)}
+  .doc pre{background:#faf9f6;border:1px solid var(--line);border-radius:8px;padding:10px 12px;overflow:auto}
+  html[data-tema="oscuro"] .doc pre{background:#181715}
+  .doc pre code{background:none;padding:0}
+  .doc blockquote{border-left:3px solid var(--accent);margin:8px 0;padding:4px 12px;color:var(--muted)}
+  .doc blockquote p{margin:4px 0}
+  .doc-diagrama{margin:12px 0;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px;text-align:center}
+  .doc-diagrama img{max-width:100%;height:auto}
+  .mermaid-src{border:1px dashed var(--line)}
+  .doc-item h3{margin:0 0 4px}
+  .doc table.t{margin:10px 0}
