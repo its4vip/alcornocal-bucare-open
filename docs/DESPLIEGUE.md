@@ -103,5 +103,7 @@ curl -sI https://alcornocal-bucare-open.pages.dev/assets/datos.js | grep -i cach
 curl -s https://alcornocal-bucare-open.pages.dev/assets/datos.js | head -c 120
 ```
 
-Debe responder HTTPS, `cache-control: no-cache` en `/`, `public, max-age=3600` en
-`assets/` y `assets/datos.js` debe empezar por `const D = {` con `"modo":"publico"`.
+Debe responder HTTPS, `public, max-age=3600` en `assets/`, `x-content-type-options: nosniff`
+y `referrer-policy: strict-origin-when-cross-origin` en `/`. Cloudflare normaliza `/` a
+`cache-control: public, max-age=0, must-revalidate` (equivalente a `no-cache`) y
+`assets/datos.js` debe empezar por `const D = {` con `"meta": { … "modo": "publico"`.

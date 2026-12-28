@@ -4,7 +4,7 @@ Formato: una línea por cambio relevante, la más reciente arriba. Referencia la
 la fuente cuando aplique. Versionado semántico (`vMAYOR.MENOR.PARCHE`): la versión de cada
 entrada coincide con la etiqueta (`git tag`) y con la *release* de GitHub.
 
-## [Unreleased]
+## [v0.7.0] — 2026-12-27
 
 - **Cloudflare Pages: despliegue de la edición pública (issue #22, v0.7.0)**: nuevo
   workflow `.github/workflows/pages.yml` (nombre `pages`, job `publicar`, entorno
@@ -411,7 +411,8 @@ Privacidad exigible y exportación redactada.
 - Reglas de evidencia, flujo de trabajo, recursos y guía de réplica en `docs/`.
 - Créditos del mantenedor y sección de contribuidores en el README.
 
-[Unreleased]: https://github.com/its4vip/alcornocal-bucare-open/compare/v0.4.0...HEAD
+[Unreleased]: https://github.com/its4vip/alcornocal-bucare-open/compare/v0.7.0...HEAD
+[v0.7.0]: https://github.com/its4vip/alcornocal-bucare-open/releases/tag/v0.7.0
 [v0.4.0]: https://github.com/its4vip/alcornocal-bucare-open/releases/tag/v0.4.0
 [v0.3.0]: https://github.com/its4vip/alcornocal-bucare-open/releases/tag/v0.3.0
 [v0.2.4]: https://github.com/its4vip/alcornocal-bucare-open/releases/tag/v0.2.4
