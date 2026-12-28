@@ -1,0 +1,79 @@
+name: pages
+
+# Publica la edición pública del sitio en Cloudflare Pages (issue #22).
+# Las puertas de CI corren aquí mismo: si el artefacto falla el chequeo, no se despliega.
+# Sin secretos (CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID) el job queda verde y solo avisa.
+# Ver docs/DESPLIEGUE.md.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    environment: cloudflare-pages
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0          # pii_check --history necesita la historia completa
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Pruebas de las herramientas
+        run: python tools/test_tools.py
+      - name: Puerta de integridad del árbol
+        run: python tools/verify.py data/arbol.ged
+      - name: Canario de fuga (secretos ficticios que no deben salir)
+        run: python tools/canario.py
+      - name: PII y secretos (árbol e historia de Git)
+        run: python tools/pii_check.py --history
+
+      - name: Edición pública web
+        run: python tools/sitio.py --edicion web
+      - name: Chequeo del artefacto antes de publicar
+        run: python tools/chequeo_artefacto.py sitio/web
+
+      - name: Aviso sin secretos
+        if: ${{ secrets.CLOUDFLARE_API_TOKEN == '' || secrets.CLOUDFLARE_ACCOUNT_ID == '' }}
+        run: |
+          echo "::notice::Faltan CLOUDFLARE_API_TOKEN o CLOUDFLARE_ACCOUNT_ID en los secretos: no se despliega (ver docs/DESPLIEGUE.md)"
+
+      - name: Desplegar en Cloudflare Pages
+        if: >-
+          ${{
+            secrets.CLOUDFLARE_API_TOKEN != '' &&
+            secrets.CLOUDFLARE_ACCOUNT_ID != '' &&
+            (github.event_name != 'pull_request' ||
+             github.event.pull_request.head.repo.full_name == github.repository)
+          }}
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set -euo pipefail
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            RAMA="pr-${{ github.event.pull_request.number }}"
+          elif [ "${{ github.ref }}" = "refs/heads/main" ]; then
+            RAMA="main"
+          else
+            RAMA="$(printf '%s' "${GITHUB_REF_NAME}" | tr '/' '-')"
+          fi
+          echo "Rama de Pages (main = producción): $RAMA"
+          npx --yes wrangler@4 pages deploy sitio/web \
+            --project-name alcornocal-bucare-open \
+            --branch "$RAMA" \
+            --commit-dirty=true

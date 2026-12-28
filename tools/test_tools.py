@@ -1696,6 +1696,105 @@ class TestDocs(unittest.TestCase):
             self.assertIn("<svg", (sitio.DIAGRAMAS / indice[k]).read_text(encoding="utf-8")[:200])
 
 
+class TestDespliegue(unittest.TestCase):
+    """Cloudflare Pages (#22): workflow, cabeceras y chequeo del artefacto."""
+
+    def _generar_web(self, d):
+        import sitio
+        sitio.generar_sitio(TOOLS.parent, hoy="2026-12-26", edicion="web",
+                            salida=Path(d) / "index.html", datos_json=Path(d) / "datos.json")
+        return Path(d)
+
+    def test_workflow_pages(self):
+        wf = (TOOLS.parent / ".github" / "workflows" / "pages.yml").read_text(encoding="utf-8")
+        for tok in ("python tools/test_tools.py", "python tools/verify.py data/arbol.ged",
+                    "python tools/canario.py", "python tools/pii_check.py --history",
+                    "python tools/sitio.py --edicion web",
+                    "python tools/chequeo_artefacto.py sitio/web",
+                    "CLOUDFLARE_API_TOKEN", "CLOUDFLARE_ACCOUNT_ID",
+                    "pages deploy sitio/web", "alcornocal-bucare-open",
+                    "environment: cloudflare-pages", "github.event_name != 'pull_request'",
+                    "head.repo.full_name == github.repository",
+                    "secrets.CLOUDFLARE_API_TOKEN != ''", "secrets.CLOUDFLARE_ACCOUNT_ID != ''",
+                    "branches: [main]", "pull_request:", "workflow_dispatch:",
+                    "fetch-depth: 0"):
+            self.assertIn(tok, wf)
+        self.assertNotIn("--privado", wf)
+        # sin secretos el trabajo no falla: hay aviso y el deploy queda condicionado
+        self.assertIn("Aviso sin secretos", wf)
+        self.assertIn("no se despliega", wf)
+        self.assertIn("--commit-dirty=true", wf)
+
+    def test_headers_y_chequeo_del_artefacto(self):
+        import chequeo_artefacto
+        import shutil
+        with tempfile.TemporaryDirectory() as tmp:
+            d = self._generar_web(Path(tmp) / "web")
+            h = (d / "_headers").read_text(encoding="utf-8")
+            self.assertIn("/assets/*", h)
+            self.assertIn("Cache-Control: public, max-age=3600", h)
+            self.assertIn("/index.html\n  Cache-Control: no-cache", h)
+            self.assertIn("X-Content-Type-Options: nosniff", h)
+            self.assertEqual(chequeo_artefacto.revisar(d, TOOLS.parent), [])
+            self.assertEqual(chequeo_artefacto.main([str(d)]), 0)
+            # la edición archivo no lleva _headers
+            import sitio
+            out = Path(tmp) / "arch" / "index.html"
+            sitio.generar_sitio(TOOLS.parent, hoy="2026-12-26", salida=out)
+            self.assertFalse((out.parent / "_headers").exists())
+
+            ids, nombres = chequeo_artefacto.personas_privadas(TOOLS.parent / "data" / "arbol.ged")
+            self.assertTrue(ids and nombres)
+            # una persona privada en un asset → hallazgo
+            copia = Path(tmp) / "fuga"
+            shutil.copytree(d, copia)
+            (copia / "assets" / "x.js").write_text("var a = '" + nombres[0] + "';", encoding="utf-8")
+            self.assertTrue(any("RESN privacy" in x for x in chequeo_artefacto.revisar(copia, TOOLS.parent)))
+            # token canario y fetch() → hallazgos
+            (copia / "assets" / "x.js").write_text("var t = 'CANARIO-VIVO-7F3A'; fetch('x')", encoding="utf-8")
+            hs = chequeo_artefacto.revisar(copia, TOOLS.parent)
+            self.assertTrue(any("canario" in x for x in hs), hs)
+            self.assertTrue(any("fetch(" in x for x in hs), hs)
+            # carga remota y archivo imprescindible ausente
+            (copia / "assets" / "x.js").unlink()
+            idx = copia / "index.html"
+            idx.write_text(idx.read_text(encoding="utf-8") + '<script src="https://cdn.invalid/x.js"></script>',
+                           encoding="utf-8")
+            self.assertTrue(any("remoto" in x for x in chequeo_artefacto.revisar(copia, TOOLS.parent)))
+            (copia / "_headers").unlink()
+            self.assertIn("falta _headers", chequeo_artefacto.revisar(copia, TOOLS.parent))
+            self.assertEqual(chequeo_artefacto.main([str(copia)]), 1)
+
+    def test_chequeo_exige_modo_publico_y_transcripciones(self):
+        import chequeo_artefacto
+        with tempfile.TemporaryDirectory() as tmp:
+            d = self._generar_web(Path(tmp) / "web")
+            # datos.json de modo privado → hallazgo
+            dj = d / "datos.json"
+            datos = json.loads(dj.read_text(encoding="utf-8"))
+            datos["meta"]["modo"] = "privado"
+            dj.write_text(json.dumps(datos, ensure_ascii=False), encoding="utf-8")
+            hs = chequeo_artefacto.revisar(d, TOOLS.parent)
+            self.assertTrue(any("modo público" in x for x in hs), hs)
+            # no texto de transcripciones en el artefacto
+            datos["meta"]["modo"] = "publico"
+            dj.write_text(json.dumps(datos, ensure_ascii=False), encoding="utf-8")
+            trans = chequeo_artefacto.textos_transcripcion(TOOLS.parent)
+            self.assertTrue(trans)
+            (d / "assets" / "doc.txt").write_text(trans[0][1], encoding="utf-8")
+            hs = chequeo_artefacto.revisar(d, TOOLS.parent)
+            self.assertTrue(any("transcripción" in x for x in hs), hs)
+
+    def test_despliegue_documentado(self):
+        doc = (TOOLS.parent / "docs" / "DESPLIEGUE.md").read_text(encoding="utf-8")
+        for tok in ("CLOUDFLARE_API_TOKEN", "CLOUDFLARE_ACCOUNT_ID", "pages deploy",
+                    "Direct Upload", "pr-<número>", "Delete deployment",
+                    "chequeo_artefacto.py", "_headers", "pages.dev"):
+            self.assertIn(tok, doc)
+        flujo = (TOOLS.parent / "docs" / "FLUJO-DE-TRABAJO.md").read_text(encoding="utf-8")
+        self.assertIn("DESPLIEGUE.md", flujo)
+
+
 class TestDiseno(unittest.TestCase):
     """Criterios de diseño (docs/CRITERIOS-DISENO.md): comprobaciones baratas."""
 

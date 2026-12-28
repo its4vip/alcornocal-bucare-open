@@ -65,7 +65,7 @@ tools/
   canario.py               canario de fuga: secretos ficticios que no deben salir a export/
   pii_check.py             PII y secretos en el árbol y la historia de Git (--history)
   semilla_ejemplo.py       genera el árbol de ejemplo (= el diff y la procedencia)
-  test_tools.py            140 pruebas de las herramientas
+  test_tools.py            144 pruebas de las herramientas
 investigacion/             preguntas.md (cola), bitacora.md (diario), directorios.md (guías)
 acopio/                    originales: no versionado
 export/                    versión pública generada: no versionado
@@ -82,7 +82,7 @@ cd alcornocal-bucare-open
 python tools/verify.py data/arbol.ged     # ✓ arbol.ged: sin problemas
 python tools/canario.py                   # canario de fuga: ningún secreto ficticio sale
 python tools/cobertura.py                 # tabla de generaciones del ejemplo
-python tools/test_tools.py                # 140 pruebas, OK
+python tools/test_tools.py                # 144 pruebas, OK
 python tools/pii_check.py --history       # PII y secretos: árbol e historia de Git
 python tools/homonimos.py                 # valida data/homonimos.json (homónimos)
 python tools/sitio.py                     # sitio de consulta (público, sin vivos) → sitio/index.html (un archivo)

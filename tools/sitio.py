@@ -613,6 +613,22 @@ def generar_sitio(base: Path, publico: bool = True, hoy: str | None = None,
                                                         newline="\n")
         salida.write_text(_resolver_diagramas(_html_web(datos), adir), encoding="utf-8",
                           newline="\n")
+        # Cabeceras de Cloudflare Pages (issue #22): sin caché para el HTML y los datos,
+        # caché corta para assets/ (los nombres no llevan hash), nosniff en todo.
+        (salida.parent / "_headers").write_text(
+            "/*\n"
+            "  X-Content-Type-Options: nosniff\n"
+            "  Referrer-Policy: strict-origin-when-cross-origin\n"
+            "\n"
+            "/index.html\n"
+            "  Cache-Control: no-cache\n"
+            "\n"
+            "/datos.json\n"
+            "  Cache-Control: no-cache\n"
+            "\n"
+            "/assets/*\n"
+            "  Cache-Control: public, max-age=3600\n",
+            encoding="utf-8", newline="\n")
     else:
         salida = Path(salida) if salida else base / "sitio" / "index.html"
         datos_json = Path(datos_json) if datos_json else base / "sitio" / "datos.json"

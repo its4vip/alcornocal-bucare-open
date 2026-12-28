@@ -182,13 +182,16 @@ python tools/render_visor.py --pdf acopio/anexo.pdf   # rasteriza las páginas c
 python tools/sitio.py                 # MODO PÚBLICO (por defecto), edición archivo: sin RESN → sitio/index.html + sitio/datos.json
 python tools/sitio.py --privado       # uso local: con RESN, privadas marcadas y texto de transcripciones
 python tools/sitio.py --edicion web   # edición para hospedar: sitio/web/ + assets/{sitio.css,sitio.js,datos.js,vendor/d3.min.js}
+python tools/chequeo_artefacto.py sitio/web   # falla si el artefacto filtra privados, canario o carga remota
 ```
 
 - **`sitio.py`** (solo stdlib) lee `data/` y escribe el sitio. **Dos ediciones**:
   - `archivo` (defecto): un único `sitio/index.html` **autónomo** (CSS, datos y JS
     embebidos; sin `fetch`, sin servidor, sin recursos remotos) más `sitio/datos.json`.
-  - `web`: `sitio/web/index.html` + `assets/` con rutas relativas (sin CDN), para servir con
-    caché y hospedar (Cloudflare Pages, ver `docs/DISENO-SITIO.md`).
+  - `web`: `sitio/web/index.html` + `assets/` con rutas relativas (sin CDN) y `_headers`
+    (cabeceras de caché de Cloudflare Pages), para servir con caché y hospedar. El despliegue
+    lo hace `.github/workflows/pages.yml` (puertas → `chequeo_artefacto.py` → `wrangler pages
+    deploy`); secretos, deploy manual, previews por rama y cómo borrarlos: `docs/DESPLIEGUE.md`.
   CSS y JS viven versionados en `tools/sitio_assets/` (`sitio.css`, `sitio.js`,
   `grafo.js`, `tiempo.js`, `ficha.js`, `narrativa.js`) y el subconjunto de **D3** (ISC) en `tools/sitio_assets/vendor/`.
   Derivados → `.gitignore`. En la edición archivo D3 se embebe junto al resto (un solo

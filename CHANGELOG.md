@@ -6,6 +6,27 @@ entrada coincide con la etiqueta (`git tag`) y con la *release* de GitHub.
 
 ## [Unreleased]
 
+- **Cloudflare Pages: despliegue de la edición pública (issue #22, v0.7.0)**: nuevo
+  workflow `.github/workflows/pages.yml` (nombre `pages`, job `publicar`, entorno
+  `cloudflare-pages`): en `push` a `main`, `pull_request` y `workflow_dispatch` corre
+  `test_tools.py`, `verify.py data/arbol.ged`, `canario.py`, `pii_check.py --history`,
+  genera `python tools/sitio.py --edicion web` (público por defecto) y pasa
+  `tools/chequeo_artefacto.py sitio/web`; solo entonces `npx wrangler@4 pages deploy sitio/web
+  --project-name alcornocal-bucare-open --branch <rama>` (`main` = producción; `pr-<n>` o
+  rama = preview; forks sin secrets no despliegan). Sin `CLOUDFLARE_API_TOKEN` /
+  `CLOUDFLARE_ACCOUNT_ID` el job queda verde con un aviso y no despliega.
+  `tools/chequeo_artefacto.py` (nuevo, stdlib): falla si el artefacto cita el ID o el nombre
+  de una persona `RESN privacy`, contiene texto de una transcripción, un token secreto del
+  canario, `fetch(`, una carga remota (`script/link/img` http) o un `datos.json` que no sea
+  de modo público; exige los 12 archivos imprescindibles y `_headers`. `sitio.py --edicion
+  web` escribe `_headers` (Cloudflare Pages): `nosniff` y `Referrer-Policy` en `/*`,
+  `no-cache` en `/index.html` y `/datos.json`, `public, max-age=3600` en `/assets/*`.
+  Nuevo `docs/DESPLIEGUE.md` (secretos, proyecto Direct Upload, patrones de URL por rama,
+  deploy manual, ver/borrar previews, dominio propio, comprobación con `curl`). 4 pruebas
+  nuevas (`TestDespliegue` → **144**): workflow (puertas, secretos, guardas, sin `--privado`),
+  cabeceras + chequeo (fuga por nombre privado, canario, `fetch(`, recurso remoto, falta de
+  `_headers`), modo público/transcripciones, y documentación enlazada desde `FLUJO`.
+
 - **Documentación en el sitio y diagramas Mermaid pre-renderizados (issue #21, v0.7.0)**:
   nueva vista **Documentación** (décima): `sitio.py` convierte a HTML en el build — con
   `markdown_minimo`, solo stdlib, sin JS de terceros ni `fetch` — los docs públicos de
