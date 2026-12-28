@@ -1715,11 +1715,14 @@ class TestDespliegue(unittest.TestCase):
                     "pages deploy sitio/web", "alcornocal-bucare-open",
                     "environment: cloudflare-pages", "github.event_name != 'pull_request'",
                     "head.repo.full_name == github.repository",
-                    "secrets.CLOUDFLARE_API_TOKEN != ''", "secrets.CLOUDFLARE_ACCOUNT_ID != ''",
+                    "CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}",
+                    "CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}",
+                    "env.CLOUDFLARE_API_TOKEN != ''", "env.CLOUDFLARE_ACCOUNT_ID != ''",
                     "branches: [main]", "pull_request:", "workflow_dispatch:",
                     "fetch-depth: 0"):
             self.assertIn(tok, wf)
         self.assertNotIn("--privado", wf)
+        self.assertNotIn("if: ${{ secrets.", wf)   # GitHub no permite secrets en if:
         # sin secretos el trabajo no falla: hay aviso y el deploy queda condicionado
         self.assertIn("Aviso sin secretos", wf)
         self.assertIn("no se despliega", wf)
