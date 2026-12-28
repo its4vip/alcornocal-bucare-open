@@ -62,6 +62,37 @@ papel:
 *(Idea de la regla de independencia adoptada de `IsaacGemal/family-history-starter`; ver
 «Ideas adoptadas» en la wiki.)*
 
+### Importar un GEDCOM ajeno
+
+*(Decidido tras revisar `import-gedcom` de `grod220/genealogy-harness` (MIT), issue #5; detalle
+en `investigacion/notas-importacion.md`.)*
+
+- **Un archivo = una fuente `arbol_ajeno`**: cada GEDCOM importado recibe su `@S<n>@` con
+  título «GEDCOM importado: `<archivo>`», nombre original, **SHA-256**, tamaño y fecha; la
+  nota lleva autor/fecha del `HEAD` y los títulos de los `SOUR` internos como procedencia.
+  Esos `0 @Sx@ SOUR` internos **no** se copian a `fuentes.json`: no son citas verificables
+  (si uno resulta ser un registro real, se cataloga aparte al abrirlo). El original va a
+  `acopio/` con nombre normalizado (regla 13), sin versionar.
+- **Todo `1 FAMC` importado entra `PROVISIONAL`**: `2 _CONF PROVISIONAL`, `2 SOUR @S<n>@`
+  y `2 NOTE Importado de GEDCOM: <archivo> (pista, no prueba)`. **La ingesta nunca emite
+  `PROVEN` ni `PROBABLE`**; no se mira el `QUAY`/`_CONF`/`REFUTED` del archivo de origen:
+  lo que allí era «verificado» o «refutado» aquí es una pista sin graduar.
+- **Sin fusión automática**: no se pisa un `FAMC` existente ni se fusionan fichas por
+  nombre. Lo nuevo entra con IDs nuevos; los candidatos a fusión se listan en el informe
+  y en `investigacion/preguntas.md` (y, si se descartan, en `data/homonimos.json`).
+- **Conflictos = pista**: si el archivo contradice algo existente, manda el existente y se
+  anota «A dice X · B dice Y» para revisión humana. `REFUTED` solo tras investigación y
+  con `2 NOTE` de motivo. Dos GEDCOM ajenos que copian la misma plataforma cuentan como
+  **una** fuente (independencia).
+- **Eventos**: se importan `DATE`/`PLAC`/`EVEN` de la persona con `2 SOUR @S<n>@` y nota de
+  pista; **un evento no crea ni sube un `FAMC`**. `PEDI` adoptivo/foster/legal se importa
+  como `PROVISIONAL` con esa nota; no se convierte en biológico ni se toma como prueba.
+- **Privacidad fail-closed**: se ignora el `RESN` del archivo y se aplica la regla 10 de
+  `AGENTS.md` (sin defunción y no situable a más de 110 años, o con descendiente datado
+  menos 12 años por generación → `1 RESN privacy`; sin datos, privada).
+- Si se aprueba `_BASIS` (#4), lo importado llevará `_BASIS family_memory` sin cambiar su
+  `_CONF PROVISIONAL`.
+
 ### Eventos y lugares (`RESI`, `OCCU`, `BAPM`, `EVEN`, …)
 
 Además de nacimiento (`BIRT`), defunción (`DEAT`) y matrimonio (`MARR`), el árbol admite
