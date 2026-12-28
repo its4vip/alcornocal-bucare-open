@@ -40,7 +40,7 @@ AGENTS.md                  binding rules for AI agents working in the repo
 02-ENTREVISTA-Y-ACOPIO.md  turning paper, photos and voice into a GEDCOM     (Spanish)
 docs/                      evidence rules, workflow, resources, replication guide
 data/                      example tree (arbol.ged), source catalogue (fuentes.json)
-tools/                     gedcom.py, verify.py, cobertura.py, cobertura_negativa.py, exportar_publico.py, puerta_fase.py, reporte.py, semilla_ejemplo.py, tests
+tools/                     gedcom.py, verify.py, cobertura.py, cobertura_negativa.py, exportar_publico.py, exportar_gedcom.py, puerta_fase.py, reporte.py, semilla_ejemplo.py, tests
 investigacion/             research queue, logbook, source directories
 acopio/                    originals: not versioned
 export/                    generated public copy: not versioned
@@ -55,7 +55,7 @@ git clone <url of your copy>
 cd alcornocal-bucare-open
 python tools/verify.py data/arbol.ged     # ✓ arbol.ged: sin problemas
 python tools/cobertura.py                 # generations table for the example
-python tools/test_tools.py                # 156 tests, OK
+python tools/test_tools.py                # 161 tests, OK
 python tools/canario.py                   # leak canary: no fake secret leaves to export/
 python tools/pii_check.py --history       # PII and secrets: tree and Git history
 python tools/homonimos.py                 # validate data/homonimos.json (namesake ledger)
@@ -65,6 +65,7 @@ python tools/sitio.py --edicion web       # ... hosted edition: sitio/web/ + ass
 python tools/render_visor.py              # attachment viewer (example S1) → sitio/visor.html
 python tools/transcribir_anexos.py --fuente S2 --pdf acopio/anexo.pdf   # PDF → transcription
 python tools/exportar_publico.py          # public copy without living people → export/
+python tools/exportar_gedcom.py            # GEDCOM of the root person's family component
 python tools/puerta_fase.py --todas       # phase gate (docs/FLUJO-DE-TRABAJO.md)
 python tools/cobertura_negativa.py        # validate negative-search coverage ledger
 python tools/reporte.py estado --formato todos  # readable reports → informes/

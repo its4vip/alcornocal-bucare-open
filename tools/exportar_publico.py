@@ -32,7 +32,7 @@ from verify import verificar  # noqa: E402
 
 RAIZ = Path(__file__).resolve().parent.parent
 MARCA_PRIVADA = "privado:"
-RE_XREF = re.compile(r"^0\s+(@[^@]+@)\s+(\S+)")
+RE_XREF = re.compile(r"^0\s+(?:(@[^@]+@)\s+)?(\S+)")  # HEAD/TRLR no llevan xref
 RE_SOUR = re.compile(r"^\d+\s+SOUR\s+(@[^@]+@)\s*$")
 RE_FAM_MIEMBRO = re.compile(r"^1\s+(HUSB|WIFE|CHIL)\s+(@[^@]+@)\s*$")
 
@@ -41,6 +41,8 @@ def _registros(texto: str) -> list[list[str]]:
     """Parte un GEDCOM en registros de nivel 0 (cada uno, lista de líneas)."""
     regs: list[list[str]] = []
     for linea in texto.splitlines():
+        if not linea.strip():
+            continue
         if linea.startswith("0 "):
             regs.append([linea])
         elif regs:

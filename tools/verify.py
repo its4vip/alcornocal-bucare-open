@@ -3,7 +3,7 @@
 Uso:  python tools/verify.py data/arbol.ged [--fuentes data/fuentes.json]
 
 Comprueba:
-  0. el archivo tiene personas (un GEDCOM vacío no es válido)
+  0. el archivo empieza por «0 HEAD», termina en «0 TRLR» y tiene personas
   1. IDs duplicados
   2. referencias colgantes (FAMC/FAMS/SOUR/HUSB/WIFE/CHIL) y eventos: `EVEN` sin `TYPE`,
      fecha de evento sin año o `2 SOUR` de evento no declarada
@@ -73,10 +73,15 @@ def verificar(ruta: Path, fuentes_json: Path | None = None) -> list[str]:
         tipos = {k: v.get("tipo", "") for k, v in fichas.items()}
         permitidos = set(datos.get("tipos", []) or datos.get("tipos_validos", []))
 
-    # 0. El archivo debe tener personas (un GEDCOM vacío no es válido)
+    # 0. El archivo debe tener personas y la estructura mínima GEDCOM (HEAD … TRLR)
     if not arbol.personas:
         errores.append("el archivo no contiene ninguna persona (¿formato de xref incorrecto?)")
         return errores
+    lineas_ged = [ln.strip() for ln in ruta.read_text(encoding="utf-8").splitlines() if ln.strip()]
+    if lineas_ged[0] != "0 HEAD":
+        errores.append("el archivo no empieza por «0 HEAD»")
+    if lineas_ged[-1] != "0 TRLR":
+        errores.append("el archivo no termina en «0 TRLR»")
 
     # 1. IDs duplicados
     for d in _ids_duplicados(ruta):

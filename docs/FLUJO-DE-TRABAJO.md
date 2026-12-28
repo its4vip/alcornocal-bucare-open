@@ -115,6 +115,8 @@ python tools/reporte.py fuentes --formato todos   # anexo bibliográfico numerad
 python tools/reporte.py persona @I4@ --formato todos   # dossier de una persona
 python tools/reporte.py rama --formato todos           # informe de la línea directa
 python tools/reporte.py rama --pdf                     # ... y PDF con Edge/Chrome (opcional)
+python tools/exportar_gedcom.py                        # GEDCOM del componente familiar de la raíz → export/raiz/
+python tools/exportar_gedcom.py --raiz @I4@ --salida export/rama-de-tomas   # otra raíz o carpeta
 ```
 
 - **estado**: resumen del árbol (personas, familias, fuentes, vínculos por nivel `_CONF`,
@@ -184,6 +186,12 @@ python tools/sitio.py --privado       # uso local: con RESN, privadas marcadas y
 python tools/sitio.py --edicion web   # edición para hospedar: sitio/web/ + assets/{sitio.css,sitio.js,datos.js,vendor/d3.min.js}
 python tools/chequeo_artefacto.py sitio/web   # falla si el artefacto filtra privados, canario o carga remota
 ```
+- **Copia GEDCOM de la raíz** (`tools/exportar_gedcom.py`): recorre el componente
+  familiar conectado a la persona raíz (`data/raiz.txt` o `--raiz @Ix@`): padres,
+  hijos, hermanos, cónyuges y sus familias; lo desconectado de la raíz queda fuera.
+  Copia literales personas, familias y fuentes citadas (conserva `_CONF`, `_BASIS`,
+  notas, eventos y `1 RESN privacy`: **no redacta**), escribe `arbol.ged` +
+  `fuentes.json` + `INFORME.md` en `export/raiz/` y valida con `verify.py`.
 
 - **`sitio.py`** (solo stdlib) lee `data/` y escribe el sitio. **Dos ediciones**:
   - `archivo` (defecto): un único `sitio/index.html` **autónomo** (CSS, datos y JS

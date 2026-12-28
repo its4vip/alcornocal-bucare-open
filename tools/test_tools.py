@@ -19,6 +19,7 @@ sys.path.insert(0, str(TOOLS))
 from cobertura import cobertura  # noqa: E402
 from cobertura_negativa import validar as validar_cobertura  # noqa: E402
 from exportar_publico import exportar  # noqa: E402
+import exportar_gedcom  # noqa: E402
 from gedcom import anio, cargar, privada  # noqa: E402
 import puerta_fase as pf  # noqa: E402
 import reporte  # noqa: E402
@@ -247,6 +248,108 @@ class TestPrivacidad(Base):
             f"1 BIRT\n2 DATE {anio_vivo}\n1 FAMC @F1@\n2 _CONF PROVISIONAL\n2 SOUR @S2@\n"
             "0 @F1@ FAM\n1 HUSB @I1@\n1 CHIL @I3@\n", FUENTE)
         self.assertTrue(any("RESN privacy" in e for e in self.errores(texto)))
+
+
+class TestExportarGedcom(Base):
+    """exportar_gedcom.py: GEDCOM del componente familiar de la persona raíz."""
+
+    def _con_dos_componentes(self) -> str:
+        return ged(
+            "0 @I1@ INDI\n1 NAME Abuelo /Uno/\n1 SEX M\n1 BIRT\n2 DATE 1910\n1 DEAT\n"
+            "2 DATE 1980\n1 FAMS @F1@\n",
+            "0 @I2@ INDI\n1 NAME Abuela /Uno/\n1 SEX F\n1 BIRT\n2 DATE 1912\n1 DEAT\n"
+            "2 DATE 1990\n1 FAMS @F1@\n",
+            "0 @I3@ INDI\n1 NAME Raíz /Uno/\n1 SEX F\n1 BIRT\n2 DATE 1940\n1 DEAT\n"
+            "2 DATE 2010\n1 FAMC @F1@\n2 _CONF PROVISIONAL\n2 SOUR @S1@\n1 FAMS @F2@\n",
+            "0 @I4@ INDI\n1 NAME Cónyuge /Dos/\n1 SEX M\n1 RESN privacy\n1 BIRT\n"
+            "2 DATE 1942\n1 DEAT\n2 DATE 2015\n1 FAMS @F2@\n",
+            "0 @I5@ INDI\n1 NAME Hijo /Tres/\n1 SEX M\n1 BIRT\n2 DATE 1970\n1 DEAT\n"
+            "2 DATE 2020\n1 FAMC @F2@\n2 _CONF PROVISIONAL\n2 SOUR @S1@\n",
+            "0 @I6@ INDI\n1 NAME Hermana /Uno/\n1 SEX F\n1 BIRT\n2 DATE 1945\n1 DEAT\n"
+            "2 DATE 2015\n1 FAMC @F1@\n2 _CONF PROVISIONAL\n2 SOUR @S1@\n",
+            "0 @F1@ FAM\n1 HUSB @I1@\n1 WIFE @I2@\n1 CHIL @I3@\n1 CHIL @I6@\n",
+            "0 @F2@ FAM\n1 HUSB @I4@\n1 WIFE @I3@\n1 CHIL @I5@\n",
+            "0 @I7@ INDI\n1 NAME Otro /Aparte/\n1 SEX M\n1 BIRT\n2 DATE 1900\n1 DEAT\n"
+            "2 DATE 1960\n1 FAMS @F3@\n",
+            "0 @I8@ INDI\n1 NAME Otra /Aparte/\n1 SEX F\n1 BIRT\n2 DATE 1902\n1 DEAT\n"
+            "2 DATE 1962\n1 FAMS @F3@\n",
+            "0 @I9@ INDI\n1 NAME Hijo /Aparte/\n1 SEX M\n1 BIRT\n2 DATE 1930\n1 DEAT\n"
+            "2 DATE 1990\n1 FAMC @F3@\n2 _CONF PROVISIONAL\n2 SOUR @S2@\n",
+            "0 @F3@ FAM\n1 HUSB @I7@\n1 WIFE @I8@\n1 CHIL @I9@\n",
+            FUENTE,
+        )
+
+    def test_exporta_solo_el_componente_de_la_raiz(self):
+        ruta = self.escribir(self._con_dos_componentes())
+        self.assertEqual(verificar(ruta, self.fuentes), [])
+        out = self.dir / "raiz"
+        inf = exportar_gedcom.exportar(ruta, self.fuentes, out, "@I3@", hoy="2026-12-27")
+        self.assertEqual(inf["raiz"], "@I3@")
+        self.assertEqual(inf["personas_exportadas"], ["@I1@", "@I2@", "@I3@", "@I4@", "@I5@", "@I6@"])
+        self.assertEqual(inf["personas_fuera"], ["@I7@", "@I8@", "@I9@"])
+        self.assertEqual(inf["familias_exportadas"], ["@F1@", "@F2@"])
+        self.assertEqual(inf["fuentes_exportadas"], ["@S1@"])
+        self.assertEqual(inf["fuentes_omitidas"], ["@S2@"])
+        texto = (out / "arbol.ged").read_text(encoding="utf-8")
+        self.assertTrue(texto.startswith("0 HEAD\n"))
+        self.assertTrue(texto.endswith("0 TRLR\n"))
+        self.assertIn("Exportación del árbol de la persona raíz @I3@ — Raíz Uno", texto)
+        self.assertIn("1 RESN privacy", texto)          # conserva privados, no redacta
+        self.assertNotIn("@I7@", texto)
+        self.assertNotIn("@F3@", texto)
+        self.assertNotIn("@S2@", texto)                 # fuente no citada por el componente
+        self.assertNotIn(chr(10) + chr(10), texto)      # sin líneas en blanco
+        fuentes = json.loads((out / "fuentes.json").read_text(encoding="utf-8"))
+        self.assertEqual(list(fuentes["fuentes"]), ["@S1@"])
+        self.assertEqual(verificar(out / "arbol.ged", out / "fuentes.json"), [])
+        self.assertEqual(len(cargar(out / "arbol.ged").personas), 6)
+        self.assertTrue((out / "INFORME.md").exists())
+        self.assertIn("@I7@", (out / "INFORME.md").read_text(encoding="utf-8"))
+
+    def test_raiz_inexistente_avisa(self):
+        ruta = self.escribir(self._con_dos_componentes())
+        with self.assertRaises(SystemExit) as ctx:
+            exportar_gedcom.exportar(ruta, self.fuentes, self.dir / "x", "@I999@")
+        self.assertIn("@I999@", str(ctx.exception))
+
+    def test_cli_exporta_el_ejemplo_completo(self):
+        out = self.dir / "cli"
+        rc = exportar_gedcom.main(["--ged", str(TOOLS.parent / "data" / "arbol.ged"),
+                                   "--fuentes", str(TOOLS.parent / "data" / "fuentes.json"),
+                                   "--raiz", "@I1@", "--salida", str(out),
+                                   "--fecha", "2026-12-27"])
+        self.assertEqual(rc, 0)
+        texto = (out / "arbol.ged").read_text(encoding="utf-8")
+        for tok in ("0 HEAD", "0 TRLR", "2 _CONF DISPUTED", "2 _BASIS family_memory",
+                    "1 RESN privacy", "Manuela /Robledal Lozano/"):
+            self.assertIn(tok, texto)
+        inf = json.loads((out / "informe.json").read_text(encoding="utf-8"))
+        self.assertEqual(len(inf["personas_exportadas"]), 14)
+        self.assertEqual(len(inf["familias_exportadas"]), 5)
+        self.assertEqual(len(inf["fuentes_exportadas"]), 9)
+        self.assertEqual(inf["personas_fuera"], [])
+        self.assertEqual(verificar(out / "arbol.ged", out / "fuentes.json"), [])
+        # no toca el origen
+        self.assertEqual((TOOLS.parent / "data" / "arbol.ged").read_text(encoding="utf-8")
+                         .count("Exportación del árbol de la persona raíz"), 0)
+
+    def test_puerta_exige_head_y_trlr(self):
+        cuerpo = PADRES + HIJO + "2 _CONF PROVISIONAL\n2 SOUR @S1@\n" + FUENTE
+        sin_head = self.escribir(cuerpo + "0 TRLR\n", "sinhead.ged")
+        errores = verificar(sin_head, self.fuentes)
+        self.assertTrue(any("0 HEAD" in e for e in errores), errores)
+        sin_trlr = self.escribir(CABECERA + cuerpo, "sintrlr.ged")
+        errores = verificar(sin_trlr, self.fuentes)
+        self.assertTrue(any("0 TRLR" in e for e in errores), errores)
+
+    def test_export_publico_lleva_head_y_trlr(self):
+        datos = TOOLS.parent / "data"
+        out = self.dir / "publico"
+        exportar(datos / "arbol.ged", datos / "fuentes.json", out, hoy="2026-12-27")
+        texto = (out / "arbol.ged").read_text(encoding="utf-8")
+        self.assertTrue(texto.startswith("0 HEAD\n"))
+        self.assertTrue(texto.endswith("0 TRLR\n"))
+        self.assertEqual(verificar(out / "arbol.ged", out / "fuentes.json"), [])
 
 
 class TestExport(unittest.TestCase):
