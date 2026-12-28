@@ -105,6 +105,7 @@ def stats(gens: list[dict[str, str]], n: int) -> dict[str, int]:
     return {
         "slots": slots, "hallados": len(d), "PROVEN": c.get("PROVEN", 0),
         "PROBABLE": c.get("PROBABLE", 0), "PROVISIONAL": c.get("PROVISIONAL", 0),
+        "DISPUTED": c.get("DISPUTED", 0),
     }
 
 
@@ -168,16 +169,17 @@ def evaluar(arbol: Arbol, gens: list[dict[str, str]], fase: int, ok_verify: bool
 
 def tabla(gens: list[dict[str, str]], arbol: Arbol) -> str:
     lineas = [f"{'Gen':>4} {'Puestos':>8} {'Hallados':>9} {'PROVEN':>7} {'PROBABLE':>9} "
-              f"{'PROVISIONAL':>13} {'%PROVEN':>8} {'Huecos (muro/sin)':>18}"]
+              f"{'PROVISIONAL':>13} {'DISPUTED':>9} {'%PROVEN':>8} {'Huecos (muro/sin)':>18}"]
     for n in range(0, max(6, len(gens) - 1) + 1):
         s = stats(gens, n)
         if n == 0:
-            lineas.append(f"{n:>4} {1:>8} {1:>9} {'-':>7} {'-':>9} {'-':>13} {'-':>8} {'-':>18}")
+            lineas.append(f"{n:>4} {1:>8} {1:>9} {'-':>7} {'-':>9} {'-':>13} {'-':>9} {'-':>8} {'-':>18}")
             continue
         just, inj = huecos(arbol, gens, n)
         lineas.append(
             f"{n:>4} {s['slots']:>8} {s['hallados']:>9} {s['PROVEN']:>7} {s['PROBABLE']:>9} "
-            f"{s['PROVISIONAL']:>13} {_pct(s['PROVEN'], s['slots']):>7.0f}% {f'{just}/{inj}':>18}"
+            f"{s['PROVISIONAL']:>13} {s['DISPUTED']:>9} {_pct(s['PROVEN'], s['slots']):>7.0f}% "
+            f"{f'{just}/{inj}':>18}"
         )
     return "\n".join(lineas)
 

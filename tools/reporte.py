@@ -237,8 +237,9 @@ def generar_estado(base: Path, ged: Path | None = None, fuentes: Path | None = N
         ["Familias", str(len(arbol.familias))],
         ["Fuentes", str(len(fichas))],
         ["Vínculos hijo→familia", str(sum(confs.values()))],
-        ["· PROVEN / PROBABLE / PROVISIONAL / REFUTED",
-         f"{confs.get('PROVEN', 0)} / {confs.get('PROBABLE', 0)} / {confs.get('PROVISIONAL', 0)} / {confs.get('REFUTED', 0)}"],
+        ["· PROVEN / PROBABLE / PROVISIONAL / REFUTED / DISPUTED",
+         f"{confs.get('PROVEN', 0)} / {confs.get('PROBABLE', 0)} / {confs.get('PROVISIONAL', 0)} / "
+         f"{confs.get('REFUTED', 0)} / {confs.get('DISPUTED', 0)}"],
         ["Personas con `1 RESN privacy`", str(len(privadas))],
         ["Personas raíz", f"{raiz} — {arbol.personas[raiz].nombre}"],
         ["Fecha del archivo", datetime.fromtimestamp(st.st_mtime).strftime("%Y-%m-%d %H:%M")],
@@ -264,14 +265,14 @@ def generar_estado(base: Path, ged: Path | None = None, fuentes: Path | None = N
     for n in range(0, max(6, len(gens) - 1) + 1):
         s = pf.stats(gens, n)
         if n == 0:
-            filas.append(["0", "1", "1", "—", "—", "—", "—", "—"])
+            filas.append(["0", "1", "1", "—", "—", "—", "—", "—", "—"])
             continue
         just, inj = pf.huecos(arbol, gens, n)
         filas.append([str(n), str(s["slots"]), str(s["hallados"]), str(s["PROVEN"]),
-                      str(s["PROBABLE"]), str(s["PROVISIONAL"]),
+                      str(s["PROBABLE"]), str(s["PROVISIONAL"]), str(s["DISPUTED"]),
                       _pct(s["PROVEN"], s["slots"]), f"{just}/{inj}"])
-    doc.tabla(["Gen", "Puestos", "Hallados", "PROVEN", "PROBABLE", "PROVISIONAL", "% PROVEN",
-               "Huecos (muro/sin)"], filas)
+    doc.tabla(["Gen", "Puestos", "Hallados", "PROVEN", "PROBABLE", "PROVISIONAL", "DISPUTED",
+               "% PROVEN", "Huecos (muro/sin)"], filas)
 
     # REFUTED
     doc.h2("Vínculos REFUTED (se conservan con su motivo)")
@@ -282,6 +283,20 @@ def generar_estado(base: Path, ged: Path | None = None, fuentes: Path | None = N
                 ref.append([p.id, p.nombre, e.familia, ", ".join(e.fuentes) or "—", e.nota or "—"])
     if ref:
         doc.tabla(["Persona", "Nombre", "Familia", "Fuentes", "Motivo"], ref)
+    else:
+        doc.p("Ninguno.")
+
+    # DISPUTED: evidencia documentada en conflicto (no es REFUTED: aún no se decide)
+    doc.h2("Vínculos DISPUTED (evidencia en conflicto, sin dirimir)")
+    disp = []
+    for p in arbol.personas.values():
+        for e in p.famc:
+            if e.confianza == "DISPUTED":
+                disp.append([p.id, p.nombre, e.familia, ", ".join(e.fuentes) or "—",
+                             e.base or "—", e.nota or "—"])
+    if disp:
+        doc.tabla(["Persona", "Nombre", "Familia", "Fuentes", "_BASIS", "Versiones en conflicto"],
+                  disp)
     else:
         doc.p("Ninguno.")
 
@@ -704,14 +719,14 @@ def generar_rama(base: Path, raiz: str | None = None, ged: Path | None = None,
     for n in range(0, len(gens)):
         s = pf.stats(gens, n)
         if n == 0:
-            filas.append(["0", "1", "1", "—", "—", "—", "—", "—"])
+            filas.append(["0", "1", "1", "—", "—", "—", "—", "—", "—"])
             continue
         just, inj = pf.huecos(arbol, gens, n)
         filas.append([str(n), str(s["slots"]), str(s["hallados"]), str(s["PROVEN"]),
-                      str(s["PROBABLE"]), str(s["PROVISIONAL"]),
+                      str(s["PROBABLE"]), str(s["PROVISIONAL"]), str(s["DISPUTED"]),
                       _pct(s["PROVEN"], s["slots"]), f"{just}/{inj}"])
-    doc.tabla(["Gen", "Puestos", "Hallados", "PROVEN", "PROBABLE", "PROVISIONAL", "% PROVEN",
-               "Huecos (muro/sin)"], filas)
+    doc.tabla(["Gen", "Puestos", "Hallados", "PROVEN", "PROBABLE", "PROVISIONAL", "DISPUTED",
+               "% PROVEN", "Huecos (muro/sin)"], filas)
 
     # 3. Frontera PROVEN y puerta de fase
     doc.h2("Frontera PROVEN y puerta de fase")

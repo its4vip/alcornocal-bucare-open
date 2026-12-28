@@ -7,9 +7,11 @@ Uso:
 
 Convenciones del proyecto (etiquetas propias, prefijo _):
     1 FAMC @F1@
-    2 _CONF PROVEN|PROBABLE|PROVISIONAL|REFUTED
+    2 _CONF PROVEN|PROBABLE|PROVISIONAL|REFUTED|DISPUTED
+    2 _BASIS original_record|parish_transcription|secondary_compilation|indirect_records|
+             family_memory|obituary|dna|estimated|provisional_reading   (opcional)
     2 SOUR @S1@          cita que sostiene el vínculo
-    2 NOTE ...           motivo (obligatorio si el vínculo está REFUTED)
+    2 NOTE ...           motivo (obligatorio si REFUTED o DISPUTED; en DISPUTED, las dos versiones)
 
 Privacidad (etiqueta estándar de GEDCOM 7):
     1 RESN privacy       persona viva o privada: queda fuera de la exportación pública
@@ -22,7 +24,20 @@ from datetime import date
 from pathlib import Path
 
 LINEA = re.compile(r"^(\d+)\s+(?:(@[^@]+@)\s+)?([A-Za-z_0-9]+)(?:\s(.*))?$")
-CONFIANZAS = ("PROVEN", "PROBABLE", "PROVISIONAL", "REFUTED")
+CONFIANZAS = ("PROVEN", "PROBABLE", "PROVISIONAL", "REFUTED", "DISPUTED")
+# Origen de la evidencia (`2 _BASIS`, opcional): separa el grado de confianza (`_CONF`)
+# de de dónde sale. Sin `_BASIS` el comportamiento es el de siempre.
+BASES = (
+    "original_record",
+    "parish_transcription",
+    "secondary_compilation",
+    "indirect_records",
+    "family_memory",
+    "obituary",
+    "dna",
+    "estimated",
+    "provisional_reading",
+)
 # Tipos de fuente que nunca sostienen un vínculo PROVEN (son pistas, no pruebas).
 NO_SOSTIENEN_PROVEN = ("", "arbol_ajeno")
 # Valores de RESN que marcan a una persona como privada (viva o no exportable).
@@ -53,6 +68,7 @@ class Nodo:
 class Enlace:
     familia: str
     confianza: str | None = None
+    base: str | None = None
     fuentes: list[str] = field(default_factory=list)
     nota: str = ""
 
@@ -174,6 +190,8 @@ def _enlace(nodo_famc: Nodo) -> Enlace:
     for h in nodo_famc.hijos:
         if h.tag == "_CONF":
             e.confianza = h.valor.upper()
+        elif h.tag == "_BASIS":
+            e.base = h.valor.strip().lower()
         elif h.tag == "SOUR":
             e.fuentes.append(h.valor)
         elif h.tag in ("NOTE", "_NOTE"):

@@ -639,12 +639,14 @@
     ".gsub{font-size:11px;fill:var(--muted);font-family:sans-serif}" +
     ".glink{fill:none;stroke:#8a8880;stroke-width:1.7}.glink.c-PROVEN{stroke:var(--ok)}" +
     ".glink.c-PROBABLE{stroke:#2a6f97;stroke-dasharray:9 5}.glink.c-PROVISIONAL{stroke:var(--warn);stroke-dasharray:2 5}" +
-    ".glink.c-REFUTED{stroke:var(--bad);stroke-dasharray:5 4}.glink.c-SIN_CONF{stroke:var(--bad);stroke-dasharray:2 4}" +
+    ".glink.c-REFUTED{stroke:var(--bad);stroke-dasharray:5 4}.glink.c-DISPUTED{stroke:#8e3b8e;stroke-dasharray:10 4 2 4}" +
+    ".glink.c-SIN_CONF{stroke:var(--bad);stroke-dasharray:2 4}" +
     ".grefut{fill:var(--bad);font-size:14px;font-weight:700;text-anchor:middle}" +
     ".gtoggle circle{fill:var(--panel);stroke:var(--line)}.gtoggle text{font-size:13px;fill:var(--muted);font-weight:700}" +
     ".gsector{stroke:var(--panel);stroke-width:1.5;cursor:pointer}" +
     ".gsector.c-PROVEN{stroke:var(--ok);stroke-width:1.8}.gsector.c-PROBABLE{stroke:#2a6f97;stroke-dasharray:5 3}" +
     ".gsector.c-PROVISIONAL{stroke:var(--warn);stroke-dasharray:2 3}.gsector.c-REFUTED{stroke:var(--bad);stroke-dasharray:4 3}" +
+    ".gsector.c-DISPUTED{stroke:#8e3b8e;stroke-dasharray:10 4 2 4}" +
     ".gsector.sel{stroke:var(--warn);stroke-width:3}.gvacio{fill:#999;fill-opacity:.16;stroke:var(--line);stroke-dasharray:3 3}" +
     ".gsec-nombre{fill:var(--ink);font-family:sans-serif;font-weight:600}.gsec-sub{fill:var(--muted);font-family:sans-serif}" +
     ".gfoco{fill:var(--accent);fill-opacity:.14;stroke:var(--accent);stroke-width:2.4;cursor:pointer}";

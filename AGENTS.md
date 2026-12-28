@@ -18,8 +18,13 @@ cambios versionados, verificación automática. Lee también `LECCIONES.md`, `do
 2. **Árboles ajenos = pistas.** Nunca sostienen `PROVEN`. Si algo solo descansa en ellos,
    queda `PROVISIONAL`.
 3. **Confianza en cada vínculo.** `1 FAMC @Fx@` siempre lleva `2 _CONF` con uno de:
-   `PROVEN`, `PROBABLE`, `PROVISIONAL`, `REFUTED`, y al menos un `2 SOUR @Sx@` si no es
-   `REFUTED`.
+   `PROVEN`, `PROBABLE`, `PROVISIONAL`, `DISPUTED`, `REFUTED`, y al menos un `2 SOUR @Sx@`
+   si no es `REFUTED`. `DISPUTED` (evidencia documentada en conflicto, distinto de
+   `REFUTED`) exige además `2 NOTE` con las dos versiones («A dice X · B dice Y») y al
+   menos un `2 SOUR`; el export y la cobertura lo tratan como no-`PROVEN`. Opcional:
+   `2 _BASIS` con el origen de la evidencia (`original_record`, `parish_transcription`,
+   `secondary_compilation`, `indirect_records`, `family_memory`, `obituary`, `dna`,
+   `estimated`, `provisional_reading`); la puerta valida el valor.
 4. **Nada se borra.** Un vínculo refutado se marca `REFUTED` y se anota el motivo en
    `2 NOTE` (la puerta de integridad lo exige).
 5. **No concluyas ausencia sin control.** Antes de escribir «no existe», corre una búsqueda

@@ -203,7 +203,7 @@ python tools/chequeo_artefacto.py sitio/web   # falla si el artefacto filtra pri
   «Ajustar», colapsar/expandir ramas (+/−), clic en una ficha → panel lateral con resumen
   (doble clic o Enter → ficha completa), interruptor «mostrar refutados», leyenda y estilos
   de línea por `_CONF` (continua `PROVEN`, discontinua `PROBABLE`, punteada `PROVISIONAL`,
-  roja con × `REFUTED`); «Lista en texto» accesible bajo el grafo; **Descargar SVG**
+  morada raya-punto `DISPUTED`, roja con × `REFUTED`); «Lista en texto» accesible bajo el grafo; **Descargar SVG**
   (vectorial, con estilos resueltos inline) e **Imprimir / PDF** (el grafo sale a página
   completa con el CSS de impresión; en el navegador es vectorial). El layout es puro y
   determinista (`SitioGrafoLayout` en `grafo.js`) y se prueba con node en `test_tools.py`.

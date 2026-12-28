@@ -282,7 +282,7 @@ class TestExport(unittest.TestCase):
     def test_export_informe_cuenta(self):
         out, inf = self._export_ejemplo()
         self.assertEqual(inf["personas_excluidas_resn"], ["@I1@", "@I3@", "@I8@"])
-        self.assertEqual(inf["personas_publicas"], 10)
+        self.assertEqual(inf["personas_publicas"], 11)
         self.assertEqual(inf["fuentes_omitidas"], ["@S1@", "@S3@", "@S6@"])
         self.assertTrue((out / "INFORME.md").exists())
 
@@ -332,6 +332,93 @@ class TestExport(unittest.TestCase):
         self.assertIn("jornalero", texto)
 
 
+class TestEsquemaDisputedYBase(Base):
+    """Issue #4: `_CONF DISPUTED` (evidencia en conflicto) y `2 _BASIS` opcional."""
+
+    def test_disputed_con_nota_y_fuentes_pasa(self):
+        texto = ged(PADRES, HIJO + "2 _CONF DISPUTED\n2 SOUR @S1@\n2 SOUR @S2@\n"
+                    "2 NOTE Un registro dice X y otro dice Y; falta abrir la imagen.\n", FUENTE)
+        self.assertEqual(self.errores(texto), [])
+
+    def test_disputed_minuscula_se_normaliza(self):
+        texto = ged(PADRES, HIJO + "2 _CONF disputed\n2 SOUR @S1@\n2 NOTE dos versiones\n", FUENTE)
+        self.assertEqual(self.errores(texto), [])
+        e = cargar(self.escribir(texto)).personas["@I3@"].famc[0]
+        self.assertEqual(e.confianza, "DISPUTED")
+
+    def test_disputed_sin_nota_falla(self):
+        texto = ged(PADRES, HIJO + "2 _CONF DISPUTED\n2 SOUR @S1@\n2 SOUR @S2@\n", FUENTE)
+        errores = self.errores(texto)
+        self.assertTrue(any("DISPUTED sin motivo" in e for e in errores), errores)
+
+    def test_disputed_sin_fuente_falla(self):
+        texto = ged(PADRES, HIJO + "2 _CONF DISPUTED\n2 NOTE dos versiones\n", FUENTE)
+        errores = self.errores(texto)
+        self.assertTrue(any("sin ninguna fuente" in e for e in errores), errores)
+
+    def test_disputed_no_es_proven(self):
+        texto = ged(PADRES, HIJO + "2 _CONF DISPUTED\n2 SOUR @S1@\n2 NOTE dos versiones\n", FUENTE)
+        ruta = self.escribir(texto)
+        _, filas = cobertura(ruta, "@I3@")
+        self.assertEqual(filas[1], (1, 2, 2, 0))       # hallados 2, PROVEN 0
+
+    def test_basis_valido_se_lee_y_pasa(self):
+        texto = ged(PADRES, HIJO + "2 _CONF PROBABLE\n2 _BASIS secondary_compilation\n"
+                    "2 SOUR @S2@\n", FUENTE)
+        self.assertEqual(self.errores(texto), [])
+        e = cargar(self.escribir(texto)).personas["@I3@"].famc[0]
+        self.assertEqual(e.base, "secondary_compilation")
+
+    def test_basis_mayusculas_se_normaliza(self):
+        texto = ged(PADRES, HIJO + "2 _CONF PROVISIONAL\n2 _BASIS Family_Memory\n2 SOUR @S2@\n",
+                    FUENTE)
+        self.assertEqual(self.errores(texto), [])
+        e = cargar(self.escribir(texto)).personas["@I3@"].famc[0]
+        self.assertEqual(e.base, "family_memory")
+
+    def test_sin_basis_pasa_y_queda_vacio(self):
+        texto = ged(PADRES, HIJO + "2 _CONF PROBABLE\n2 SOUR @S2@\n", FUENTE)
+        self.assertEqual(self.errores(texto), [])
+        e = cargar(self.escribir(texto)).personas["@I3@"].famc[0]
+        self.assertIsNone(e.base)
+
+    def test_basis_invalido_falla(self):
+        for malo in ("inventado", "family-memory", "heraldic_visitation", ""):
+            texto = ged(PADRES, HIJO + "2 _CONF PROBABLE\n2 _BASIS " + malo + "\n2 SOUR @S2@\n",
+                        FUENTE)
+            errores = self.errores(texto)
+            self.assertTrue(any("_BASIS inválido" in e for e in errores), (malo, errores))
+
+    def test_ejemplo_trae_basis_y_disputed(self):
+        datos = TOOLS.parent / "data"
+        arbol = cargar(datos / "arbol.ged")
+        enlaces = [(p.id, e) for p in arbol.personas.values() for e in p.famc]
+        bases = [(pid, e.base) for pid, e in enlaces if e.base]
+        self.assertEqual(bases, [("@I6@", "family_memory")])
+        disp = [(pid, e) for pid, e in enlaces if e.confianza == "DISPUTED"]
+        self.assertEqual(len(disp), 1)
+        pid, e = disp[0]
+        self.assertEqual((pid, e.familia), ("@I14@", "@F2@"))
+        self.assertTrue(e.nota and len(e.fuentes) >= 2)
+
+    def test_export_conserva_disputed_y_basis(self):
+        out, _ = self._export_ejemplo() if hasattr(self, "_export_ejemplo") else (None, None)
+        if out is None:
+            tmp = self.dir / "exp"
+            datos = TOOLS.parent / "data"
+            exportar(datos / "arbol.ged", datos / "fuentes.json", tmp, hoy="2026-12-25")
+            texto = (tmp / "arbol.ged").read_text(encoding="utf-8")
+            self.assertIn("2 _CONF DISPUTED", texto)
+            self.assertIn("2 _BASIS family_memory", texto)
+            self.assertEqual(verificar(tmp / "arbol.ged", tmp / "fuentes.json"), [])
+
+    def test_reporte_estado_muestra_disputed(self):
+        md = reporte.generar_estado(TOOLS.parent, hoy="2026-12-25").markdown()
+        self.assertIn("## Vínculos DISPUTED", md)
+        self.assertIn("Manuela Robledal Lozano", md)
+        self.assertIn("DISPUTED", md)
+
+
 class TestEjemploYCoordenadas(Base):
     def test_arbol_de_ejemplo_pasa_la_puerta(self):
         datos = TOOLS.parent / "data"
@@ -340,7 +427,7 @@ class TestEjemploYCoordenadas(Base):
     def test_cobertura_del_ejemplo(self):
         datos = TOOLS.parent / "data"
         arbol, filas = cobertura(datos / "arbol.ged", "@I1@")
-        self.assertEqual(len(arbol.personas), 13)
+        self.assertEqual(len(arbol.personas), 14)
         self.assertEqual(len(arbol.familias), 5)
         gens = {n: (enc, pro) for n, _, enc, pro in filas}
         self.assertEqual(gens[1], (2, 2))   # Andrés y Carmen, ambos PROVEN
@@ -541,8 +628,8 @@ class TestReportes(unittest.TestCase):
         self.assertIn("Fase 1 — ", md)
         self.assertIn("NO PASA", md)            # el ejemplo está a medias a propósito
         self.assertIn("Lucía Robledal Ibarra", md)
-        self.assertIn("| Personas | 13 |", md)
-        self.assertIn("| 1 | 2 | 2 | 2 | 0 | 0 | 100 % | 0/0 |", md)  # fila gen 1 de cobertura
+        self.assertIn("| Personas | 14 |", md)
+        self.assertIn("| 1 | 2 | 2 | 2 | 0 | 0 | 0 | 100 % | 0/0 |", md)  # fila gen 1 (con DISPUTED)
         self.assertIn("Amalia Robledal Marín", md)   # tabla de REFUTED
         self.assertIn("## Búsquedas negativas abiertas", md)
         self.assertIn("| C01 |", md)
@@ -693,7 +780,7 @@ class TestInformeRama(unittest.TestCase):
     def test_rama_secciones_y_conteos(self):
         md = self._md("@I1@", hasta=3)
         self.assertIn("## Cobertura por generación", md)
-        self.assertIn("| 3 | 8 | 4 | 2 | 0 | 2 | 25 % | 0/4 |", md)
+        self.assertIn("| 3 | 8 | 4 | 2 | 0 | 2 | 0 | 25 % | 0/4 |", md)
         self.assertIn("Frontera PROVEN: **generación 2**", md)
         self.assertIn("| Fase 1 — método y semilla (3 generaciones) | NO PASA (1 criterio(s)) |", md)
         self.assertIn("## Muros declarados", md)
@@ -1938,12 +2025,12 @@ class TestFicha(unittest.TestCase):
         self.assertEqual(t["solapes"], 0)
         self.assertEqual(t["padres"], ["@I9@", "@I10@"])
         self.assertEqual(t["pareja"], ["@I5@"])
-        self.assertEqual(t["hijos"], ["@I2@"])
+        self.assertEqual(t["hijos"], ["@I2@", "@I14@"])
         self.assertEqual(t["hermanos"], [])
-        self.assertEqual(t["nodos"], 5)
-        self.assertEqual(len(t["enlaces"]), 4)
+        self.assertEqual(t["nodos"], 6)
+        self.assertEqual(len(t["enlaces"]), 5)
         self.assertEqual({e["conf"] for e in t["enlaces"]},
-                         {"PROVEN", "PAREJA"})
+                         {"PROVEN", "PAREJA", "DISPUTED"})
         self.assertEqual(len(t["refutados"]), 1)       # hermana Amalia refutada
         self.assertEqual(t["refutados"][0]["dir"], "hermano")
         self.assertEqual(t["refutados"][0]["hermano"], "@I11@")
@@ -1951,7 +2038,7 @@ class TestFicha(unittest.TestCase):
         a = o["@I2@"]                                  # Andrés en modo público
         self.assertEqual(a["padres"], ["@I4@", "@I5@"])
         self.assertEqual(a["pareja"], [])              # Carmen es RESN: no está en público
-        self.assertEqual(a["nodos"], 3)
+        self.assertEqual(a["nodos"], 4)                # padres + yo + hermana (DISPUTED)
 
         am = o["@I11@"]                                # Amalia: solo vínculo REFUTED aparte
         self.assertEqual(am["padres"], [])
@@ -2191,7 +2278,7 @@ class TestSitio(unittest.TestCase):
         self.assertEqual(res["modo"], "publico")
         d = self._datos(html)
         self.assertEqual(d["meta"]["modo"], "publico")
-        self.assertEqual(len(d["personas"]), 10)
+        self.assertEqual(len(d["personas"]), 11)
         self.assertNotIn("@I1@", d["personas"])          # Lucía (RESN)
         self.assertNotIn("@I3@", d["personas"])          # Carmen (RESN)
         for mal in ("Lucía", "Carmen", "Marcos"):
@@ -2205,7 +2292,7 @@ class TestSitio(unittest.TestCase):
     def test_privado_incluye_todo_y_textos(self):
         res, html = self._html(publico=False)
         d = self._datos(html)
-        self.assertEqual(len(d["personas"]), 13)
+        self.assertEqual(len(d["personas"]), 14)
         self.assertIn("@I1@", d["personas"])
         self.assertTrue(d["personas"]["@I1@"]["privada"])
         self.assertIn("catorce de mayo", html)          # texto de la transcripción S1

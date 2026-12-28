@@ -671,6 +671,7 @@ __ESTILOS__
     <option value="PROVEN">Solo PROVEN</option>
     <option value="PROBABLE">Solo PROBABLE</option>
     <option value="PROVISIONAL">Solo PROVISIONAL</option>
+    <option value="DISPUTED">Solo DISPUTED</option>
     <option value="REFUTED">Solo REFUTED</option>
   </select>
   <button class="icono" id="btn-tour" type="button" title="Recorrido guiado por el árbol">Recorrido</button>

@@ -212,7 +212,7 @@ function vArbol(){
       <button type="button" class="icono" id="g-exportar" title="Descargar el grafo como SVG vectorial">Descargar SVG</button>
       <button type="button" class="icono" id="g-imprimir" title="Imprimir o guardar como PDF">Imprimir / PDF</button>
     </div>
-    <p class="sub gleyenda"><span class="gl c-PROVEN">— PROVEN</span> <span class="gl c-PROBABLE">– – PROBABLE</span> <span class="gl c-PROVISIONAL">··· PROVISIONAL</span> <span class="gl c-REFUTED">- - × REFUTED</span> · clic: panel · doble clic o Enter: ficha · rueda/arrastre: zoom · «Abanico»: radial de ascendientes</p>
+    <p class="sub gleyenda"><span class="gl c-PROVEN">— PROVEN</span> <span class="gl c-PROBABLE">– – PROBABLE</span> <span class="gl c-PROVISIONAL">··· PROVISIONAL</span> <span class="gl c-REFUTED">- - × REFUTED</span> <span class="gl c-DISPUTED">–·– DISPUTED</span> · clic: panel · doble clic o Enter: ficha · rueda/arrastre: zoom · «Abanico»: radial de ascendientes</p>
     <div class="grafo-layout">
       <div class="grafo-wrap" id="grafo-wrap"></div>
       <aside class="gpanel card" id="grafo-panel" aria-live="polite"></aside>

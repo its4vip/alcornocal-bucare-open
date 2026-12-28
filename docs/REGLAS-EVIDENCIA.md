@@ -3,14 +3,15 @@
 Lo que distingue a este método de «un árbol más» es que **cada afirmación tiene un nivel
 explícito y una fuente comprobable**, y que las propias herramientas lo verifican.
 
-## Los cuatro niveles
+## Los cinco niveles
 
 Cada vínculo hijo→familia (`1 FAMC @Fx@`) lleva `2 _CONF` y, salvo `REFUTED`, al menos un
-`2 SOUR @Sx@`:
+`2 SOUR @Sx@`; de forma opcional lleva `2 _BASIS` con el origen de la evidencia:
 
 ```
 1 FAMC @F1@
 2 _CONF PROVEN
+2 _BASIS original_record
 2 SOUR @S1@
 ```
 
@@ -19,7 +20,39 @@ Cada vínculo hijo→familia (`1 FAMC @Fx@`) lleva `2 _CONF` y, salvo `REFUTED`,
 | `PROVEN` | el vínculo está probado | registro primario que nombra el vínculo, o informe documentado que lo cita con libro/folio/acta. La puerta exige que la fuente tenga `cita` textual y `archivo` |
 | `PROBABLE` | muy probable, falta la cita exacta | compilación o informe sin aparato de citas; entrevista o memoria familiar; literatura genealógica |
 | `PROVISIONAL` | es una pista | solo un árbol ajeno, un índice sin imagen, una tradición oral sin fecha |
+| `DISPUTED` | hay evidencia documentada **en conflicto**, aún sin dirimir | se conservan las dos versiones: `2 NOTE` con «A dice X · B dice Y» y al menos un `2 SOUR` (dos fuentes si salen de dos documentos). No es `REFUTED`: aquí no hay veredicto todavía |
 | `REFUTED` | se investigó y no cuadra | se conserva el enlace y un `2 NOTE` con el motivo y la fuente que lo desmiente |
+
+La puerta rechaza un `DISPUTED` sin `2 NOTE` (y un `REFUTED` sin motivo) y un vínculo no
+`REFUTED` sin ninguna fuente. En cobertura, puerta de fase, export e informes, `DISPUTED`
+cuenta como **no-`PROVEN`** (ocupa el puesto, no suma como probado).
+
+### `_BASIS`: de dónde sale la evidencia (opcional)
+
+`2 _BASIS` separa **cuánto** confiamos (`_CONF`) de **de dónde** viene. Es opcional: sin
+`_BASIS` el comportamiento es exactamente el de siempre (compatible hacia atrás). Valores
+cerrados (`verify.py` rechaza cualquier otro):
+
+| `_BASIS` | Qué es | Nivel que suele acompañar |
+|---|---|---|
+| `original_record` | registro original o acta contemporánea | `PROVEN`, `PROBABLE` |
+| `parish_transcription` | transcripción publicada de un registro parroquial | `PROVEN`, `PROBABLE` |
+| `secondary_compilation` | compilación, índice o informe secundario (p. ej. costados) | `PROBABLE`, `PROVISIONAL` |
+| `indirect_records` | registros indirectos que convergen (censos, padrones, prensa) | `PROBABLE` |
+| `family_memory` | memoria familiar, entrevista sin documento, árbol familiar importado | `PROBABLE`, `PROVISIONAL` |
+| `obituary` | esquela o nota necrológica | `PROBABLE` |
+| `dna` | prueba de ADN | `PROBABLE` |
+| `estimated` | fecha o vínculo estimado por cálculo | `PROVISIONAL` |
+| `provisional_reading` | lectura dudosa de un manuscrito (`[?]`) | `PROVISIONAL` |
+
+- Sirve para frases como «`PROBABLE` porque es memoria familiar» =
+  `2 _CONF PROBABLE` + `2 _BASIS family_memory`, sin inventar niveles nuevos.
+- `_BASIS` **no rebaja ni sube** nada por sí solo: las exigencias de la puerta para `PROVEN`
+  (fuente con `cita` y `archivo`, nunca `arbol_ajeno`) siguen intactas. La coherencia entre
+  `_CONF` y `_BASIS` (p. ej. un `PROVEN` con `family_memory`) es criterio humano, no algo
+  que la puerta corrija sola.
+- Uno de los importadores de GEDCOM ajeno (`tools/importar_gedcom.py`, v0.5.0) emitirá
+  `_BASIS family_memory` en lo importado (ver `investigacion/notas-importacion.md`).
 
 ### Independencia de las fuentes
 
@@ -242,6 +275,9 @@ pertenecer a ella. Valor de partida (amplíala en tu copia y añádela a `tipos`
 
 Solo `arbol_ajeno` está excluido por código de sostener un `PROVEN`. El resto es juicio
 humano: la taxonomía evita trampas, no sustituye al criterio.
+
+*(La separación `_CONF`/`_BASIS` está inspirada en el «Epistemic Schema v2» de
+`grod220/genealogy-harness` (MIT), revisado en la issue #5; ver `investigacion/notas-importacion.md`.)*
 
 ## Ficha de fuente (`data/fuentes.json`)
 

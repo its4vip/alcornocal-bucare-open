@@ -91,6 +91,7 @@
 2 PLAC Vereda Alta, Concejo de Montemar, País de Ejemplo
 1 FAMC @F5@
 2 _CONF PROVISIONAL
+2 _BASIS family_memory
 2 SOUR @S8@
 2 NOTE Solo un árbol público lo enlaza con sus padres; falta registro.
 1 FAMS @F3@
@@ -177,6 +178,21 @@
 2 DATE 1968-05-22
 2 PLAC Vereda Alta, Concejo de Montemar, País de Ejemplo
 1 FAMS @F5@
+0 @I14@ INDI
+1 NAME Manuela /Robledal Lozano/
+1 SEX F
+1 BIRT
+2 DATE 1944-02-08
+2 PLAC Vereda Alta, Concejo de Montemar, País de Ejemplo
+1 DEAT
+2 DATE 2015-10-03
+2 PLAC Montemar, País de Ejemplo
+1 FAMC @F2@
+2 _CONF DISPUTED
+2 SOUR @S7@
+2 SOUR @S8@
+2 NOTE La compilación (S7) la da por hija de Tomás y Matilde; el árbol público (S8) la dice hija de Evaristo y Paula. Las dos versiones no se promedian: falta su partida de bautismo.
+1 NOTE Caso ficticio de evidencia en conflicto (vínculo DISPUTED).
 0 @F1@ FAM
 1 HUSB @I2@
 1 WIFE @I3@
@@ -189,6 +205,7 @@
 1 HUSB @I4@
 1 WIFE @I5@
 1 CHIL @I2@
+1 CHIL @I14@
 1 MARR
 2 DATE 1943-11-20
 2 PLAC Vereda Alta, Concejo de Montemar, País de Ejemplo

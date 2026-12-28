@@ -9,7 +9,8 @@ Comprueba:
      fecha de evento sin año o `2 SOUR` de evento no declarada
   3. cada vínculo hijo→familia lleva _CONF válido y al menos una fuente declarada
      con tipo; PROVEN no puede sostenerse solo en árboles ajenos y exige que sus fuentes
-     tengan `cita` textual y `archivo`; REFUTED lleva motivo
+     tengan `cita` textual y `archivo`; REFUTED y DISPUTED llevan motivo (en DISPUTED, las
+     dos versiones en conflicto); `_BASIS`, si está, es uno de los valores admitidos
   3b. privacidad (fail-closed): toda persona sin fecha de defunción que no se pueda situar
      hace más de 110 años lleva `1 RESN privacy`. Cota de nacimiento: su fecha o, si falta,
      la del descendiente (hijo, nieto…) con fechas, menos 12 años por generación; sin datos
@@ -35,6 +36,7 @@ from cobertura_negativa import validar as validar_cobertura  # noqa: E402
 from homonimos import validar as validar_homonimos  # noqa: E402
 from gedcom import (  # noqa: E402
     ANIOS_VIVOS,
+    BASES,
     CONFIANZAS,
     EDAD_MINIMA_PADRE,
     NO_SOSTIENEN_PROVEN,
@@ -123,6 +125,10 @@ def verificar(ruta: Path, fuentes_json: Path | None = None) -> list[str]:
             if e.confianza not in CONFIANZAS:
                 errores.append(f"{donde}: _CONF inválido {e.confianza!r}")
                 continue
+            if e.base is not None and e.base not in BASES:
+                errores.append(
+                    f"{donde}: _BASIS inválido {e.base!r} (admitidos: {', '.join(BASES)})"
+                )
             for s in e.fuentes:
                 if s not in arbol.fuentes:
                     errores.append(f"{donde}: cita {s} no declarada")
@@ -130,7 +136,7 @@ def verificar(ruta: Path, fuentes_json: Path | None = None) -> list[str]:
                     errores.append(f"{donde}: fuente {s} sin tipo en fuentes.json")
                 elif permitidos and tipos[s] not in permitidos:
                     errores.append(f"{donde}: fuente {s} con tipo {tipos[s]!r} fuera de la taxonomía")
-            if e.confianza in ("PROVEN", "PROBABLE", "PROVISIONAL") and not e.fuentes:
+            if e.confianza != "REFUTED" and not e.fuentes:
                 errores.append(f"{donde}: vínculo {e.confianza} sin ninguna fuente (2 SOUR)")
             if e.confianza == "PROVEN":
                 validas = [
@@ -156,6 +162,10 @@ def verificar(ruta: Path, fuentes_json: Path | None = None) -> list[str]:
                         )
             if e.confianza == "REFUTED" and not e.nota:
                 errores.append(f"{donde}: vínculo REFUTED sin motivo (falta 2 NOTE)")
+            if e.confianza == "DISPUTED" and not e.nota:
+                errores.append(
+                    f"{donde}: vínculo DISPUTED sin motivo (falta 2 NOTE con las dos versiones)"
+                )
 
     # 3b. Privacidad (fail-closed): sin defunción y sin poder situar el nacimiento hace más
     # de ANIOS_VIVOS años → `1 RESN privacy`. Cota: su fecha o, si falta, hijo más joven −12.

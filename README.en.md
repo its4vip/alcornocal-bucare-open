@@ -55,7 +55,7 @@ git clone <url of your copy>
 cd alcornocal-bucare-open
 python tools/verify.py data/arbol.ged     # ✓ arbol.ged: sin problemas
 python tools/cobertura.py                 # generations table for the example
-python tools/test_tools.py                # 144 tests, OK
+python tools/test_tools.py                # 156 tests, OK
 python tools/canario.py                   # leak canary: no fake secret leaves to export/
 python tools/pii_check.py --history       # PII and secrets: tree and Git history
 python tools/homonimos.py                 # validate data/homonimos.json (namesake ledger)
@@ -72,9 +72,10 @@ python tools/reporte.py persona @I4@ --formato todos  # person dossier
 python tools/reporte.py rama --formato todos --pdf    # direct-line report (+ PDF if Edge/Chrome)
 ```
 
-The example tree carries all four confidence levels: three `PROVEN` links backed by birth or
-baptism records, one `PROVISIONAL` link resting on a third-party tree, and one `REFUTED`
-link kept (with its reason) after a parish record showed different parents.
+The example tree carries all five confidence levels: three `PROVEN` links backed by birth or
+baptism records, one `PROVISIONAL` link resting on a third-party tree (tagged with an
+optional `2 _BASIS`), one `DISPUTED` link with two documented conflicting versions, and one
+`REFUTED` link kept (with its reason) after a parish record showed different parents.
 
 ## Where to go next
 

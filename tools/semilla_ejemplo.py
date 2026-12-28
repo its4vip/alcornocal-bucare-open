@@ -1,8 +1,9 @@
 """Genera el árbol de EJEMPLO (familia ficticia Robledal–Ibarra) y sus fuentes.
 
 El árbol de ejemplo existe para que quien adopte la plantilla vea el método funcionando:
-una familia inventada, con un vínculo PROVEN por registro, uno PROBABLE/PROVISIONAL por
-pista y uno REFUTED que se conserva con su motivo.
+una familia inventada, con un vínculo PROVEN por registro, uno PROVISIONAL por pista (con
+`2 _BASIS`), uno REFUTED y uno DISPUTED (evidencia en conflicto) que se conservan con su
+motivo.
 
 Uso:  python tools/semilla_ejemplo.py     (escribe data/arbol.ged, fuentes.json, raiz.txt)
 """
@@ -148,7 +149,7 @@ FUENTES = {
     },
 }
 
-# famc: (familia, confianza, [fuentes], motivo/nota)
+# famc: (familia, confianza, [fuentes], motivo/nota[, base])  — `base` = 2 _BASIS opcional
 PERSONAS = [
     {"id": "@I1@", "nombre": "Lucía /Robledal Ibarra/", "sexo": "F", "nac": "1979-05-14",
      "lugar_nac": "Vereda Alta, Concejo de Montemar, País de Ejemplo",
@@ -186,7 +187,8 @@ PERSONAS = [
      "lugar_nac": "Vereda Alta, Concejo de Montemar, País de Ejemplo",
      "lugar_defun": "Vereda Alta, Concejo de Montemar, País de Ejemplo",
      "famc": [("@F5@", "PROVISIONAL", ["@S8@"],
-               "Solo un árbol público lo enlaza con sus padres; falta registro.")],
+               "Solo un árbol público lo enlaza con sus padres; falta registro.",
+               "family_memory")],
      "fams": ["@F3@"], "fuentes": ["@S5@"]},
     {"id": "@I7@", "nombre": "Antonia /Sanabria Camps/", "sexo": "F", "nac": "1917-06-05",
      "defun": "1995-04-21",
@@ -230,12 +232,21 @@ PERSONAS = [
      "lugar_nac": "Vereda Alta, Concejo de Montemar, País de Ejemplo",
      "lugar_defun": "Vereda Alta, Concejo de Montemar, País de Ejemplo",
      "fams": ["@F5@"]},
+    {"id": "@I14@", "nombre": "Manuela /Robledal Lozano/", "sexo": "F", "nac": "1944-02-08",
+     "defun": "2015-10-03",
+     "lugar_nac": "Vereda Alta, Concejo de Montemar, País de Ejemplo",
+     "lugar_defun": "Montemar, País de Ejemplo",
+     "famc": [("@F2@", "DISPUTED", ["@S7@", "@S8@"],
+               "La compilación (S7) la da por hija de Tomás y Matilde; el árbol público (S8) "
+               "la dice hija de Evaristo y Paula. Las dos versiones no se promedian: falta "
+               "su partida de bautismo.")],
+     "nota": "Caso ficticio de evidencia en conflicto (vínculo DISPUTED)."},
 ]
 
 FAMILIAS = [
     {"id": "@F1@", "marido": "@I2@", "mujer": "@I3@", "hijos": ["@I1@", "@I8@"],
      "matrimonio": "1977-06-18", "lugar_matr": "Vereda Alta, Concejo de Montemar, País de Ejemplo"},
-    {"id": "@F2@", "marido": "@I4@", "mujer": "@I5@", "hijos": ["@I2@"],
+    {"id": "@F2@", "marido": "@I4@", "mujer": "@I5@", "hijos": ["@I2@", "@I14@"],
      "matrimonio": "1943-11-20", "lugar_matr": "Vereda Alta, Concejo de Montemar, País de Ejemplo",
      "eventos": [{"tipo": "EVEN", "etiqueta": "Censo familiar", "fecha": "1950",
                   "lugar": "Puerto Nuevo, País de Ejemplo", "fuentes": ["@S7@"]}]},
@@ -306,8 +317,12 @@ def gedcom() -> str:
                 l.append(f"2 PLAC {p['lugar_defun']}")
         for ev in p.get("eventos", []):
             l += _lineas_evento(ev)
-        for fam, conf, fuentes, nota in p.get("famc", []):
+        for item in p.get("famc", []):
+            fam, conf, fuentes, nota = item[:4]
+            base = item[4] if len(item) > 4 else ""
             l += [f"1 FAMC {fam}", f"2 _CONF {conf}"]
+            if base:
+                l.append(f"2 _BASIS {base}")
             l += [f"2 SOUR {s}" for s in fuentes]
             if nota:
                 l.append(f"2 NOTE {nota}")
