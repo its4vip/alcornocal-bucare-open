@@ -4,6 +4,41 @@ Formato: una línea por cambio relevante, la más reciente arriba. Referencia la
 la fuente cuando aplique. Versionado semántico (`vMAYOR.MENOR.PARCHE`): la versión de cada
 entrada coincide con la etiqueta (`git tag`) y con la *release* de GitHub.
 
+## [Unreleased]
+
+- **Exportar el árbol de la persona raíz en GEDCOM (`tools/exportar_gedcom.py`)**:
+  función `exportar(ged, fuentes_json, salida, raiz_id=None, hoy=None)` y CLI (`--raiz`,
+  por defecto `data/raiz.txt`; `--salida`, por defecto `export/raiz/`). Recorre el
+  componente familiar conectado a la raíz por `FAMC`/`FAMS`/`HUSB`/`WIFE`/`CHIL`
+  (ascendientes, descendientes, hermanos, cónyuges y sus familias; lo desconectado queda
+  fuera), copia literales INDI/FAM y las `SOUR` citadas conservando IDs, `_CONF`,
+  `_BASIS`, notas y `1 RESN privacy` (**copia fiel, no redacta**), escribe `arbol.ged` +
+  `fuentes.json` + `informe.json`/`INFORME.md`, anota la cabecera y valida con
+  `verify.py`. **Bug corregido**: `exportar_publico.py` perdía `0 HEAD` y `0 TRLR` (la
+  regex de xref no admitía registros sin `@xref@`); ahora ambos exports son GEDCOM
+  completos y `verify.py` comprueba cabecera y cierre. 5 pruebas (`TestExportarGedcom`).
+- **Esquema epistémico: `DISPUTED` y `_BASIS` opcional (issue #4)**: `gedcom.py` añade
+  `DISPUTED` a `CONFIANZAS` y lee `2 _BASIS` opcional (`BASES` de 9 valores: `original_record`,
+  `parish_transcription`, `secondary_compilation`, `indirect_records`, `family_memory`,
+  `obituary`, `dna`, `estimated`, `provisional_reading`). `verify.py` acepta `DISPUTED`,
+  exige `2 NOTE` con las dos versiones y al menos un `2 SOUR` (como todo no-`REFUTED`) y
+  rechaza `_BASIS` inválido o vacío. `DISPUTED` cuenta como no-`PROVEN` en cobertura,
+  puerta de fase e informes (columna `DISPUTED`, sección «Vínculos DISPUTED» en `estado`);
+  el export lo conserva y el sitio lo pinta morado raya-punto (grafo, abanico, ego-grafo,
+  leyenda) con filtro «Solo DISPUTED». Ejemplo: `_BASIS family_memory` en Julián (`@I6@`) y
+  nueva Manuela Robledal Lozano (`@I14@`, 1944–2015) con vínculo `DISPUTED` (`@F2@`, S7 vs
+  S8) — 14 personas, 5 familias, 9 fuentes. `REGLAS-EVIDENCIA.md` («Los cinco niveles» +
+  tabla `_BASIS`), `AGENTS.md` regla 3, READMEs, `FLUJO`. 12 pruebas.
+- **Nota de importación (issue #5, v0.5.0)**: revisado `import-gedcom` de
+  `grod220/genealogy-harness` (MIT, `main` @ `a1542f5`): todo lo importado entra
+  `likely`/`family_memory`; cada `SOUR` interno acaba como `secondary reference`; los vivos
+  se infieren solo por fechas (sin leer `RESN`) y se redactan solo al exportar con
+  `--no-living`; no hay `REFUTED` en la ingesta. Nuevo `investigacion/notas-importacion.md`
+  y sección «Importar un GEDCOM ajeno» en `docs/REGLAS-EVIDENCIA.md`: una fuente
+  `arbol_ajeno` por archivo con SHA-256, vínculos `PROVISIONAL` (la ingesta nunca emite
+  `PROVEN`/`PROBABLE`), sin fusión automática, conflictos como pista, `RESN` fail-closed.
+  Issues nuevas de v0.5.0: #23 (`tools/importar_gedcom.py`) y #24 (`tools/conflictos.py`).
+
 ## [v0.7.0] — 2026-12-27
 
 - **Cloudflare Pages: despliegue de la edición pública (issue #22, v0.7.0)**: nuevo
