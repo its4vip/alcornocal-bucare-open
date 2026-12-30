@@ -110,8 +110,10 @@ HTML autocontenido con CSS de impresión; sin `fetch` ni recursos remotos). Se e
 `informes/` (ignorada por Git):
 
 ```bash
-python tools/reporte.py estado  --formato todos   # diagnóstico de situación
-python tools/reporte.py fuentes --formato todos   # anexo bibliográfico numerado
+python tools/reporte.py estado  --formato todos   # diagnóstico (local: puede nombrar la raíz RESN)
+python tools/reporte.py estado  --publico         # versión para compartir (sin raíz RESN, sin notas privado:)
+python tools/reporte.py fuentes --formato todos   # anexo bibliográfico numerado (local)
+python tools/reporte.py fuentes --publico         # anexo sin fuentes solo de personas RESN
 python tools/reporte.py persona @I4@ --formato todos   # dossier de una persona
 python tools/reporte.py rama --formato todos           # informe de la línea directa
 python tools/reporte.py rama --pdf                     # ... y PDF con Edge/Chrome (opcional)
@@ -119,6 +121,12 @@ python tools/exportar_gedcom.py                        # GEDCOM del componente f
 python tools/exportar_gedcom.py --raiz @I4@ --salida export/rama-de-tomas   # otra raíz o carpeta
 ```
 
+- **estado / fuentes**: **sin `--publico` son informes locales** (pueden nombrar una raíz
+  `RESN` y todas las fuentes) y **no se comparten tal cual**. Con `--publico` no se nombra
+  a la raíz si es `RESN` (id y nombre fuera), las tablas `REFUTED`/`DISPUTED` omiten
+  personas privadas, `fuentes` deja fuera las fuentes que solo sostienen a personas `RESN`
+  y se ocultan las notas `privado:` y las rutas locales de transcripción. El canario
+  genera `estado` y `fuentes` en modo público y un `estado` con raíz privada.
 - **estado**: resumen del árbol (personas, familias, fuentes, vínculos por nivel `_CONF`,
   personas `RESN`), veredicto de las tres fases de la puerta de fase con sus criterios, tabla
   de cobertura por generación, vínculos `REFUTED` con su motivo, fuentes por tipo, búsquedas

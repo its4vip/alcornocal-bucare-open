@@ -1,16 +1,22 @@
 """Informes legibles para la familia: diagnóstico de estado y anexo de fuentes.
 
 Uso:
-    python tools/reporte.py estado  [--formato md|html|todos] [--salida DIR]
-    python tools/reporte.py fuentes [--formato md|html|todos] [--salida DIR]
+    python tools/reporte.py estado  [--publico] [--formato md|html|todos] [--salida DIR]
+    python tools/reporte.py fuentes [--publico] [--formato md|html|todos] [--salida DIR]
     python tools/reporte.py persona @I6@ [--publico] [--formato md|html|todos]
     python tools/reporte.py rama [--raiz @I1@] [--hasta N] [--publico] [--pdf]
 
 - `estado`   situación del árbol: conteos, puerta de fase (las tres fases), tabla de
              cobertura por generación, vínculos REFUTED con su motivo, fuentes por tipo,
-             búsquedas negativas abiertas y preguntas abiertas.
+             búsquedas negativas abiertas y preguntas abiertas. Sin `--publico` es un
+             informe local: puede nombrar la raíz aunque sea `RESN`. `--publico` omite
+             el id y el nombre de la raíz si es `RESN`, filtra las tablas `REFUTED` y
+             `DISPUTED` de personas privadas, cuenta solo fuentes citadas por personas
+             visibles y omite notas `privado:`.
 - `fuentes`  anexo bibliográfico numerado: cada fuente con su cita textual, dónde está el
              original (`archivo`), páginas, fecha de consulta y enlace a su transcripción.
+             `--publico` omite las fuentes que solo sostienen a personas `RESN`, las
+             notas `privado:` y las rutas locales de transcripción.
 - `persona`  dossier de una persona: datos, cronología, padres/cónyuge/hijos con el nivel
              `_CONF` y la fuente de cada vínculo, fuentes citadas (con su número de anexo),
              vínculos `REFUTED` que la tocan y notas. `--publico` redacta como
@@ -210,8 +216,36 @@ def _pct(a: int, b: int) -> str:
 
 
 # ----------------------------------------------------------------------------- estado
+def _fuentes_visibles(ged: Path, arbol, privadas: set[str]) -> set[str]:
+    """IDs de fuentes citadas por personas no RESN o por familias con algún miembro no RESN.
+
+    Mismo criterio que `exportar_publico.exportar()`: las fuentes que solo sostienen a
+    personas privadas quedan fuera.
+    """
+    import exportar_publico as _ep
+    regs = _ep._registros(ged.read_text(encoding="utf-8"))
+    citadas: set[str] = set()
+    for r in regs:
+        xid, tag = _ep._xid(r)
+        if tag == "INDI":
+            if xid in privadas:
+                continue
+        elif tag == "FAM":
+            miembros = [m.group(2) for ln in r if (m := _ep.RE_FAM_MIEMBRO.match(ln))]
+            if not any(m not in privadas for m in miembros):
+                continue
+        else:
+            continue
+        for ln in r:
+            m = _ep.RE_SOUR.match(ln)
+            if m:
+                citadas.add(m.group(1))
+    return citadas
+
+
 def generar_estado(base: Path, ged: Path | None = None, fuentes: Path | None = None,
-                   raiz: str | None = None, hoy: str | None = None) -> Doc:
+                   raiz: str | None = None, hoy: str | None = None,
+                   publico: bool = False) -> Doc:
     hoy = hoy or date.today().isoformat()
     ged = ged or base / "data" / "arbol.ged"
     fuentes = fuentes or base / "data" / "fuentes.json"
@@ -230,6 +264,13 @@ def generar_estado(base: Path, ged: Path | None = None, fuentes: Path | None = N
     # Resumen
     confs = Counter(e.confianza or "SIN_CONF" for p in arbol.personas.values() for e in p.famc)
     privadas = [p.id for p in arbol.personas.values() if privada(p)]
+    privadas_set = set(privadas)
+    raiz_privada = raiz in privadas_set
+    if publico:
+        visibles_f = _fuentes_visibles(ged, arbol, privadas_set)
+        fichas = {sid: f for sid, f in fichas.items() if sid in visibles_f}
+    raiz_txt = (f"{raiz} — {arbol.personas[raiz].nombre}" if not (publico and raiz_privada)
+                else "— (persona con `1 RESN privacy`: omitida en modo público)")
     st = ged.stat()
     doc.h2("Resumen")
     doc.tabla(["Métrica", "Valor"], [
@@ -241,7 +282,7 @@ def generar_estado(base: Path, ged: Path | None = None, fuentes: Path | None = N
          f"{confs.get('PROVEN', 0)} / {confs.get('PROBABLE', 0)} / {confs.get('PROVISIONAL', 0)} / "
          f"{confs.get('REFUTED', 0)} / {confs.get('DISPUTED', 0)}"],
         ["Personas con `1 RESN privacy`", str(len(privadas))],
-        ["Personas raíz", f"{raiz} — {arbol.personas[raiz].nombre}"],
+        ["Personas raíz", raiz_txt],
         ["Fecha del archivo", datetime.fromtimestamp(st.st_mtime).strftime("%Y-%m-%d %H:%M")],
         [f"Tamaño de `{ged.name}`",
          f"{st.st_size / 1024:.0f} KB · {len(ged.read_text(encoding='utf-8').splitlines())} líneas"],
@@ -276,11 +317,19 @@ def generar_estado(base: Path, ged: Path | None = None, fuentes: Path | None = N
 
     # REFUTED
     doc.h2("Vínculos REFUTED (se conservan con su motivo)")
+    def _motivo(nota: str) -> str:
+        if publico and str(nota or "").strip().lower().startswith("privado:"):
+            return "—"
+        return nota or "—"
+
     ref = []
     for p in arbol.personas.values():
+        if publico and p.id in privadas_set:
+            continue
         for e in p.famc:
             if e.confianza == "REFUTED":
-                ref.append([p.id, p.nombre, e.familia, ", ".join(e.fuentes) or "—", e.nota or "—"])
+                ref.append([p.id, p.nombre, e.familia, ", ".join(e.fuentes) or "—",
+                            _motivo(e.nota)])
     if ref:
         doc.tabla(["Persona", "Nombre", "Familia", "Fuentes", "Motivo"], ref)
     else:
@@ -290,10 +339,12 @@ def generar_estado(base: Path, ged: Path | None = None, fuentes: Path | None = N
     doc.h2("Vínculos DISPUTED (evidencia en conflicto, sin dirimir)")
     disp = []
     for p in arbol.personas.values():
+        if publico and p.id in privadas_set:
+            continue
         for e in p.famc:
             if e.confianza == "DISPUTED":
                 disp.append([p.id, p.nombre, e.familia, ", ".join(e.fuentes) or "—",
-                             e.base or "—", e.nota or "—"])
+                             e.base or "—", _motivo(e.nota)])
     if disp:
         doc.tabla(["Persona", "Nombre", "Familia", "Fuentes", "_BASIS", "Versiones en conflicto"],
                   disp)
@@ -352,11 +403,19 @@ def generar_estado(base: Path, ged: Path | None = None, fuentes: Path | None = N
 
 
 # ----------------------------------------------------------------------------- fuentes
-def generar_fuentes(base: Path, fuentes: Path | None = None, hoy: str | None = None) -> Doc:
+def generar_fuentes(base: Path, fuentes: Path | None = None, hoy: str | None = None,
+                    publico: bool = False) -> Doc:
     hoy = hoy or date.today().isoformat()
     fuentes = fuentes or base / "data" / "fuentes.json"
     datos = _leer_json(fuentes) or {}
     fichas = datos.get("fuentes", {})
+    if publico:
+        ged = base / "data" / "arbol.ged"
+        arbol = cargar(ged) if ged.exists() else None
+        if arbol is not None:
+            privadas = {p.id for p in arbol.personas.values() if privada(p)}
+            visibles = _fuentes_visibles(ged, arbol, privadas)
+            fichas = {sid: f for sid, f in fichas.items() if sid in visibles}
     orden = sorted(fichas, key=lambda s: int(re.sub(r"\D", "", s) or 0))
     doc = Doc("Anexo de fuentes", f"Generado por tools/reporte.py el {hoy} · {len(fichas)} fuente(s)")
     doc.p("Cada fuente lleva su número, la cita textual del registro y dónde está el original. "
@@ -373,13 +432,14 @@ def generar_fuentes(base: Path, fuentes: Path | None = None, hoy: str | None = N
             lineas.append(f"URL: {f['url']}")
         if f.get("consultado"):
             lineas.append(f"Consultado: {f['consultado']}")
-        if f.get("transcripcion"):
+        if f.get("transcripcion") and not publico:
             lineas.append(f"Transcripción: {f['transcripcion']}")
         doc.p(" · ".join(lineas))
         if str(f.get("cita", "")).strip():
             doc.cita(str(f["cita"]))
-        if str(f.get("nota", "")).strip():
-            doc.p(f"Nota: {f['nota']}")
+        nota_f = str(f.get("nota", ""))
+        if nota_f.strip() and not (publico and nota_f.strip().lower().startswith("privado:")):
+            doc.p(f"Nota: {nota_f}")
     return doc
 
 
@@ -901,6 +961,9 @@ def main(argv: list[str] | None = None) -> int:
         p.add_argument("--formato", choices=("md", "html", "todos"), default="md")
         p.add_argument("--salida", default=None)
         p.add_argument("--fecha", default=None)
+        if nombre in ("estado", "fuentes"):
+            p.add_argument("--publico", action="store_true",
+                           help="edición pública: sin raíz RESN, fuentes solo privadas ni notas privadas")
         if nombre == "persona":
             p.add_argument("pid", help="ID de la persona, p. ej. @I6@")
             p.add_argument("--publico", action="store_true",
@@ -919,11 +982,11 @@ def main(argv: list[str] | None = None) -> int:
     fuentes = Path(a.fuentes) if a.fuentes else None
     formato = a.formato
     if a.cmd == "estado":
-        doc = generar_estado(base, ged, fuentes, a.raiz, a.fecha)
-        nombre = "estado"
+        doc = generar_estado(base, ged, fuentes, a.raiz, a.fecha, publico=a.publico)
+        nombre = "estado" + ("-publico" if a.publico else "")
     elif a.cmd == "fuentes":
-        doc = generar_fuentes(base, fuentes, a.fecha)
-        nombre = "fuentes"
+        doc = generar_fuentes(base, fuentes, a.fecha, publico=a.publico)
+        nombre = "fuentes" + ("-publico" if a.publico else "")
     elif a.cmd == "persona":
         try:
             doc = generar_persona(base, a.pid, ged, fuentes, publico=a.publico, hoy=a.fecha)

@@ -179,9 +179,18 @@ def auditar(base: Path, salida: Path, hoy: str = "2026-01-01") -> dict:
     if reporte is not None:
         doc_pub = reporte.generar_persona(base, PERSONA_PUBLICA, publico=True, hoy=hoy)
         doc_rama = reporte.generar_rama(base, PERSONA_PUBLICA, publico=True, hoy=hoy)
-        doc_estado = reporte.generar_estado(base, hoy=hoy)
+        doc_estado = reporte.generar_estado(base, hoy=hoy, publico=True)
+        doc_fuentes = reporte.generar_fuentes(base, hoy=hoy, publico=True)
+        # estado con la raíz privada: el modo público no debe nombrarla ni por id ni por nombre
+        raiz_txt = base / "data" / "raiz.txt"
+        raiz_txt.write_text(PERSONA_PRIVADA, encoding="utf-8")
+        try:
+            doc_estado_priv = reporte.generar_estado(base, hoy=hoy, publico=True)
+        finally:
+            raiz_txt.write_text(PERSONA_PUBLICA, encoding="utf-8")
         for nombre, doc in (("persona-publico", doc_pub), ("rama-publico", doc_rama),
-                            ("estado", doc_estado)):
+                            ("estado-publico", doc_estado), ("estado-raiz-privada", doc_estado_priv),
+                            ("fuentes-publico", doc_fuentes)):
             textos.append((f"informe:{nombre}.md", doc.markdown()))
             textos.append((f"informe:{nombre}.html", doc.html()))
 

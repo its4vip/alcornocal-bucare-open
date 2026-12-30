@@ -250,6 +250,88 @@ class TestPrivacidad(Base):
         self.assertTrue(any("RESN privacy" in e for e in self.errores(texto)))
 
 
+class TestReportePublico(Base):
+    """H-03: estado y fuentes con --publico; sin --publico es informe local."""
+
+    def test_estado_publico_no_nombra_raiz_privada(self):
+        base = TOOLS.parent
+        md_pub = reporte.generar_estado(base, hoy="2026-12-25", publico=True).markdown()
+        md_loc = reporte.generar_estado(base, hoy="2026-12-25").markdown()
+        self.assertNotIn("@I1@", md_pub)
+        self.assertNotIn("Lucía", md_pub)
+        self.assertIn("omitida en modo público", md_pub)
+        self.assertIn("@I1@", md_loc)             # local sí puede nombrarla
+        self.assertIn("Lucía", md_loc)
+
+    def test_estado_publico_filtra_refutados_y_disputados_privados(self):
+        texto = ged(
+            "0 @I1@ INDI\n1 NAME Raiz /Prueba/\n1 SEX F\n1 RESN privacy\n"
+            "1 FAMC @F1@\n2 _CONF REFUTED\n2 SOUR @S9@\n2 NOTE privado: motivo secreto\n",
+            "0 @I2@ INDI\n1 NAME Publica /Prueba/\n1 SEX F\n1 DEAT\n2 DATE 1950\n"
+            "1 FAMC @F1@\n2 _CONF DISPUTED\n2 SOUR @S1@\n2 NOTE DOS versiones públicas\n",
+            "0 @F1@ FAM\n1 CHIL @I1@\n1 CHIL @I2@\n",
+            "0 @S1@ SOUR\n1 TITL Publica\n",
+            "0 @S9@ SOUR\n1 TITL Solo privada\n",
+        )
+        ruta = self.escribir(texto)
+        (self.dir / "data").mkdir(exist_ok=True)
+        # raiz.txt junto al ged
+        raiz = ruta.parent / "raiz.txt"
+        raiz.write_text("@I1@", encoding="utf-8")
+        datos = json.loads(self.fuentes.read_text(encoding="utf-8"))
+        datos["fuentes"]["@S9@"] = {"tipo": "registro_civil", "titulo": "Solo privada",
+                                    "cita": "CITA-SECRETA-9"}
+        (self.dir / "data" / "fuentes.json").write_text(json.dumps(datos, ensure_ascii=False),
+                                                       encoding="utf-8")
+        md = reporte.generar_estado(self.dir, ged=ruta, fuentes=self.dir / "data" / "fuentes.json",
+                                    hoy="2026-12-27", publico=True).markdown()
+        self.assertNotIn("@I1@", md)
+        self.assertNotIn("Raiz /Prueba/", md)
+        self.assertNotIn("motivo secreto", md)
+        self.assertIn("@I2@", md)
+        self.assertIn("DOS versiones públicas", md)
+
+    def test_fuentes_publico_omite_solo_privadas(self):
+        base = TOOLS.parent
+        datos = json.loads((base / "data" / "fuentes.json").read_text(encoding="utf-8"))
+        cita_s1 = datos["fuentes"]["@S1@"]["cita"]
+        cita_s2 = datos["fuentes"]["@S2@"]["cita"]
+        md_pub = reporte.generar_fuentes(base, hoy="2026-12-25", publico=True).markdown()
+        md_loc = reporte.generar_fuentes(base, hoy="2026-12-25").markdown()
+        self.assertNotIn(cita_s1, md_pub)          # S1 solo la cita una persona RESN
+        self.assertNotIn("@S1@", md_pub)
+        self.assertIn(cita_s2, md_pub)             # S2 es pública: control
+        self.assertIn(cita_s1, md_loc)             # local sí la incluye
+
+    def test_cli_estado_y_fuentes_publico(self):
+        out = self.dir / "out"
+        rc = reporte.main(["estado", "--base", str(TOOLS.parent), "--publico",
+                           "--salida", str(out), "--fecha", "2026-12-25"])
+        self.assertEqual(rc, 0)
+        md = (out / "estado-publico.md").read_text(encoding="utf-8")
+        self.assertNotIn("@I1@", md)
+        rc = reporte.main(["fuentes", "--base", str(TOOLS.parent), "--publico",
+                           "--salida", str(out), "--fecha", "2026-12-25"])
+        self.assertEqual(rc, 0)
+        self.assertTrue((out / "fuentes-publico.md").exists())
+        rc = reporte.main(["rama", "--base", str(TOOLS.parent), "--publico",
+                           "--salida", str(out), "--fecha", "2026-12-25"])
+        self.assertEqual(rc, 2)                    # la raíz del ejemplo es RESN
+
+    def test_guardia_canario_estado_publico_raiz_privada(self):
+        import canario
+        orig = reporte.generar_estado
+        reporte.generar_estado = (lambda base, ged=None, fuentes=None, raiz=None,
+                                  hoy=None, publico=False:
+                                  orig(base, ged, fuentes, raiz, hoy, publico=False))
+        try:
+            res = canario.auditar(self.dir / "base", self.dir / "exp")
+        finally:
+            reporte.generar_estado = orig
+        self.assertTrue(any(tok == "CANARIO-VIVO-7F3A" for _, tok in res["fugas"]),
+                        res["fugas"])
+
+
 class TestNotasPrivadas(Base):
     """H-02: toda nota `privado:` (cualquier nivel, persona o familia) sale fuera del export."""
 

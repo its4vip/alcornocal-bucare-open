@@ -6,6 +6,16 @@ entrada coincide con la etiqueta (`git tag`) y con la *release* de GitHub.
 
 ## [Unreleased]
 
+- **H-03 (auditoría) — modo público en `reporte.py estado` y `fuentes`**: ambos subcomandos
+  aceptan `--publico`. En público, `estado` no nombra a la raíz si es `RESN` (id y nombre
+  fuera), filtra las personas privadas de las tablas `REFUTED` y `DISPUTED` y oculta notas
+  `privado:`; `fuentes` omite las fichas que solo citan personas `RESN` (mismo criterio que
+  `exportar_publico.py`, vía `_fuentes_visibles()`), las notas `privado:` y las rutas
+  locales de transcripción. `--publico` se mantiene en `persona`/`rama` (rama sigue saliendo
+  2 con raíz `RESN`). El canario genera `estado` y `fuentes` públicos y un `estado` con raíz
+  privada; guarda que apaga el modo público del estado y ve la fuga. `FLUJO` y `AGENTS`
+  documentan que `estado`/`fuentes` sin `--publico` no se comparten. 5 pruebas
+  (`TestReportePublico` → 173).
 - **H-02 (auditoría) — toda nota `privado:` fuera del export público**: `exportar_publico.py` filtra ahora cualquier `NOTE`/`_NOTE` (en cualquier nivel, de persona o
 de familia) cuyo texto empiece por `privado:` (sin distinguir mayúsculas), junto con sus
 líneas `CONT`/`CONC`; antes solo miraba `1 NOTE` de persona y dejaba salir notas de `FAM`,
