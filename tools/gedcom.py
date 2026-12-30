@@ -257,8 +257,35 @@ def cargar(ruta: str | Path) -> Arbol:
 
 
 def anio(fecha: str) -> int | None:
+    """Primer año de cuatro cifras de la fecha (para mostrar y comparar a grosso modo)."""
     m = re.search(r"\b(\d{4})\b", fecha or "")
     return int(m.group(1)) if m else None
+
+
+def anio_cota(fecha: str) -> int | None:
+    """Año más tardío que la fecha permitiría para un nacimiento, o None si no se puede
+    afirmar nada (para la cota fail-closed de privacidad).
+
+    - Fecha con año normal (`1900`, `14 MAY 1900`, `ABT 1900`): ese año.
+    - `BEF 1950`: 1950 (es lo más tarde que pudo ocurrir).
+    - `BET 1890 AND 1920`: el extremo reciente, 1920.
+    - `FROM 1890 TO 1910`: el extremo reciente, 1910.
+    - `AFT 1900` o `FROM 1890` (intervalo abierto): **desconocido** (None): no hay
+      extremo tardío, así que no se puede afirmar que ocurriera hace más de 110 años.
+    """
+    f = (fecha or "").strip().upper()
+    if not f:
+        return None
+    anios = [int(a) for a in re.findall(r"\b(\d{4})\b", f)]
+    if not anios:
+        return None
+    if f.startswith("AFT"):
+        return None
+    if f.startswith("FROM") and " TO " not in f:
+        return None
+    if f.startswith(("BET", "FROM", "BEF")):
+        return anios[-1]
+    return anios[0]
 
 
 def privada(p: Persona) -> bool:
@@ -272,8 +299,15 @@ def anio_nacimiento_cota(p: Persona, arbol: "Arbol | None" = None) -> int | None
     `EDAD_MINIMA_PADRE` años y, transitivamente, cada nieto/nieto… menos 12 años por
     generación (nadie puede ser padre/madre antes de los 12). Se toma la cota MÁS ALTA
     (la más débil), que es la dirección segura para privacidad: presume viva en caso de duda.
+
+    La fecha se lee con `anio_cota()` (fail-closed): `BET 1890 AND 1920` y
+    `FROM 1890 TO 1910` usan su extremo reciente (1920 y 1910), `BEF 1950` usa 1950,
+    `AFT 1900` (sin extremo tardío) y `FROM 1890` (intervalo abierto) cuentan como
+    **fecha desconocida** (`None`): esa persona se presume viva salvo que otra cota
+    segura (un descendiente datado) demuestre lo contrario. `ABT 1900` usa 1900.
+
     Devuelve None si no hay ningún dato que permita situar el nacimiento."""
-    n = anio(p.nacimiento)
+    n = anio_cota(p.nacimiento)
     if n is not None:
         return n
     if arbol is None:
@@ -292,7 +326,7 @@ def anio_nacimiento_cota(p: Persona, arbol: "Arbol | None" = None) -> int | None
                 h = arbol.personas.get(cid)
                 if not h:
                     continue
-                hn = anio(h.nacimiento)
+                hn = anio_cota(h.nacimiento)
                 if hn is not None:
                     cand = hn - EDAD_MINIMA_PADRE * (prof + 1)
                     cota = cand if cota is None else max(cota, cand)

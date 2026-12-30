@@ -26,6 +26,12 @@ que no debe publicarse) lleva:
   generación (nadie es padre/madre antes de los 12); si no hay ningún dato, **se presume
   viva** y se exige `RESN`. O sea: un antepasado antiguo datado no la necesita; uno sin
   datos, sí, hasta que le documentes una fecha.
+  - **Fechas con intervalo (fail-closed):** si la fecha no permite afirmar que el nacimiento
+    fue hace más de 110 años, se presume viva. `BEF 1950` usa 1950 (lo más tarde que pudo
+    ser); `BET 1890 AND 1920` y `FROM 1890 TO 1910` usan su **extremo reciente** (1920 y
+    1910); `AFT 1900` y `FROM 1890` (sin extremo tardío) cuentan como **fecha desconocida**
+    —`None`— y se presume viva, salvo que un descendiente datado dé una cota segura.
+    `ABT 1900` usa el año escrito.
 - **Canario de fuga** (`python tools/canario.py`): construye en un directorio temporal un
   árbol con secretos ficticios (una persona viva `RESN`, una nota `privado:`, una fuente que
   solo ella cita, un correo y una dirección), exporta, genera los informes públicos y

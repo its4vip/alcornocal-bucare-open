@@ -6,6 +6,15 @@ entrada coincide con la etiqueta (`git tag`) y con la *release* de GitHub.
 
 ## [Unreleased]
 
+- **H-01 (auditoría) — cota de nacimiento fail-closed con intervalos**: `anio_cota()` en
+  `tools/gedcom.py` lee el año más tardío compatible con la fecha: `BET 1890 AND 1920` → 1920
+  y `FROM 1890 TO 1910` → 1910 (extremo reciente), `BEF 1950` → 1950; `AFT 1900` y `FROM
+  1890` (sin extremo) → desconocido (`None`), así que `es_vivo()`/`verify.py` presumen viva
+  a la persona salvo cota por descendiente datado. `anio_nacimiento_cota()` usa `anio_cota()`
+  también para los descendientes. Regla documentada en `docs/PRIVACIDAD.md`. 4 pruebas
+  nuevas (`TestVivos` → 165). Nota: la sonda `FROM 1890 TO 1910` del brief no puede fallar
+  en 2026 porque 1910 queda fuera de 110 años (corte 1916); se prueba con `FROM 1890 TO 1925`
+  y se verifica que `1910` usa el extremo reciente correcto.
 - **Exportar el árbol de la persona raíz en GEDCOM (`tools/exportar_gedcom.py`)**:
   función `exportar(ged, fuentes_json, salida, raiz_id=None, hoy=None)` y CLI (`--raiz`,
   por defecto `data/raiz.txt`; `--salida`, por defecto `export/raiz/`). Recorre el

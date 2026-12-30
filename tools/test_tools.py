@@ -974,6 +974,69 @@ class TestVivos(unittest.TestCase):
         self.assertEqual(anio_nacimiento_cota(abuelo, a), 1800 - 24)   # dos generaciones × 12
         self.assertFalse(es_vivo(abuelo, a, 2026))
 
+    def test_aft_sin_extremo_reciente_presume_viva(self):
+        from gedcom import anio_cota, anio_nacimiento_cota, es_vivo
+        p = self._p("AFT 1900")
+        self.assertIsNone(anio_cota("AFT 1900"))
+        self.assertIsNone(anio_nacimiento_cota(p))
+        self.assertTrue(es_vivo(p, None, 2026))                 # fecha desconocida → viva
+
+    def test_bet_y_from_usan_extremo_reciente(self):
+        from gedcom import anio_cota, anio_nacimiento_cota, es_vivo
+        self.assertEqual(anio_cota("BET 1890 AND 1920"), 1920)
+        self.assertEqual(anio_cota("FROM 1890 TO 1910"), 1910)
+        self.assertEqual(anio_cota("BEF 1950"), 1950)
+        self.assertIsNone(anio_cota("FROM 1890"))                # intervalo abierto
+        self.assertEqual(anio_cota("ABT 1900"), 1900)
+        for fecha in ("BET 1890 AND 1920", "FROM 1890 TO 1925", "BEF 1950"):
+            p = self._p(fecha)
+            self.assertTrue(es_vivo(p, None, 2026), fecha)
+            self.assertGreater(anio_nacimiento_cota(p), 2026 - 110, fecha)
+        # extremo reciente fuera de 110 años → no se presume viva (1910 < 1916 en 2026)
+        self.assertEqual(anio_nacimiento_cota(self._p("FROM 1890 TO 1910")), 1910)
+        self.assertFalse(es_vivo(self._p("FROM 1890 TO 1910"), None, 2026))
+        self.assertFalse(es_vivo(self._p("BET 1700 AND 1750"), None, 2026))
+        self.assertFalse(es_vivo(self._p("BEF 1800"), None, 2026))
+
+    def test_cota_por_descendiente_lee_intervalos(self):
+        from gedcom import Arbol, Familia, Persona, anio_nacimiento_cota, es_vivo
+        padre = Persona(id="@I1@", nombre="Padre /Uno/", fams=["@F1@"])
+        hijo = Persona(id="@I2@", nombre="Hijo /Uno/", nacimiento="BET 1940 AND 1950",
+                       defuncion="2020")
+        a = Arbol(personas={"@I1@": padre, "@I2@": hijo},
+                  familias={"@F1@": Familia(id="@F1@", marido="@I1@", hijos=["@I2@"])})
+        self.assertEqual(anio_nacimiento_cota(padre, a), 1938)  # 1950 − 12
+        self.assertTrue(es_vivo(padre, a, 2026))
+        hijo.nacimiento = "AFT 1940"                            # sin extremo → no da cota
+        self.assertIsNone(anio_nacimiento_cota(padre, a))
+        self.assertTrue(es_vivo(padre, a, 2026))
+
+    def test_verify_presume_viva_con_aft_bet_from(self):
+        from verify import verificar
+        import json as _json, tempfile
+        with tempfile.TemporaryDirectory() as tmp:
+            d = Path(tmp)
+            (d / "f.json").write_text(_json.dumps({"tipos": ["registro_civil"], "fuentes": {}}),
+                                      encoding="utf-8")
+            for fecha in ("AFT 1900", "BET 1890 AND 1920", "FROM 1890 TO 1925", "BEF 1950"):
+                (d / "arbol.ged").write_text(
+                    "0 HEAD\n1 GEDC\n2 VERS 7.0\n1 CHAR UTF-8\n"
+                    "0 @I1@ INDI\n1 NAME Ana /Prueba/\n1 SEX F\n1 BIRT\n"
+                    f"2 DATE {fecha}\n0 TRLR\n", encoding="utf-8")
+                errores = verificar(d / "arbol.ged", d / "f.json")
+                self.assertTrue(any("RESN" in e for e in errores), (fecha, errores))
+                (d / "arbol.ged").write_text(
+                    "0 HEAD\n1 GEDC\n2 VERS 7.0\n1 CHAR UTF-8\n"
+                    "0 @I1@ INDI\n1 NAME Ana /Prueba/\n1 SEX F\n1 RESN privacy\n1 BIRT\n"
+                    f"2 DATE {fecha}\n0 TRLR\n", encoding="utf-8")
+                self.assertEqual(verificar(d / "arbol.ged", d / "f.json"), [], fecha)
+            # una fecha antigua con defunción sigue pasando sin RESN
+            (d / "arbol.ged").write_text(
+                "0 HEAD\n1 GEDC\n2 VERS 7.0\n1 CHAR UTF-8\n"
+                "0 @I1@ INDI\n1 NAME Ana /Prueba/\n1 SEX F\n1 BIRT\n2 DATE 1850\n"
+                "1 DEAT\n2 DATE 1920\n0 TRLR\n", encoding="utf-8")
+            self.assertEqual(verificar(d / "arbol.ged", d / "f.json"), [])
+
     def test_cota_por_hijo_antiguo_no_es_vivo(self):
         from gedcom import Arbol, Familia, Persona, es_vivo
         abuelo = Persona(id="@I1@", nombre="Sin fecha", fams=["@F1@"])
