@@ -7,7 +7,7 @@ un proyecto de software: **GEDCOM 7 como única fuente de verdad**, control de v
 Git, **evidencia graduada en cada vínculo** y una puerta de integridad automática que
 impide que una pista disfrazada de prueba entre en el árbol.
 
-**Versión actual: [v0.4.0](CHANGELOG.md) — 2026-12-25.**
+**Versión actual: [v0.7.0](CHANGELOG.md) — 2026-12-27** (y cambios `[Unreleased]` en curso).
 
 No es un árbol familiar: la familia **Robledal–Ibarra** de este repositorio es **ficticia**.
 Es la plantilla y el banco de pruebas para que tú montes el tuyo sin publicar datos reales.
@@ -66,7 +66,7 @@ tools/
   canario.py               canario de fuga: secretos ficticios que no deben salir a export/
   pii_check.py             PII y secretos en el árbol y la historia de Git (--history)
   semilla_ejemplo.py       genera el árbol de ejemplo (= el diff y la procedencia)
-  test_tools.py            161 pruebas de las herramientas
+  test_tools.py            201 pruebas de las herramientas
 investigacion/             preguntas.md (cola), bitacora.md (diario), directorios.md (guías)
 acopio/                    originales: no versionado
 export/                    versión pública generada: no versionado
@@ -83,7 +83,7 @@ cd alcornocal-bucare-open
 python tools/verify.py data/arbol.ged     # ✓ arbol.ged: sin problemas
 python tools/canario.py                   # canario de fuga: ningún secreto ficticio sale
 python tools/cobertura.py                 # tabla de generaciones del ejemplo
-python tools/test_tools.py                # 161 pruebas, OK
+python tools/test_tools.py                # 201 pruebas, OK
 python tools/pii_check.py --history       # PII y secretos: árbol e historia de Git
 python tools/homonimos.py                 # valida data/homonimos.json (homónimos)
 python tools/sitio.py                     # sitio de consulta (público, sin vivos) → sitio/index.html (un archivo)
@@ -103,7 +103,7 @@ python tools/reporte.py rama --hasta 3 --formato todos  # informe de línea dire
 python tools/reporte.py rama --pdf            # ... y además PDF (si hay Edge/Chrome)
 ```
 
-El árbol de ejemplo trae los cinco niveles (y un `2 _BASIS` de muestra) para verlos en acción:
+El árbol de ejemplo trae los cinco niveles (`PROVEN`, `PROBABLE`, `PROVISIONAL`, `DISPUTED` y `REFUTED`) y un `2 _BASIS` de muestra para verlos en acción:
 
 | Persona | Vínculo | Nivel | Fuente |
 |---|---|---|---|

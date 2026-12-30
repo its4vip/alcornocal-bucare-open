@@ -12,7 +12,7 @@ secundario al dato.
 1. **Texto antes que binario**: GEDCOM + JSON + Markdown, legibles y con diff.
 2. **Una sola fuente de verdad**: `data/arbol.ged`; lo demás se genera.
 3. **Nada se borra**: se refuta y se anota.
-4. **Evidencia graduada**: `PROVEN`, `PROBABLE`, `PROVISIONAL`, `REFUTED` en cada vínculo.
+4. **Evidencia graduada**: `PROVEN`, `PROBABLE`, `PROVISIONAL`, `DISPUTED` y `REFUTED` en cada vínculo.
 5. **La puerta manda**: un cambio que rompe la integridad no se commitea.
 6. **Privacidad por diseño**: vivos fuera; originales fuera de Git; no publicar sin redactar.
 7. **Pistas ≠ pruebas**: árboles ajenos, índices y directorios no sostienen PROVEN.
@@ -38,8 +38,11 @@ secundario al dato.
 1 NOTE ...
 ```
 
-- `1 FAMC @Fx@` → `2 _CONF` (obligatorio) + `2 SOUR @Sx@` (uno o más) + `2 NOTE` (motivo si
-  `REFUTED`).
+- `1 FAMC @Fx@` → `2 _CONF` (obligatorio: `PROVEN`, `PROBABLE`, `PROVISIONAL`, `DISPUTED`,
+  `REFUTED`) + `2 SOUR @Sx@` (uno o más salvo `REFUTED`) + `2 NOTE` (motivo si `REFUTED`; en
+  `DISPUTED`, las dos versiones en conflicto) + `2 _BASIS` opcional (origen de la evidencia:
+  `original_record`, `parish_transcription`, `secondary_compilation`, `indirect_records`,
+  `family_memory`, `obituary`, `dna`, `estimated`, `provisional_reading`).
 - Fechas: ISO `1953-04-12` o `ABT 1953`, `BEF 1900`, `AFT 1880`.
 - Nombres: `Nombre /Apellidos/`.
 
@@ -74,27 +77,31 @@ Los IDs de fuente no se renumeran; una fuente nueva es una ficha nueva.
 | Script | Qué hace | Salida |
 |---|---|---|
 | `tools/gedcom.py` | lee GEDCOM 7 y las extensiones `_CONF`/`NOTE` bajo `FAMC` | objetos Python |
-| `tools/verify.py` | puerta de integridad: 0 personas, IDs duplicadas, referencias colgantes, `_CONF` y fuentes, PROVEN sin fuente propia, REFUTED sin motivo, ciclos, edades/defunciones imposibles | exit 0/1 |
+| `tools/verify.py` | puerta de integridad: `0 HEAD`/`0 TRLR`, IDs duplicadas, referencias colgantes y reciprocidad FAMC↔CHIL/FAMS↔cónyuge, `_CONF`/`_BASIS` y fuentes, PROVEN sin fuente propia, REFUTED/DISPUTED con motivo, `SOUR` vital declarada, privacidad fail-closed (`RESN`), ciclos, edades y fechas imposibles (con avisos), cobertura negativa y homónimos junto al GEDCOM | exit 0/1 |
 | `tools/cobertura.py` | tabla por generación: posibles (2^n) / encontrados / con registro, desde la raíz | tabla |
 | `tools/semilla_ejemplo.py` | genera el árbol de ejemplo y su catálogo de fuentes | `data/*` |
-| `tools/test_tools.py` | 20 pruebas (parser + puerta + ejemplo) | informe unittest |
+| `tools/test_tools.py` | 201 pruebas (parser, puerta, ejemplo, sitio, sitio gráfico, ingesta y CI) | informe unittest |
+| `tools/exportar_publico.py` · `exportar_gedcom.py` | copia pública redactada / copia fiel del componente familiar de la raíz → `export/` | GEDCOM + fuentes |
+| `tools/sitio.py` · `sitio_assets/` | sitio de consulta estático (archivo o web) con diez vistas y sitio gráfico | `sitio/` |
+| `tools/reporte.py` · `puerta_fase.py` · `cobertura.py` | informes legibles, puerta de fase y cobertura por generación (informes con `--publico`) | `informes/` |
+| `tools/canario.py` · `pii_check.py` | canario de fuga y escáner de PII/secretos (árbol e historia) | exit 0/1/2 |
 
 ## Fases
 
 | Fase | Qué | Estado aquí |
 |---|---|---|
 | 0 | Repo, reglas (`AGENTS.md`), parser GEDCOM, puerta de integridad, cobertura, CI | **hecha** |
-| 1 | Árbol de ejemplo con los cuatro niveles; semilla reproducible; pruebas | **hecha** |
+| 1 | Árbol de ejemplo con los cinco niveles; semilla reproducible; pruebas | **hecha** |
 | 2 | Ingesta de un informe genealógico: PDF → texto → script semilla → verificación | documentada en `docs/REPLICAR.md` |
-| 3 | Transcripción de anexos (capa de texto + OCR solo de impresos) y visor imagen+texto | no incluido; ver nota |
-| 4 | Interfaz de consulta: árbol, tiempo, lugares, grupos, búsqueda, ficha con fuentes | pendiente |
-| 5 | Exportación pública redactada (sin vivos, sin notas privadas) | pendiente |
+| 3 | Transcripción de anexos (capa de texto + OCR solo de impresos) y visor imagen+texto | **hecha** (v0.3.0: `transcribir_anexos.py`, `render_visor.py`) |
+| 4 | Interfaz de consulta: árbol, tiempo, lugares, grupos, búsqueda, ficha con fuentes | **hecha** (v0.4.0 y v0.7.0: sitio con diez vistas y sitio gráfico) |
+| 5 | Exportación pública redactada (sin vivos, sin notas privadas) | **hecha** (`exportar_publico.py`; GEDCOM de la raíz con `exportar_gedcom.py`) |
 | 6 | Segunda lectura y auditoría de manuscritos; marcar `[?]` | proceso |
-| 7 | Publicación del sitio con datos solo si están verificados y redactados | pendiente |
+| 7 | Publicación del sitio con datos solo si están verificados y redactados | **hecha** (v0.7.0: `.github/workflows/pages.yml` + Cloudflare Pages, `docs/DESPLIEGUE.md`) |
 
-> Nota de la plantilla: el visor de anexos y el sitio de ejemplo no se incluyen en la v0.1.0 a
-> propósito. Pesan poco y se pueden reconstruir cuando el árbol tenga algo que mostrar; las
-> herramientas del núcleo son la base que da sentido a todo lo demás.
+> Nota: esta tabla resume el estado actual; las fases 3–5 y 7 se incorporaron después de la
+> v0.1.0 (visor, sitio, exportación pública y publicación). Lo que sigue pendiente del
+> roadmap está en la wiki (`Roadmap`) y en el `CHANGELOG`.
 
 ## Riesgos y cómo se mitigan
 

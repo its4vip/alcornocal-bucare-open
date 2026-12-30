@@ -21,4 +21,14 @@ encontró, qué sigue). Lo que salió vacío también se anota.
 
 ---
 
-*(Formato de la próxima entrada: copia el bloque de arriba y sustitúyelo.)*
+---
+
+## 2026-12-30 · Nota de estado actual (no es una sesión)
+
+Esta bitácora empieza con la carga inicial de la plantilla (2026-12-02): habla de cuatro
+niveles, 20 pruebas y 13 personas porque era el estado de entonces. El árbol de ejemplo
+es hoy más amplio (cinco niveles con `DISPUTED` y `_BASIS`; renómbralo al consultarlo) y la
+suite tiene 201 pruebas; consulta `README.md`, `CHANGELOG.md` y `docs/REGLAS-EVIDENCIA.md`
+para el inventario vigente. El historial anterior se conserva como diario.
+
+*(Formato de la próxima entrada: copia un bloque de sesión y sustitúyelo.)*

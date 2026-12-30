@@ -79,9 +79,11 @@ No pases al paso 5 hasta que `verify.py` quede en verde con los vínculos que te
       (umbrales y fases en `docs/FLUJO-DE-TRABAJO.md`).
 - [ ] Primera pregunta en `investigacion/preguntas.md` y primera sesión con bitácora.
 - [ ] Primer vínculo `PROVEN` con imagen abierta y cita textual.
-- [ ] Toda persona sin fecha de defunción nacida en los últimos 110 años marcada con
-      `1 RESN privacy` y
-      `python tools/exportar_publico.py` revisado (ver `docs/PRIVACIDAD.md`).
+- [ ] Toda persona **sin fecha de defunción que no se pueda situar hace más de 110 años**
+      marcada con `1 RESN privacy`: la cota es su fecha de nacimiento o, si falta, la de su
+      descendiente con fecha menos 12 años por generación (nadie es padre/madre antes de los
+      12); si no hay datos, **sin datos se presume viva** (fail-closed). Revisa
+      `python tools/exportar_publico.py` (ver `docs/PRIVACIDAD.md`).
 - [ ] Cada búsqueda vacía anotada en `data/cobertura_busquedas.json` con su control
       (`python tools/cobertura_negativa.py`; ver `docs/FLUJO-DE-TRABAJO.md`).
 - [ ] Nada de vivos ni de documentos con copyright en el repositorio.

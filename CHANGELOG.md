@@ -6,6 +6,13 @@ entrada coincide con la etiqueta (`git tag`) y con la *release* de GitHub.
 
 ## [Unreleased]
 
+- **H-12 (auditoría) — documentación al día**: README ES/EN pasan a v0.7.0 (con
+  `[Unreleased]`), 201 pruebas y los cinco niveles; `01-PLAN-DESARROLLO.md` actualiza
+  principios, esquema (`DISPUTED`/`_BASIS`), herramientas, pruebas (201) y marca hechas las
+  fases 3–5 y 7 (visor, sitio, exportación pública, publicación); `docs/REPLICAR.md` repite
+  la regla 10 completa (cota por descendientes con 12 años por generación y «sin datos se
+  presume viva»); `investigacion/bitacora.md` añade una nota de estado actual sin tocar el
+  diario. Sin cambios en el árbol.
 - **H-11 (auditoría) — `DISPUTED`: la puerta exige que la nota describa las dos versiones**:
   `verify.py` añade `_nota_dos_versiones()`: la `2 NOTE` de un vínculo `DISPUTED` debe tener
   ≥25 caracteres y dos cláusulas (separadas por `;`, `.`, `|` o `·`), o mencionar dos de las
