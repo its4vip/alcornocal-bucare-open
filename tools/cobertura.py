@@ -12,7 +12,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
-from gedcom import cargar  # noqa: E402
+from gedcom import cargar, generaciones_de  # noqa: E402
 
 RAIZ = Path(__file__).resolve().parent.parent
 
@@ -26,24 +26,9 @@ def cobertura(ruta: Path, raiz_id: str | None = None, max_gen: int = 24):
     if raiz_id is None or raiz_id not in arbol.personas:
         raise SystemExit("Indica la persona raíz con --raiz @I1@ o crea data/raiz.txt")
 
-    # generación -> {persona_id: confianza del vínculo que la trajo}
-    gens: list[dict[str, str]] = [{raiz_id: "RAIZ"}]
-    for _ in range(max_gen):
-        actual = gens[-1]
-        siguiente: dict[str, str] = {}
-        for pid in actual:
-            for e in arbol.personas[pid].famc:
-                if e.confianza == "REFUTED":
-                    continue
-                fam = arbol.familias.get(e.familia)
-                if not fam:
-                    continue
-                for padre in (fam.marido, fam.mujer):
-                    if padre and padre not in siguiente:
-                        siguiente[padre] = e.confianza or "SIN_CONF"
-        if not siguiente:
-            break
-        gens.append(siguiente)
+    # generación -> {persona_id: confianza del vínculo que la trajo} (mismo recorrido que
+    # la puerta de fase y el informe de rama: `gedcom.recorrer_antepasados`)
+    gens = generaciones_de(arbol, raiz_id, max_gen)
 
     filas = []
     for n, g in enumerate(gens):

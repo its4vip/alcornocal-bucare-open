@@ -385,3 +385,72 @@ def es_vivo(p: Persona, arbol: "Arbol | None" = None, anio_ref: int | None = Non
     if cota is None:
         return True                     # sin cota: ni viva ni fallecida sin fecha se sitúan
     return cota > ref - max_anios
+
+# --------------------------------------------------------------------------- registros
+RE_XREF_REGISTRO = re.compile(r"^0\s+(?:(@[^@]+@)\s+)?(\S+)")
+
+
+def partir_registros(texto: str) -> list[list[str]]:
+    """Parte un GEDCOM en registros de nivel 0 (cada uno, lista de líneas). Único punto de
+    corte para exportadores y herramientas; ignora líneas en blanco."""
+    regs: list[list[str]] = []
+    for linea in texto.splitlines():
+        if not linea.strip():
+            continue
+        if linea.startswith("0 "):
+            regs.append([linea])
+        elif regs:
+            regs[-1].append(linea)
+    return regs
+
+
+def xid_registro(registro: list[str]) -> tuple[str | None, str | None]:
+    """(xref, etiqueta) de la línea `0` de un registro (HEAD/TRLR no llevan xref)."""
+    m = RE_XREF_REGISTRO.match(registro[0])
+    return (m.group(1), m.group(2)) if m else (None, None)
+
+
+# --------------------------------------------------------------------------- antepasados
+# Si una persona se alcanza por varios caminos, gana la confianza MÁS ALTA: PROVEN >
+# PROBABLE > PROVISIONAL > DISPUTED > SIN_CONF. La misma regla vale para cobertura,
+# puerta de fase e informe de rama (todos usan `recorrer_antepasados`).
+PRIORIDAD_CONF = {"PROVEN": 0, "PROBABLE": 1, "PROVISIONAL": 2, "DISPUTED": 3, "SIN_CONF": 4}
+
+
+def recorrer_antepasados(arbol: "Arbol", raiz_id: str, max_gen: int = 24) -> list[dict[str, dict]]:
+    """niveles[n][pid] = {confianza, familia, hijo, rol, fuentes} del enlace que trajo a ese
+    antepasado desde su hijo en el nivel n-1 (nivel 0: la raíz, `confianza` = "RAIZ").
+    Excluye `REFUTED`. Si un antepasado entra por dos caminos, se queda la confianza más alta
+    (`PRIORIDAD_CONF`); el resto de campos, del camino de esa confianza."""
+    niveles: list[dict[str, dict]] = [{
+        raiz_id: {"confianza": "RAIZ", "familia": "", "hijo": "", "rol": "", "fuentes": []}
+    }]
+    for _ in range(max_gen):
+        sig: dict[str, dict] = {}
+        for child in niveles[-1]:
+            for e in arbol.personas[child].famc:
+                if e.confianza == "REFUTED":
+                    continue
+                fam = arbol.familias.get(e.familia)
+                if not fam:
+                    continue
+                for rol, padre in (("Padre", fam.marido), ("Madre", fam.mujer)):
+                    if not padre or padre not in arbol.personas:
+                        continue
+                    conf = e.confianza or "SIN_CONF"
+                    reg = {"confianza": conf, "familia": e.familia, "hijo": child,
+                           "rol": rol, "fuentes": list(e.fuentes)}
+                    prev = sig.get(padre)
+                    if prev is None or (PRIORIDAD_CONF.get(conf, 9)
+                                        < PRIORIDAD_CONF.get(prev["confianza"], 9)):
+                        sig[padre] = reg
+        if not sig:
+            break
+        niveles.append(sig)
+    return niveles
+
+
+def generaciones_de(arbol: "Arbol", raiz_id: str, max_gen: int = 24) -> list[dict[str, str]]:
+    """Vista simple de `recorrer_antepasados`: {pid: confianza} por generación."""
+    return [{pid: d["confianza"] for pid, d in nivel.items()}
+            for nivel in recorrer_antepasados(arbol, raiz_id, max_gen)]

@@ -80,7 +80,7 @@ Los IDs de fuente no se renumeran; una fuente nueva es una ficha nueva.
 | `tools/verify.py` | puerta de integridad: `0 HEAD`/`0 TRLR`, IDs duplicadas, referencias colgantes y reciprocidad FAMC↔CHIL/FAMS↔cónyuge, `_CONF`/`_BASIS` y fuentes, PROVEN sin fuente propia, REFUTED/DISPUTED con motivo, `SOUR` vital declarada, privacidad fail-closed (`RESN`), ciclos, edades y fechas imposibles (con avisos), cobertura negativa y homónimos junto al GEDCOM | exit 0/1 |
 | `tools/cobertura.py` | tabla por generación: posibles (2^n) / encontrados / con registro, desde la raíz | tabla |
 | `tools/semilla_ejemplo.py` | genera el árbol de ejemplo y su catálogo de fuentes | `data/*` |
-| `tools/test_tools.py` | 201 pruebas (parser, puerta, ejemplo, sitio, sitio gráfico, ingesta y CI) | informe unittest |
+| `tools/test_tools.py` | 207 pruebas (parser, puerta, ejemplo, sitio, sitio gráfico, ingesta y CI) | informe unittest |
 | `tools/exportar_publico.py` · `exportar_gedcom.py` | copia pública redactada / copia fiel del componente familiar de la raíz → `export/` | GEDCOM + fuentes |
 | `tools/sitio.py` · `sitio_assets/` | sitio de consulta estático (archivo o web) con diez vistas y sitio gráfico | `sitio/` |
 | `tools/reporte.py` · `puerta_fase.py` · `cobertura.py` | informes legibles, puerta de fase y cobertura por generación (informes con `--publico`) | `informes/` |

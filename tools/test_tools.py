@@ -486,6 +486,59 @@ class TestSeguridadSitioCI(unittest.TestCase):
         self.assertNotIn("setup-python@v5", wf)
 
 
+class TestNucleoAncestros(Base):
+    """H-16: un solo corte de registros GEDCOM y un solo recorrido de generaciones."""
+
+    def _arbol(self):
+        return ged(
+            "0 @I1@ INDI\n1 NAME Raiz /Prueba/\n1 SEX M\n1 BIRT\n2 DATE 1950\n1 DEAT\n2 DATE 2010\n"
+            "1 FAMC @F1@\n2 _CONF PROVISIONAL\n2 SOUR @S2@\n",
+            "0 @I2@ INDI\n1 NAME Padre /Prueba/\n1 SEX M\n1 BIRT\n2 DATE 1930\n1 DEAT\n2 DATE 2005\n"
+            "1 FAMC @F2@\n2 _CONF PROVEN\n2 SOUR @S1@\n1 FAMS @F1@\n",
+            "0 @I3@ INDI\n1 NAME Madre /Prueba/\n1 SEX F\n1 BIRT\n2 DATE 1930\n1 DEAT\n2 DATE 2006\n"
+            "1 FAMC @F3@\n2 _CONF PROVISIONAL\n2 SOUR @S2@\n1 FAMS @F1@\n",
+            "0 @I4@ INDI\n1 NAME Abuelo /Prueba/\n1 SEX M\n1 BIRT\n2 DATE 1900\n1 DEAT\n2 DATE 1970\n"
+            "1 FAMS @F2@\n1 FAMS @F3@\n",
+            "0 @I5@ INDI\n1 NAME Abuela /Prueba/\n1 SEX F\n1 BIRT\n2 DATE 1900\n1 DEAT\n2 DATE 1975\n"
+            "1 FAMS @F2@\n1 FAMS @F3@\n",
+            "0 @F1@ FAM\n1 HUSB @I2@\n1 WIFE @I3@\n1 CHIL @I1@\n",
+            "0 @F2@ FAM\n1 HUSB @I4@\n1 WIFE @I5@\n1 CHIL @I2@\n",
+            "0 @F3@ FAM\n1 HUSB @I4@\n1 WIFE @I5@\n1 CHIL @I3@\n",
+            FUENTE,
+        )
+
+    def test_exportadores_usan_el_mismo_corte(self):
+        import gedcom
+        import exportar_gedcom
+        import exportar_publico
+        self.assertIs(exportar_publico._registros, gedcom.partir_registros)
+        self.assertIs(exportar_gedcom._registros, gedcom.partir_registros)
+        self.assertIs(exportar_publico._xid, gedcom.xid_registro)
+        self.assertIs(exportar_gedcom._xid, gedcom.xid_registro)
+
+    def test_mismo_recorrido_y_confianza_mas_alta_gana(self):
+        import gedcom
+        import puerta_fase as pf
+        ruta = self.escribir(self._arbol())
+        self.assertEqual(verificar(ruta, self.fuentes), [])
+        arbol = cargar(ruta)
+        gens = pf.generaciones(arbol, "@I1@")
+        # el abuelo @I4@ se alcanza por @I2@ (PROVEN) y por @I3@ (PROVISIONAL): gana PROVEN
+        self.assertEqual(gens[2]["@I4@"], "PROVEN")
+        self.assertEqual(gens[2]["@I5@"], "PROVEN")
+        self.assertEqual(pf.stats(gens, 2)["PROVEN"], 2)
+        # cobertura usa el mismo recorrido
+        arb2, filas = cobertura(ruta, "@I1@")
+        self.assertEqual(filas[1], (1, 2, 2, 0))     # gen 1: hallados 2, PROVEN 0
+        self.assertEqual(filas[2], (2, 4, 2, 2))     # gen 2: hallados 2, PROVEN 2
+        # informes de rama usan el mismo recorrido y la misma regla
+        det = reporte._detalle(arbol, "@I1@")
+        self.assertEqual(det[2]["@I4@"]["confianza"], "PROVEN")
+        proy = [{pid: d["confianza"] for pid, d in nivel.items()} for nivel in det[1:]]
+        self.assertEqual(proy, gens[1:])
+        self.assertEqual(gedcom.generaciones_de(arbol, "@I1@"), gens)
+
+
 class TestNotasPrivadas(Base):
     """H-02: toda nota `privado:` (cualquier nivel, persona o familia) sale fuera del export."""
 

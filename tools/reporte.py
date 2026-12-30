@@ -48,7 +48,7 @@ from datetime import date, datetime
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
-from gedcom import cargar, privada  # noqa: E402
+from gedcom import cargar, privada, recorrer_antepasados  # noqa: E402
 import puerta_fase as pf  # noqa: E402
 from verify import verificar  # noqa: E402
 
@@ -674,26 +674,15 @@ def generar_persona(base: Path, pid: str, ged: Path | None = None, fuentes: Path
 # ----------------------------------------------------------------------------- rama
 def _detalle(arbol, raiz_id: str, max_gen: int = pf.MAX_GEN) -> list[dict]:
     """niveles[n][pid] = {hijo, familia, confianza, fuentes, rol} — el enlace que trajo a
-    ese antepasado desde su hijo en el nivel n-1. niveles[0] = {raiz_id: None}."""
-    niveles: list[dict] = [{raiz_id: None}]
-    for _ in range(max_gen):
-        sig: dict = {}
-        for child in niveles[-1]:
-            for e in arbol.personas[child].famc:
-                if e.confianza == "REFUTED":
-                    continue
-                fam = arbol.familias.get(e.familia)
-                if not fam:
-                    continue
-                for rol, padre in (("Padre", fam.marido), ("Madre", fam.mujer)):
-                    if padre and padre in arbol.personas and padre not in sig:
-                        sig[padre] = {"hijo": child, "familia": e.familia,
-                                      "confianza": e.confianza or "SIN_CONF",
-                                      "fuentes": list(e.fuentes), "rol": rol}
-        if not sig:
-            break
-        niveles.append(sig)
-    return niveles
+    ese antepasado desde su hijo en el nivel n-1. niveles[0] = {raiz_id: None}.
+    Usa `gedcom.recorrer_antepasados`: mismo recorrido y misma regla de confianza que
+    cobertura y puerta de fase."""
+    niveles = recorrer_antepasados(arbol, raiz_id, max_gen)
+    out: list[dict] = [{raiz_id: None}]
+    for nivel in niveles[1:]:
+        out.append({pid: {k: d[k] for k in ("hijo", "familia", "confianza", "fuentes", "rol")}
+                    for pid, d in nivel.items()})
+    return out
 
 
 def _frontera(gens: list[dict[str, str]]) -> int:

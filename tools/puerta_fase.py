@@ -33,7 +33,7 @@ from collections import Counter
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
-from gedcom import Arbol, Persona, cargar  # noqa: E402
+from gedcom import Arbol, Persona, cargar, generaciones_de  # noqa: E402
 from verify import verificar  # noqa: E402
 
 RAIZ = Path(__file__).resolve().parent.parent
@@ -57,24 +57,12 @@ def es_muro(p: Persona) -> bool:
 
 
 def generaciones(arbol: Arbol, raiz_id: str, max_gen: int = MAX_GEN) -> list[dict[str, str]]:
-    """gens[n] = {persona_id: confianza de la arista que la trajo desde la raíz}."""
-    gens: list[dict[str, str]] = [{raiz_id: "RAIZ"}]
-    for _ in range(max_gen):
-        sig: dict[str, str] = {}
-        for pid in gens[-1]:
-            for e in arbol.personas[pid].famc:
-                if e.confianza == "REFUTED":
-                    continue
-                fam = arbol.familias.get(e.familia)
-                if not fam:
-                    continue
-                for padre in (fam.marido, fam.mujer):
-                    if padre and padre in arbol.personas and padre not in sig:
-                        sig[padre] = e.confianza or "SIN_CONF"
-        if not sig:
-            break
-        gens.append(sig)
-    return gens
+    """gens[n] = {persona_id: confianza de la arista que la trajo desde la raíz}.
+
+    Usa `gedcom.generaciones_de` (mismo recorrido que cobertura y el informe de rama); si una
+    persona entra por dos caminos, cuenta la confianza más alta.
+    """
+    return generaciones_de(arbol, raiz_id, max_gen)
 
 
 def _padres(arbol: Arbol, pid: str) -> list[str]:

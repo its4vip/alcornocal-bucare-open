@@ -6,6 +6,14 @@ entrada coincide con la etiqueta (`git tag`) y con la *release* de GitHub.
 
 ## [Unreleased]
 
+- **H-16 (auditoría) — un solo corte GEDCOM y un solo recorrido de generaciones**:
+  `gedcom.partir_registros()` / `gedcom.xid_registro()` son el único corte de registros;
+  `exportar_publico.py` y `exportar_gedcom.py` los importan (sin copias). `gedcom.recorrer_antepasados()`
+  es el único recorrido de ascendientes; cobertura, `puerta_fase.generaciones()` y
+  `reporte._detalle()` lo usan. Regla escrita en `gedcom.PRIORIDAD_CONF`: si una persona entra
+  por dos caminos, cuenta la confianza más alta (PROVEN > PROBABLE > PROVISIONAL > DISPUTED)
+  en las tres herramientas. 2 pruebas (`TestNucleoAncestros` → 207). El troceo de `test_tools.py`
+  por herramienta queda como seguimiento (no en este cambio, para no tocar el runner de CI).
 - **H-15 (auditoría) — documentada la raíz `RESN` del ejemplo**: `README.md` (y
   `README.en.md`) y `docs/PRIVACIDAD.md` explican que una raíz `RESN` deja el sitio público
   sin foco (`meta.raiz` vacío) y hace que `rama --publico` salga 2 (opción segura); no se

@@ -29,33 +29,13 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
 from gedcom import anio, cargar, privada  # noqa: E402
+from gedcom import partir_registros as _registros, xid_registro as _xid  # noqa: E402
 from verify import verificar  # noqa: E402
 
 RAIZ = Path(__file__).resolve().parent.parent
 MARCA_PRIVADA = "privado:"
-RE_XREF = re.compile(r"^0\s+(?:(@[^@]+@)\s+)?(\S+)")  # HEAD/TRLR no llevan xref
 RE_SOUR = re.compile(r"^\d+\s+SOUR\s+(@[^@]+@)\s*$")
 RE_FAM_MIEMBRO = re.compile(r"^1\s+(HUSB|WIFE|CHIL)\s+(@[^@]+@)\s*$")
-
-
-def _registros(texto: str) -> list[list[str]]:
-    """Parte un GEDCOM en registros de nivel 0 (cada uno, lista de líneas)."""
-    regs: list[list[str]] = []
-    for linea in texto.splitlines():
-        if not linea.strip():
-            continue
-        if linea.startswith("0 "):
-            regs.append([linea])
-        elif regs:
-            regs[-1].append(linea)
-    return regs
-
-
-def _xid(registro: list[str]) -> tuple[str | None, str | None]:
-    m = RE_XREF.match(registro[0])
-    return (m.group(1), m.group(2)) if m else (None, None)
-
-
 RE_NOTA = re.compile(r"^\s*\d+\s+(?:NOTE|_NOTE)(?:\s(.*))?$")
 RE_NOTAS_CONT = re.compile(r"^\s*\d+\s+(?:CONT|CONC)(?:\s.*)?$")
 
