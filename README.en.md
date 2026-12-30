@@ -93,6 +93,9 @@ optional `2 _BASIS`), one `DISPUTED` link with two documented conflicting versio
   anyone without a death date born in the last 110 years); `python tools/exportar_publico.py` builds the public copy
   without them (see `docs/PRIVACIDAD.md`). Originals live in `acopio/`, outside Git.
 - Someone else's copyrighted document does not go into the repository: cite its reference.
+- **`RESN` root (as in the example):** if `data/raiz.txt` points to a `RESN privacy`
+  person, the public site has **no focus** (`meta.raiz` empty) and `reporte.py rama
+  --publico` exits **2**; that is the safe behaviour (the root is never leaked).
 - The example family is invented. Any resemblance to real people is coincidental.
 
 ## Contributors

@@ -133,6 +133,13 @@ El árbol de ejemplo trae los cinco niveles (`PROVEN`, `PROBABLE`, `PROVISIONAL`
   −12 años por generación; **sin datos se presume viva**, fail-closed); `python tools/exportar_publico.py` genera la copia pública sin ellos, y `python tools/canario.py` comprueba con secretos ficticios que de verdad no sale ninguno
   (ver [`docs/PRIVACIDAD.md`](docs/PRIVACIDAD.md)). Los originales viven en `acopio/`,
   fuera de Git.
+- **Raíz `RESN` (como la del ejemplo):** si `data/raiz.txt` apunta a una persona
+  marcada `RESN privacy`, el sitio público queda **sin foco** (`meta.raiz` vacío: el árbol y
+  las vistas se navegan por las demás personas, pero no se resalta ni se abre por defecto la
+  raíz) y `python tools/reporte.py rama --publico` sale con código **2** (no genera informe
+  público de la línea directa). Es la opción segura: la raíz no se filtra. Para verla en
+  local usa los informes sin `--publico`; para desbloquearlo en público, cambia la raíz en
+  la semilla a una persona pública (nunca quites el `RESN` de una persona viva).
 - Un documento con copyright ajeno no entra en el repositorio: se cita su referencia.
 - La familia de ejemplo es inventada. Cualquier parecido con personas reales es casualidad.
 

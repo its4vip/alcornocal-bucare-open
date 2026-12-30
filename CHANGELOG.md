@@ -6,6 +6,11 @@ entrada coincide con la etiqueta (`git tag`) y con la *release* de GitHub.
 
 ## [Unreleased]
 
+- **H-15 (auditoría) — documentada la raíz `RESN` del ejemplo**: `README.md` (y
+  `README.en.md`) y `docs/PRIVACIDAD.md` explican que una raíz `RESN` deja el sitio público
+  sin foco (`meta.raiz` vacío) y hace que `rama --publico` salga 2 (opción segura); no se
+  cambia la raíz ni se quita el `RESN`. El ejemplo público sigue sin ids ni nombres `RESN`
+  y la prueba de `rama --publico` (salida 2) sigue en verde.
 - **H-14 (auditoría) — pruebas de rama y de PDF separadas**: `test_rama_cli_y_pdf` se
   parte en `test_rama_cli_informe_y_publico_sin_navegador` (md/html y salida 2 de `--publico`,
   sin lanzar Chrome) y `test_rama_cli_pdf_cuando_hay_navegador` (se salta si no hay Edge/Chrome;

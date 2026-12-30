@@ -68,6 +68,21 @@ python tools/verify.py export/arbol.ged --fuentes export/fuentes.json
 Al terminar, el propio script pasa `verify.py` sobre `export/arbol.ged`; si la exportación no
 es válida, sale con código 1. La CI hace lo mismo en cada push.
 
+### Raíz `RESN` en el ejemplo (sitio público y `rama --publico`)
+
+La raíz del ejemplo (`data/raiz.txt` → `@I1@`) está marcada `1 RESN privacy` a propósito.
+Consecuencias en modo público, que son la opción segura:
+
+- El sitio público queda **sin foco**: `meta.raiz` va vacío, la ficha inicial no se abre por
+  la raíz privada y no se nombra ni su id ni su nombre en el HTML.
+- `python tools/reporte.py rama --publico` sale con código **2** y no genera el informe
+  público de la línea directa (igual que `persona --publico` con una persona `RESN`).
+- `estado --publico` no nombra la raíz si es `RESN`.
+
+No es una fuga: es lo que debe pasar. Si quieres que la plantilla pública tenga foco, cambia
+la raíz a una persona pública **en `tools/semilla_ejemplo.py`** y regenera; nunca quites el
+`RESN` de una persona del ejemplo para desbloquear un informe.
+
 ## 3. Revisar antes de publicar
 
 La exportación quita a los marcados, **no anonimiza**. Antes de compartir `export/` o de
