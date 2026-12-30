@@ -6,6 +6,12 @@ entrada coincide con la etiqueta (`git tag`) y con la *release* de GitHub.
 
 ## [Unreleased]
 
+- **H-04 (auditoría) — `pii_check.py --history` falla si no leyó la historia**:
+  `escanear_historia()` lanza `HistoriaNoLeida` si `git log` no se puede ejecutar, da error o
+  agota el tiempo; `main()` con `--history` devuelve **2** con un mensaje que dice que la
+  historia de Git no se leyó. Antes `git log` fallaba en silencio y el directorio sin `.git`
+  salía 0 anunciando «sin hallazgos en el árbol e historia». 2 pruebas (`TestPiiCheck` →
+  175).
 - **H-03 (auditoría) — modo público en `reporte.py estado` y `fuentes`**: ambos subcomandos
   aceptan `--publico`. En público, `estado` no nombra a la raíz si es `RESN` (id y nombre
   fuera), filtra las personas privadas de las tablas `REFUTED` y `DISPUTED` y oculta notas

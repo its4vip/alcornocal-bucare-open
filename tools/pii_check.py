@@ -17,7 +17,9 @@ Reglas:
     enmascarada (`ghp_…`, `j***@***`, `C:\\Users\\j***\\`, `término #N`).
   - La denylist se lee de `--denylist ARCHIVO` o de la variable de entorno
     `PII_DENYLIST_FILE` (archivo NO versionado, para CI o uso local).
-  - Salida 1 si hay hallazgos; 0 si está limpio. Solo biblioteca estándar.
+  - Salida 1 si hay hallazgos; 0 si está limpio; 2 si se pidió `--history` y la historia
+    de Git no se pudo leer (no se declara «sin hallazgos» sin haberla leído).
+  - Solo biblioteca estándar.
 
 Idea adoptada de `pii_guard.py` de grod220/genealogy-harness (MIT), reescrita en pequeño.
 """
@@ -156,21 +158,30 @@ def escanear_árbol(raiz: Path, denylist: list[str] | None = None) -> list[tuple
     return hallazgos
 
 
+class HistoriaNoLeida(Exception):
+    """`--history` pidió la historia de Git y no se pudo leer (sin repo, sin git, error)."""
+
+
 _RE_COMMIT = re.compile(r"^commit ([0-9a-f]{7,40})")
 _RE_ARCHIVO = re.compile(r"^\+\+\+ b/(.*)$")
 
 
 def escanear_historia(raiz: Path, denylist: list[str] | None = None) -> list[tuple[str, str, str]]:
-    """Líneas AÑADIDAS en todos los commits (`git log -p --all`). Respeta el allow."""
+    """Líneas AÑADIDAS en todos los commits (`git log -p --all`). Respeta el allow.
+
+    Lanza `HistoriaNoLeida` si no se puede leer la historia (git ausente, directorio sin
+    repositorio, timeout o error de Git): «sin hallazgos» solo vale si `git log` terminó bien.
+    """
     denylist = denylist or []
     try:
         r = subprocess.run(["git", "-C", str(raiz), "log", "-p", "--all", "--no-color",
                             "--unified=0", "--format=commit %H"],
                            capture_output=True, timeout=300)
-    except Exception:  # noqa: BLE001
-        return []
+    except Exception as e:  # noqa: BLE001
+        raise HistoriaNoLeida(f"no se pudo ejecutar git log ({type(e).__name__})") from e
     if r.returncode != 0:
-        return []
+        detalle = r.stderr.decode("utf-8", "replace").strip().splitlines()
+        raise HistoriaNoLeida("git log falló" + (f": {detalle[0][:120]}" if detalle else ""))
     hallazgos: list[tuple[str, str, str]] = []
     sha, archivo = "", ""
     for linea in r.stdout.decode("utf-8", "replace").splitlines():
@@ -203,7 +214,16 @@ def main(argv: list[str] | None = None) -> int:
 
     hallazgos = escanear_árbol(raiz, denylist)
     if a.history:
-        hallazgos += escanear_historia(raiz, denylist)
+        try:
+            hallazgos += escanear_historia(raiz, denylist)
+        except HistoriaNoLeida as e:
+            print(f"✗ pii_check: no se pudo leer la historia de Git de {raiz}: {e}. "
+                  "No se declara «sin hallazgos» sin haberla leído.", file=sys.stderr)
+            # aun así, informa de lo encontrado en el árbol (sin imprimir valores)
+            if hallazgos:
+                print(f"  hallazgos en el árbol: {len(hallazgos)} (misma salida detallada "
+                      "sin --history)", file=sys.stderr)
+            return 2
     if hallazgos:
         print(f"✗ pii_check: {len(hallazgos)} hallazgo(s) (no se imprime ningún valor; "
               "añade `# pii-guard: allow` si es un falso positivo justificado)")

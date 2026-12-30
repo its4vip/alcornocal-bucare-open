@@ -1498,6 +1498,20 @@ class TestPiiCheck(unittest.TestCase):
         self._commit({"f.txt": "contenido limpio\n"})
         self.assertEqual(pii_check.main(["--raiz", str(self.dir)]), 0)
 
+    def test_history_sin_git_sale_distinto_de_cero(self):
+        import pii_check
+        with tempfile.TemporaryDirectory() as tmp:
+            pasta = Path(tmp)
+            (pasta / "nota.txt").write_text("nada sensible\n", encoding="utf-8")
+            self.assertEqual(pii_check.main(["--raiz", str(pasta), "--history"]), 2)
+            with self.assertRaises(pii_check.HistoriaNoLeida):
+                pii_check.escanear_historia(pasta)
+
+    def test_history_en_este_repo_sale_0(self):
+        import pii_check
+        self.assertEqual(pii_check.escanear_historia(TOOLS.parent), [])
+        self.assertEqual(pii_check.main(["--raiz", str(TOOLS.parent), "--history"]), 0)
+
     def test_repositorio_actual_limpio(self):
         import pii_check
         self.assertEqual(pii_check.escanear_árbol(TOOLS.parent), [])
