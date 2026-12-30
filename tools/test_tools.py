@@ -1043,6 +1043,78 @@ class TestNotasYNombre(Base):
         self.assertIn("64 justificados, 0 sin justificar", txt)
 
 
+class TestReciprocidad(Base):
+    """H-08: FAMC↔CHIL y FAMS↔HUSB/WIFE recíprocos; SOUR vital declarada."""
+
+    PADRES_OK = (
+        "0 @I1@ INDI\n1 NAME Padre /Uno/\n1 SEX M\n1 BIRT\n2 DATE 1910\n1 DEAT\n2 DATE 1980\n"
+        "1 FAMS @F1@\n"
+        "0 @I2@ INDI\n1 NAME Madre /Uno/\n1 SEX F\n1 BIRT\n2 DATE 1912\n1 DEAT\n2 DATE 1990\n"
+        "1 FAMS @F1@\n"
+    )
+    HIJO_OK = (
+        "0 @I3@ INDI\n1 NAME Hijo /Uno/\n1 SEX M\n1 BIRT\n2 DATE 1940\n1 DEAT\n2 DATE 2010\n"
+        "1 FAMC @F1@\n2 _CONF PROVISIONAL\n2 SOUR @S1@\n"
+    )
+    FAM_OK = "0 @F1@ FAM\n1 HUSB @I1@\n1 WIFE @I2@\n1 CHIL @I3@\n"
+
+    def test_arbol_coherente_pasa(self):
+        self.assertEqual(self.errores(ged(self.PADRES_OK, self.HIJO_OK, self.FAM_OK, FUENTE)), [])
+
+    def test_famc_sin_chil_falla(self):
+        texto = ged(self.PADRES_OK, self.HIJO_OK,
+                    "0 @F1@ FAM\n1 HUSB @I1@\n1 WIFE @I2@\n", FUENTE)
+        errores = self.errores(texto)
+        self.assertTrue(any("@I3@: declara FAMC @F1@ pero la familia no la lista en CHIL" in e
+                            for e in errores), errores)
+
+    def test_chil_sin_famc_falla(self):
+        hijo = ("0 @I3@ INDI\n1 NAME Hijo /Uno/\n1 SEX M\n1 BIRT\n2 DATE 1940\n"
+                "1 DEAT\n2 DATE 2010\n")
+        errores = self.errores(ged(self.PADRES_OK, hijo, self.FAM_OK, FUENTE))
+        self.assertTrue(any("@F1@: lista CHIL @I3@ pero @I3@ no declara FAMC" in e
+                            for e in errores), errores)
+
+    def test_fams_sin_conyuge_falla(self):
+        hijo = self.HIJO_OK.replace("1 FAMC", "1 FAMS @F2@\n1 FAMC")
+        errores = self.errores(ged(
+            self.PADRES_OK, hijo, self.FAM_OK,
+            "0 @F2@ FAM\n1 HUSB @I1@\n1 WIFE @I2@\n", FUENTE))
+        self.assertTrue(any("@I3@: declara FAMS @F2@ pero no es HUSB ni WIFE" in e
+                            for e in errores), errores)
+
+    def test_husb_sin_fams_falla(self):
+        padre_sin_fams = ("0 @I1@ INDI\n1 NAME Padre /Uno/\n1 SEX M\n1 BIRT\n2 DATE 1910\n"
+                          "1 DEAT\n2 DATE 1980\n")
+        madre = self.PADRES_OK.split("0 @I2@")[1]
+        errores = self.errores(ged(
+            padre_sin_fams, "0 @I2@" + madre, self.HIJO_OK, self.FAM_OK, FUENTE))
+        self.assertTrue(any("@F1@: HUSB @I1@ pero @I1@ no declara FAMS" in e
+                            for e in errores), errores)
+
+    def test_sour_vital_no_declarada_falla(self):
+        hijo = ("0 @I3@ INDI\n1 NAME Hijo /Uno/\n1 SEX M\n1 BIRT\n2 DATE 1940\n"
+                "2 SOUR @S99@\n1 DEAT\n2 DATE 2010\n2 SOUR @S98@\n"
+                "1 FAMC @F1@\n2 _CONF PROVISIONAL\n2 SOUR @S1@\n")
+        fam = self.FAM_OK + "1 MARR\n2 DATE 1938\n2 SOUR @S97@\n"
+        errores = self.errores(ged(self.PADRES_OK, hijo, fam, FUENTE))
+        for tok in ("@S99@ de BIRT", "@S98@ de DEAT", "@S97@ de MARR"):
+            self.assertTrue(any(tok in e and "no declarada" in e for e in errores),
+                            (tok, errores))
+
+    def test_sour_vital_declarada_pero_sin_tipo_falla(self):
+        fuente_s3 = "0 @S3@ SOUR\n1 TITL Sin ficha\n"
+        hijo = ("0 @I3@ INDI\n1 NAME Hijo /Uno/\n1 SEX M\n1 BIRT\n2 DATE 1940\n"
+                "2 SOUR @S3@\n1 DEAT\n2 DATE 2010\n"
+                "1 FAMC @F1@\n2 _CONF PROVISIONAL\n2 SOUR @S1@\n")
+        errores = self.errores(ged(self.PADRES_OK, hijo, self.FAM_OK, FUENTE, fuente_s3))
+        self.assertTrue(any("@S3@ de BIRT sin ficha/tipo" in e for e in errores), errores)
+        # con tipo y ficha válidos pasa
+        hijo_ok = hijo.replace("2 SOUR @S3@", "2 SOUR @S1@")
+        self.assertEqual(self.errores(ged(self.PADRES_OK, hijo_ok, self.FAM_OK, FUENTE,
+                                          fuente_s3)), [])
+
+
 class TestReportes(unittest.TestCase):
     """reporte.py: estado y anexo de fuentes (Markdown + HTML autocontenido)."""
 

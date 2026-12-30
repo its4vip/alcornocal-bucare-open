@@ -6,6 +6,12 @@ entrada coincide con la etiqueta (`git tag`) y con la *release* de GitHub.
 
 ## [Unreleased]
 
+- **H-08 (auditoría) — reciprocidad `FAMC`↔`CHIL` y `FAMS`↔`HUSB`/`WIFE`, y `SOUR` vital
+  declarada**: `verify.py` falla si una persona declara `FAMC @F@` y `@F@` no la lista en
+  `CHIL`, si una familia lista `CHIL` sin `FAMC` recíproco, si alguien declara `FAMS` sin ser
+  `HUSB`/`WIFE` o un cónyuge no declara `FAMS`. `gedcom.py` lee las `SOUR` bajo `BIRT`,
+  `DEAT` y `MARR` y `verify.py` exige que estén declaradas como registro `SOUR` y, si hay
+  `fuentes.json`, con ficha, tipo y taxonomía. 7 pruebas (`TestReciprocidad` → 192).
 - **H-07 (auditoría) — notas, `CONT`/`CONC`, muro y primer nombre completos**:
   `gedcom.py` guarda en `Persona` el primer `1 NAME` como nombre principal y los siguientes
   en `nombres_alt` (antes cada `NAME` pisaba al anterior); conserva **todas** las `1 NOTE`

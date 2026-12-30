@@ -5,8 +5,9 @@ Uso:  python tools/verify.py data/arbol.ged [--fuentes data/fuentes.json]
 Comprueba:
   0. el archivo empieza por «0 HEAD», termina en «0 TRLR» y tiene personas
   1. IDs duplicados
-  2. referencias colgantes (FAMC/FAMS/SOUR/HUSB/WIFE/CHIL) y eventos: `EVEN` sin `TYPE`,
-     fecha de evento sin año o `2 SOUR` de evento no declarada
+  2. referencias colgantes (FAMC/FAMS/SOUR/HUSB/WIFE/CHIL) y reciprocidad FAMC↔CHIL y
+     FAMS↔HUSB/WIFE; eventos: `EVEN` sin `TYPE`, fecha de evento sin año, `2 SOUR` de
+     evento, y `2 SOUR` bajo BIRT/DEAT/MARR, no declaradas o sin ficha/tipo
   3. cada vínculo hijo→familia lleva _CONF válido y al menos una fuente declarada
      con tipo; PROVEN no puede sostenerse solo en árboles ajenos y exige que sus fuentes
      tengan `cita` textual y `archivo`; REFUTED y DISPUTED llevan motivo (en DISPUTED, las
@@ -103,6 +104,36 @@ def verificar(ruta: Path, fuentes_json: Path | None = None) -> list[str]:
             if ref not in arbol.personas:
                 errores.append(f"{f.id}: referencia a {ref} inexistente")
 
+    # 2a. Reciprocidad FAMC↔CHIL y FAMS↔HUSB/WIFE (la cobertura y la cota caminan por ahí)
+    for p in arbol.personas.values():
+        for e in p.famc:
+            fam = arbol.familias.get(e.familia)
+            if fam and p.id not in fam.hijos:
+                errores.append(
+                    f"{p.id}: declara FAMC {e.familia} pero la familia no la lista en CHIL"
+                )
+        for fid in p.fams:
+            fam = arbol.familias.get(fid)
+            if fam and p.id not in (fam.marido, fam.mujer):
+                errores.append(
+                    f"{p.id}: declara FAMS {fid} pero no es HUSB ni WIFE de esa familia"
+                )
+    for f in arbol.familias.values():
+        for ref in f.hijos:
+            otro = arbol.personas.get(ref)
+            if otro and not any(e.familia == f.id for e in otro.famc):
+                errores.append(
+                    f"{f.id}: lista CHIL {ref} pero {ref} no declara FAMC a esa familia"
+                )
+        for rol, ref in (("HUSB", f.marido), ("WIFE", f.mujer)):
+            if not ref:
+                continue
+            otro = arbol.personas.get(ref)
+            if otro and f.id not in otro.fams:
+                errores.append(
+                    f"{f.id}: {rol} {ref} pero {ref} no declara FAMS a esa familia"
+                )
+
     # 2b. Eventos: etiqueta TYPE en EVEN, año en DATE y fuentes declaradas
     def _revisar_eventos(dueno: str, eventos) -> None:
         for ev in eventos:
@@ -115,10 +146,24 @@ def verificar(ruta: Path, fuentes_json: Path | None = None) -> list[str]:
                 if s not in arbol.fuentes:
                     errores.append(f"{dueno}: SOUR {s} del evento «{nombre_ev}» no declarada")
 
+    def _revisar_fuentes_vitales(dueno: str, etiqueta: str, fuentes: list[str]) -> None:
+        for s in fuentes:
+            if s not in arbol.fuentes:
+                errores.append(f"{dueno}: SOUR {s} de {etiqueta} no declarada")
+            elif fichas and not tipos.get(s):
+                errores.append(f"{dueno}: SOUR {s} de {etiqueta} sin ficha/tipo en fuentes.json")
+            elif permitidos and tipos[s] not in permitidos:
+                errores.append(
+                    f"{dueno}: SOUR {s} de {etiqueta} con tipo {tipos[s]!r} fuera de la taxonomía"
+                )
+
     for p in arbol.personas.values():
         _revisar_eventos(p.id, p.eventos)
+        _revisar_fuentes_vitales(p.id, "BIRT", p.fuentes_nacimiento)
+        _revisar_fuentes_vitales(p.id, "DEAT", p.fuentes_defuncion)
     for f in arbol.familias.values():
         _revisar_eventos(f.id, f.eventos)
+        _revisar_fuentes_vitales(f.id, "MARR", f.fuentes_matrimonio)
 
     # 3. Confianza obligatoria, válida y sostenida por fuentes en cada vínculo hijo→familia
     for p in arbol.personas.values():

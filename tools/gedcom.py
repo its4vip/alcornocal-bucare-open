@@ -151,6 +151,8 @@ class Persona:
     fuentes: list[str] = field(default_factory=list)
     nota: str = ""                      # todas las notas unidas por saltos de línea
     notas: list[str] = field(default_factory=list)      # cada `1 NOTE` (con CONT/CONC)
+    fuentes_nacimiento: list[str] = field(default_factory=list)    # SOUR bajo BIRT
+    fuentes_defuncion: list[str] = field(default_factory=list)     # SOUR bajo DEAT
     nombres_alt: list[str] = field(default_factory=list)  # `1 NAME` posteriores (variantes)
     resn: list[str] = field(default_factory=list)
     lugar_nacimiento: str = ""
@@ -166,6 +168,7 @@ class Familia:
     hijos: list[str] = field(default_factory=list)
     matrimonio: str = ""
     lugar_matrimonio: str = ""
+    fuentes_matrimonio: list[str] = field(default_factory=list)    # SOUR bajo MARR
     eventos: list[Evento] = field(default_factory=list)
 
 
@@ -232,11 +235,15 @@ def cargar(ruta: str | Path) -> Arbol:
                     p.nacimiento = d.valor if d else ""
                     pl = h.primero("PLAC")
                     p.lugar_nacimiento = pl.valor if pl else ""
+                    p.fuentes_nacimiento = [x.valor for x in h.hijos
+                                            if x.tag == "SOUR" and x.valor]
                 elif h.tag == "DEAT":
                     d = h.primero("DATE")
                     p.defuncion = d.valor if d else ""
                     pl = h.primero("PLAC")
                     p.lugar_defuncion = pl.valor if pl else ""
+                    p.fuentes_defuncion = [x.valor for x in h.hijos
+                                           if x.tag == "SOUR" and x.valor]
                 elif h.tag == "FAMC":
                     p.famc.append(_enlace(h))
                 elif h.tag == "FAMS":
@@ -267,6 +274,8 @@ def cargar(ruta: str | Path) -> Arbol:
                     f.matrimonio = d.valor if d else ""
                     pl = h.primero("PLAC")
                     f.lugar_matrimonio = pl.valor if pl else ""
+                    f.fuentes_matrimonio = [x.valor for x in h.hijos
+                                            if x.tag == "SOUR" and x.valor]
                 elif h.tag in TAGS_EVENTO:
                     f.eventos.append(_evento(h))
             arbol.familias[f.id] = f
