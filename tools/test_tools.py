@@ -1026,7 +1026,7 @@ class TestNotasYNombre(Base):
         self.assertIn("otra nota", p.nota)
         self.assertIn("primera linea\ncontinuacionpegada", p.notas[2])
         self.assertTrue(pf.es_muro(p))                    # MURO seguido de otra nota
-        self.assertFalse(pf.es_muro(arbol.personas["@I2@"]))  # solo «MURO de piedra…» no
+        self.assertFalse(pf.es_muro(arbol.personas["@I2@"]))  # la nota no empieza por MURO
 
     def test_puerta_fase_justifica_hueco_con_muro_y_nota_posterior(self):
         import puerta_fase as pf
