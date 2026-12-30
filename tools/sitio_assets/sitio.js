@@ -5,7 +5,7 @@ const VISTAS = [["familia","Familia"],["arbol","Árbol"],["tiempo","Tiempo"],["l
 let vista = "familia";
 let actual = (D.meta.raiz && P[D.meta.raiz]) ? D.meta.raiz : Object.keys(P)[0] || "";
 const $ = id => document.getElementById(id);
-const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;"}[c]));
+const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]));
 const nom = id => (P[id] ? P[id].nombre : id);
 const anios = p => [p.nac, p.defun].filter(Boolean).join(" – ");
 const norm = s => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();

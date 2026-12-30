@@ -6,6 +6,14 @@ entrada coincide con la etiqueta (`git tag`) y con la *release* de GitHub.
 
 ## [Unreleased]
 
+- **H-13 (auditoría) — escape de `'` en el sitio, CSP y pines de CI**: `esc()` del sitio
+  escapa también la comilla simple (`&#39;`) para los atributos con comillas simples de
+  `tiempo.js`; `sitio.py --edicion web` escribe en `_headers` una CSP cerrada del mismo origen
+  (`default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self'
+  data:; connect-src 'none'; object-src 'none'; base-uri 'self'; form-action 'none';
+  frame-ancestors 'none'`) y `X-Frame-Options: DENY`; los workflows fijan checkout, setup-python
+  y setup-node a SHA completos (con versión en comentario) y `wrangler@4.177.0` exacto;
+  `docs/DESPLIEGUE.md` explica cómo actualizarlos. 3 pruebas (`TestSeguridadSitioCI` → 204).
 - **H-12 (auditoría) — documentación al día**: README ES/EN pasan a v0.7.0 (con
   `[Unreleased]`), 201 pruebas y los cinco niveles; `01-PLAN-DESARROLLO.md` actualiza
   principios, esquema (`DISPUTED`/`_BASIS`), herramientas, pruebas (201) y marca hechas las

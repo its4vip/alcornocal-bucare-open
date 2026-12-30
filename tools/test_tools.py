@@ -438,6 +438,54 @@ class TestSitioPrivacidad(Base):
         self.assertEqual(chequeo_artefacto.revisar(out.parent, TOOLS.parent), [])
 
 
+class TestSeguridadSitioCI(unittest.TestCase):
+    """H-13: escape de comillas en el sitio, CSP en _headers y pines de CI."""
+
+    def test_esc_escapa_comillas_simples_y_dobles(self):
+        import subprocess
+        js = (TOOLS / "sitio_assets" / "sitio.js").read_text(encoding="utf-8")
+        linea = next(l for l in js.splitlines() if l.startswith("const esc = "))
+        expr = linea[len("const esc = "):].rstrip(";")
+        script = ("const f = (" + expr + ");"
+                  "const s = f(\"O'Hara \\\"x\\\" <b>&\");"
+                  "console.log(s); console.log(s.includes(\"'\"));")
+        r = subprocess.run(["node", "-e", script], capture_output=True, text=True, timeout=30)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        salida, esconde = r.stdout.strip().splitlines()
+        self.assertEqual(salida, "O&#39;Hara &quot;x&quot; &lt;b&gt;&amp;")
+        self.assertEqual(esconde, "false")
+
+    def test_headers_lleva_csp_cerrada(self):
+        import sitio
+        with tempfile.TemporaryDirectory() as tmp:
+            out = Path(tmp) / "web" / "index.html"
+            sitio.generar_sitio(TOOLS.parent, hoy="2026-12-26", edicion="web",
+                                salida=out, datos_json=out.parent / "datos.json")
+            h = (out.parent / "_headers").read_text(encoding="utf-8")
+            self.assertIn("Content-Security-Policy: default-src 'self'; script-src 'self';", h)
+            self.assertIn("style-src 'self' 'unsafe-inline'", h)
+            self.assertIn("connect-src 'none'", h)
+            self.assertIn("frame-ancestors 'none'", h)
+            self.assertIn("X-Content-Type-Options: nosniff", h)
+            self.assertNotIn("unsafe-eval", h)
+            self.assertNotIn("http", h)
+
+    def test_workflows_pineados(self):
+        raiz = TOOLS.parent / ".github" / "workflows"
+        for nombre in ("verify.yml", "pages.yml"):
+            wf = (raiz / nombre).read_text(encoding="utf-8")
+            self.assertNotIn("actions/checkout@v4", wf)
+            self.assertNotIn("actions/setup-python@v5", wf)
+            self.assertNotIn("actions/setup-node@v4", wf)
+            self.assertIn("actions/checkout@11d5960a326750d5838078e36cf38b85af677262", wf)
+            self.assertIn("actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065", wf)
+        wf = (raiz / "pages.yml").read_text(encoding="utf-8")
+        self.assertIn("npx --yes wrangler@4.177.0 pages deploy", wf)
+        self.assertNotIn("wrangler@4 pages", wf)
+        self.assertIn("actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020", wf)
+        self.assertNotIn("setup-python@v5", wf)
+
+
 class TestNotasPrivadas(Base):
     """H-02: toda nota `privado:` (cualquier nivel, persona o familia) sale fuera del export."""
 

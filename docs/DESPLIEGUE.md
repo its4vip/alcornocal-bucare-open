@@ -89,6 +89,19 @@ Con `--branch otra-cosa` se crea un preview en vez de tocar producción.
   (El despliegue de producción vigente no se borra desde aquí: se reemplaza con otro
   deploy en `main`.)
 
+## Versiones fijadas y CSP
+
+El workflow fija las actions a un **SHA** completo con la versión en comentario
+(`actions/checkout@11d5960…  # v4.2.2`) y `wrangler` a una versión exacta
+(`npx --yes wrangler@4.177.0`): una etiqueta móvil (`@v4`, `@4`) cambiaría el código que corre
+en CI sin pasar por revisión. Para actualizar una action se consulta su commit con
+`gh api repos/actions/checkout/git/ref/tags/v4` (y el mismo patrón para
+`actions/setup-python`, `actions/setup-node`), se sustituye el SHA y su comentario en los dos
+workflows; para subir `wrangler` se cambia la versión exacta y se comprueba en el siguiente
+run. La CSP de `sitio/web/_headers` es cerrada y del mismo origen: `default-src 'self'`,
+`script-src 'self'`, `style-src 'self' 'unsafe-inline'`, `img-src 'self' data:`,
+`connect-src 'none'`, `object-src 'none'`, `frame-ancestors 'none'` (sin CDN ni terceros).
+
 ## Dominio propio (opcional)
 
 Proyecto Pages → *Custom domains* → *Set up a custom domain* y seguir el asistente (CNAME
