@@ -32,6 +32,11 @@ que no debe publicarse) lleva:
     1910); `AFT 1900` y `FROM 1890` (sin extremo tardío) cuentan como **fecha desconocida**
     —`None`— y se presume viva, salvo que un descendiente datado dé una cota segura.
     `ABT 1900` usa el año escrito.
+  - **`1 DEAT` o `1 DEAT Y` sin `2 DATE`** significan «fallecida, fecha desconocida»: la
+    privacidad se decide con la otra cota documentada (nacimiento o descendientes datados).
+    Si esa cota es reciente (dentro de 110 años) o no hay cota, se trata como privada y se
+    exige `1 RESN privacy`; una persona nacida hace más de 110 años con `1 DEAT` sin fecha
+    no la necesita. La exportación pública sigue este mismo criterio.
 - **Canario de fuga** (`python tools/canario.py`): construye en un directorio temporal un
   árbol con secretos ficticios (una persona viva `RESN`, notas `privado:` en persona, familia y evento, una fuente que
   solo ella cita, un correo y una dirección), exporta, genera los informes públicos y

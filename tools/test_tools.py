@@ -1439,6 +1439,58 @@ class TestVivos(unittest.TestCase):
                 "1 DEAT\n2 DATE 1920\n0 TRLR\n", encoding="utf-8")
             self.assertEqual(verificar(d / "arbol.ged", d / "f.json"), [])
 
+    def test_deat_sin_fecha_es_fallecida_fecha_desconocida(self):
+        from gedcom import Arbol, Persona, cargar, es_vivo, privada
+        import tempfile
+        from pathlib import Path as _P
+        texto = (
+            "0 HEAD\n1 GEDC\n2 VERS 7.0\n1 CHAR UTF-8\n"
+            "0 @I1@ INDI\n1 NAME Sin /Fecha/\n1 SEX M\n1 DEAT\n"
+            "0 @I2@ INDI\n1 NAME Con /Y/\n1 SEX M\n1 BIRT\n2 DATE 1980\n1 DEAT Y\n"
+            "0 @I3@ INDI\n1 NAME Antiguo /Sin Fecha/\n1 SEX M\n1 BIRT\n2 DATE 1850\n1 DEAT\n"
+            "0 @I4@ INDI\n1 NAME Con /Fecha/\n1 SEX M\n1 BIRT\n2 DATE 1950\n1 DEAT\n2 DATE 2020\n"
+            "0 @I5@ INDI\n1 NAME Vivo /Sin Nada/\n1 SEX F\n"
+            "0 TRLR\n")
+        with tempfile.TemporaryDirectory() as tmp:
+            ruta = _P(tmp) / "t.ged"
+            ruta.write_text(texto, encoding="utf-8")
+            a = cargar(ruta)
+        self.assertTrue(a.personas["@I1@"].fallecido)
+        self.assertEqual(a.personas["@I1@"].defuncion, "")
+        self.assertTrue(es_vivo(a.personas["@I1@"], None, 2026))    # sin cota: privada
+        self.assertTrue(a.personas["@I2@"].fallecido)
+        self.assertTrue(es_vivo(a.personas["@I2@"], None, 2026))    # n. 1980: reciente
+        self.assertTrue(a.personas["@I3@"].fallecido)
+        self.assertFalse(es_vivo(a.personas["@I3@"], None, 2026))   # n. 1850: fuera de 110
+        self.assertFalse(es_vivo(a.personas["@I4@"], None, 2026))   # fecha de defunción
+        self.assertFalse(a.personas["@I5@"].fallecido)
+        self.assertTrue(es_vivo(a.personas["@I5@"], None, 2026))    # sin DEAT: viva
+
+    def test_verify_deat_sin_fecha_y_resn(self):
+        from verify import verificar
+        import json as _json, tempfile
+        from pathlib import Path as _P
+        with tempfile.TemporaryDirectory() as tmp:
+            d = _P(tmp)
+            (d / "f.json").write_text(_json.dumps({"tipos": [], "fuentes": {}}), encoding="utf-8")
+            for cuerpo, espera_error in (
+                ("1 NAME Ana /Prueba/\n1 SEX F\n1 DEAT\n", True),
+                ("1 NAME Ana /Prueba/\n1 SEX F\n1 BIRT\n2 DATE 1980\n1 DEAT Y\n", True),
+                ("1 NAME Ana /Prueba/\n1 SEX F\n1 BIRT\n2 DATE 1850\n1 DEAT\n", False),
+                ("1 NAME Ana /Prueba/\n1 SEX F\n1 BIRT\n2 DATE 1950\n1 DEAT\n2 DATE 2020\n", False),
+            ):
+                (d / "arbol.ged").write_text(
+                    "0 HEAD\n1 GEDC\n2 VERS 7.0\n1 CHAR UTF-8\n0 @I1@ INDI\n" + cuerpo +
+                    "0 TRLR\n", encoding="utf-8")
+                errores = verificar(d / "arbol.ged", d / "f.json")
+                self.assertEqual(any("RESN" in e for e in errores), espera_error, (cuerpo, errores))
+            # con RESN pasa el caso sin cota
+            (d / "arbol.ged").write_text(
+                "0 HEAD\n1 GEDC\n2 VERS 7.0\n1 CHAR UTF-8\n0 @I1@ INDI\n"
+                "1 NAME Ana /Prueba/\n1 SEX F\n1 RESN privacy\n1 DEAT\n0 TRLR\n",
+                encoding="utf-8")
+            self.assertEqual(verificar(d / "arbol.ged", d / "f.json"), [])
+
     def test_cota_por_hijo_antiguo_no_es_vivo(self):
         from gedcom import Arbol, Familia, Persona, es_vivo
         abuelo = Persona(id="@I1@", nombre="Sin fecha", fams=["@F1@"])

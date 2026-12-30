@@ -146,6 +146,7 @@ class Persona:
     sexo: str = ""
     nacimiento: str = ""
     defuncion: str = ""
+    fallecido: bool = False             # hay `1 DEAT` (con o sin `2 DATE`; `1 DEAT Y` cuenta)
     famc: list[Enlace] = field(default_factory=list)
     fams: list[str] = field(default_factory=list)
     fuentes: list[str] = field(default_factory=list)
@@ -238,6 +239,7 @@ def cargar(ruta: str | Path) -> Arbol:
                     p.fuentes_nacimiento = [x.valor for x in h.hijos
                                             if x.tag == "SOUR" and x.valor]
                 elif h.tag == "DEAT":
+                    p.fallecido = True          # `1 DEAT` / `1 DEAT Y`: fallecida, fecha tal vez desconocida
                     d = h.primero("DATE")
                     p.defuncion = d.valor if d else ""
                     pl = h.primero("PLAC")
@@ -365,13 +367,21 @@ def anio_nacimiento_cota(p: Persona, arbol: "Arbol | None" = None) -> int | None
 
 def es_vivo(p: Persona, arbol: "Arbol | None" = None, anio_ref: int | None = None,
             max_anios: int = ANIOS_VIVOS) -> bool:
-    """¿Debe presumirse viva? Fail-closed: sin fecha de defunción y sin datos para situar
-    el nacimiento antes del límite de `max_anios` años, se presume viva.
-    Una fecha de defunción (cualquiera) basta para no presuponerla viva."""
+    """¿Hay que tratarla como viva/privada (y exigir `1 RESN privacy`)? Fail-closed.
+
+    - Con una fecha de defunción parseable (`2 DATE`) no se presume viva.
+    - `1 DEAT` o `1 DEAT Y` sin fecha significan «fallecida, fecha desconocida»
+      (`Persona.fallecido`): la privacidad se decide con la otra cota documentada
+      (nacimiento propio o descendiente datado menos 12 años por generación). Si esa cota
+      la sitúa hace más de `max_anios` (110) años, no se presume viva; si es reciente
+      (dentro de 110 años) o no hay cota, se trata como viva/privada: no se puede
+      demostrar que muriera hace más de 110 años.
+    - Sin `DEAT` y sin datos para situar el nacimiento, se presume viva (regla 10).
+    """
     if (p.defuncion or "").strip():
         return False
     ref = anio_ref if anio_ref is not None else date.today().year
     cota = anio_nacimiento_cota(p, arbol)
     if cota is None:
-        return True
+        return True                     # sin cota: ni viva ni fallecida sin fecha se sitúan
     return cota > ref - max_anios

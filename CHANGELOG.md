@@ -6,6 +6,12 @@ entrada coincide con la etiqueta (`git tag`) y con la *release* de GitHub.
 
 ## [Unreleased]
 
+- **H-09 (auditoría) — `1 DEAT` y `1 DEAT Y` son fallecida sin fecha conocida**:
+  `gedcom.py` marca `Persona.fallecido` siempre que hay `DEAT` (con o sin `2 DATE`); `es_vivo()`
+  documenta la regla: sin fecha de defunción, la privacidad se decide con la cota de
+  nacimiento o descendientes; si es reciente o no hay cota, se trata como privada y `verify.py`
+  exige `1 RESN privacy` (una nacida hace más de 110 años con `DEAT` sin fecha no la necesita).
+  `docs/PRIVACIDAD.md` recoge el criterio. 2 pruebas (`TestVivos` → 194).
 - **H-08 (auditoría) — reciprocidad `FAMC`↔`CHIL` y `FAMS`↔`HUSB`/`WIFE`, y `SOUR` vital
   declarada**: `verify.py` falla si una persona declara `FAMC @F@` y `@F@` no la lista en
   `CHIL`, si una familia lista `CHIL` sin `FAMC` recíproco, si alguien declara `FAMS` sin ser
