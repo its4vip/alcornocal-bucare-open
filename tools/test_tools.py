@@ -172,6 +172,42 @@ class TestPuerta(Base):
         self.assertTrue(any("anterior al nacimiento" in e for e in self.errores(texto)))
 
 
+class TestEdadAvisos(Base):
+    """H-10: edad parental 71–80 y nacimiento el año siguiente a la defunción: aviso, no error."""
+
+    def _texto(self, nace_padre, muere_padre, nace_hijo):
+        return ged(
+            "0 @I1@ INDI\n1 NAME Padre /Mayor/\n1 SEX M\n1 BIRT\n2 DATE " + nace_padre +
+            "\n1 DEAT\n2 DATE " + muere_padre + "\n1 FAMS @F1@\n",
+            "0 @I2@ INDI\n1 NAME Hijo /Tardio/\n1 SEX M\n1 BIRT\n2 DATE " + nace_hijo +
+            "\n1 DEAT\n2 DATE 2020\n1 FAMC @F1@\n2 _CONF PROVISIONAL\n2 SOUR @S1@\n",
+            "0 @F1@ FAM\n1 HUSB @I1@\n1 CHIL @I2@\n", FUENTE)
+
+    def test_padre_de_71_avisa_y_pasa(self):
+        avisos = []
+        errores = verificar(self.escribir(self._texto("1860", "1940", "1931")), self.fuentes, avisos)
+        self.assertEqual(errores, [])
+        self.assertTrue(any("71 años" in a for a in avisos), avisos)
+
+    def test_hijo_al_ano_siguiente_de_la_defuncion_avisa_y_pasa(self):
+        avisos = []
+        errores = verificar(self.escribir(self._texto("1870", "1940", "1941")), self.fuentes, avisos)
+        self.assertEqual(errores, [])
+        self.assertTrue(any("al año siguiente" in a for a in avisos), avisos)
+
+    def test_padre_de_81_es_error(self):
+        errores = self.errores(self._texto("1860", "1950", "1941"))
+        self.assertTrue(any("81 años" in e and "imposible" in e for e in errores), errores)
+
+    def test_hijo_dos_anos_despues_de_la_defuncion_es_error(self):
+        errores = self.errores(self._texto("1860", "1940", "1942"))
+        self.assertTrue(any("después de morir" in e for e in errores), errores)
+
+    def test_padre_de_11_es_error(self):
+        errores = self.errores(self._texto("1930", "1990", "1941"))
+        self.assertTrue(any("11 años" in e and "imposible" in e for e in errores), errores)
+
+
 class TestPrivacidad(Base):
     VIVO = ("0 @I3@ INDI\n1 NAME Hijo /Vivo/\n1 SEX M\n1 BIRT\n2 DATE 1940\n1 FAMC @F1@\n"
             "2 _CONF PROVISIONAL\n2 SOUR @S2@\n")

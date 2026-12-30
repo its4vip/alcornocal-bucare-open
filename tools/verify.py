@@ -17,8 +17,10 @@ Comprueba:
      la del descendiente (hijo, nieto…) con fechas, menos 12 años por generación; sin datos
      suficientes se presume viva
   4. ciclos (nadie es su propio antepasado)
-  5. fechas imposibles (defunción antes del nacimiento, edad de los padres <12 o >70,
-     hijo nacido después de morir el padre/madre)
+  5. fechas imposibles: defunción anterior al nacimiento; edad del padre/madre al nacer el
+     hijo <12 (error) o >80 (error; 71–80 es aviso); hijo nacido más de un año después de
+     morir el padre/madre (error; el año siguiente es aviso). Los avisos se imprimen y no
+     cambian la salida 0
   6. cobertura negativa (si `cobertura_busquedas.json` existe junto al GEDCOM):
      valida el registro con `tools/cobertura_negativa.py`
   7. homónimos (si `homonimos.json` existe junto al GEDCOM): valida el ledger con
@@ -49,6 +51,8 @@ from gedcom import (  # noqa: E402
 )
 
 RAIZ = Path(__file__).resolve().parent.parent
+EDAD_MAXIMA_PADRE = 80     # >80: error; 71–80: aviso (edad documentable, poco usual)
+EDAD_AVISO_PADRE = 70      # por encima de 70: aviso
 
 
 def _ids_duplicados(ruta: Path) -> list[str]:
@@ -62,8 +66,13 @@ def _ids_duplicados(ruta: Path) -> list[str]:
     return dup
 
 
-def verificar(ruta: Path, fuentes_json: Path | None = None) -> list[str]:
+def verificar(ruta: Path, fuentes_json: Path | None = None,
+              avisos: list[str] | None = None) -> list[str]:
+    """Devuelve la lista de errores (vacía = pasa). Si se pasa `avisos` (lista), se le
+    añaden las advertencias: edad parental 71–80 años y nacimiento el año siguiente a la
+    defunción del padre/madre. Los avisos no son errores y no cambian la salida."""
     errores: list[str] = []
+    avisos = avisos if avisos is not None else []
     arbol = cargar(ruta)
     tipos: dict[str, str] = {}
     fichas: dict[str, dict] = {}
@@ -283,13 +292,25 @@ def verificar(ruta: Path, fuentes_json: Path | None = None) -> list[str]:
                 pn, pd = anio(pa.nacimiento), anio(pa.defuncion)
                 if pn:
                     edad = hn - pn
-                    if edad < 12 or edad > 70:
+                    if edad < EDAD_MINIMA_PADRE or edad > EDAD_MAXIMA_PADRE:
                         errores.append(
                             f"{h.id}: nace en {hn} y su padre/madre {padre_id} "
                             f"tiene {edad} años (imposible)"
                         )
+                    elif edad > EDAD_AVISO_PADRE:
+                        avisos.append(
+                            f"{h.id}: nace en {hn} y su padre/madre {padre_id} tiene {edad} "
+                            f"años (aviso: poco usual; se admite hasta {EDAD_MAXIMA_PADRE})"
+                        )
                 if pd and hn > pd:
-                    errores.append(f"{h.id}: nace en {hn} después de morir {padre_id} ({pd})")
+                    if hn == pd + 1:
+                        avisos.append(
+                            f"{h.id}: nace en {hn}, al año siguiente de morir {padre_id} ({pd})"
+                        )
+                    else:
+                        errores.append(
+                            f"{h.id}: nace en {hn} después de morir {padre_id} ({pd})"
+                        )
 
     # 6. Cobertura negativa: si el registro está junto al GEDCOM, debe ser válido
     cob = ruta.parent / "cobertura_busquedas.json"
@@ -312,13 +333,16 @@ def main() -> int:
         fuentes = Path(args[i + 1])
         del args[i:i + 2]
     ruta = Path(args[0]) if args else RAIZ / "data" / "arbol.ged"
-    errores = verificar(ruta, fuentes)
+    avisos: list[str] = []
+    errores = verificar(ruta, fuentes, avisos)
+    for a in avisos:
+        print(f"  · aviso: {a}")
     if errores:
         print(f"✗ {ruta.name}: {len(errores)} problema(s)")
         for e in errores:
             print("  -", e)
         return 1
-    print(f"✓ {ruta.name}: sin problemas")
+    print(f"✓ {ruta.name}: sin problemas" + (f" ({len(avisos)} aviso(s))" if avisos else ""))
     return 0
 
 

@@ -6,6 +6,12 @@ entrada coincide con la etiqueta (`git tag`) y con la *release* de GitHub.
 
 ## [Unreleased]
 
+- **H-10 (auditoría) — edad parental 71–80 y nacimiento el año siguiente a la defunción:
+  aviso, no error**: `verify.py` mantiene error para edad <12 y >80 (`EDAD_MAXIMA_PADRE`),
+  avisa entre 71 y 80 (`EDAD_AVISO_PADRE`), avisa si el hijo nace el año siguiente a la
+  defunción del padre/madre y sigue siendo error si nace dos o más años después. Los avisos
+  se imprimen (no cambian la salida 0) y se pueden recoger con `verificar(..., avisos=[])`.
+  5 pruebas (`TestEdadAvisos` → 199).
 - **H-09 (auditoría) — `1 DEAT` y `1 DEAT Y` son fallecida sin fecha conocida**:
   `gedcom.py` marca `Persona.fallecido` siempre que hay `DEAT` (con o sin `2 DATE`); `es_vivo()`
   documenta la regla: sin fecha de defunción, la privacidad se decide con la cota de
