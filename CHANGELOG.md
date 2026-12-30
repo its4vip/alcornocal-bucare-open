@@ -6,6 +6,11 @@ entrada coincide con la etiqueta (`git tag`) y con la *release* de GitHub.
 
 ## [Unreleased]
 
+- **H-14 (auditoría) — pruebas de rama y de PDF separadas**: `test_rama_cli_y_pdf` se
+  parte en `test_rama_cli_informe_y_publico_sin_navegador` (md/html y salida 2 de `--publico`,
+  sin lanzar Chrome) y `test_rama_cli_pdf_cuando_hay_navegador` (se salta si no hay Edge/Chrome;
+  si lo hay, falla cuando el PDF no aparece o está vacío). `--pdf` sigue siendo opcional y no
+  cambia la salida 0 del comando. 2 pruebas en lugar de 1.
 - **H-13 (auditoría) — escape de `'` en el sitio, CSP y pines de CI**: `esc()` del sitio
   escapa también la comilla simple (`&#39;`) para los atributos con comillas simples de
   `tiempo.js`; `sitio.py --edicion web` escribe en `_headers` una CSP cerrada del mismo origen

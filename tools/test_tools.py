@@ -1404,24 +1404,28 @@ class TestInformeRama(unittest.TestCase):
         with self.assertRaises(reporte.PrivadaError):
             self._md("@I1@", publico=True)
 
-    def test_rama_cli_y_pdf(self):
+    def test_rama_cli_informe_y_publico_sin_navegador(self):
         salida = self.dir / "out"
         rc = reporte.main(["rama", "--raiz", "@I1@", "--hasta", "2", "--formato", "todos",
-                           "--base", str(self.base), "--salida", str(salida), "--fecha", "2026-12-25"])
+                           "--base", str(self.base), "--salida", str(salida),
+                           "--fecha", "2026-12-25"])
         self.assertEqual(rc, 0)
         self.assertTrue((salida / "rama-i1.md").exists())
         self.assertTrue((salida / "rama-i1.html").exists())
         self.assertEqual(reporte.main(["rama", "--raiz", "@I1@", "--base", str(self.base),
                                        "--publico", "--salida", str(salida)]), 2)
-        import os
-        if not os.environ.get("CI"):                 # en CI no se lanza el navegador headless
-            rc = reporte.main(["rama", "--raiz", "@I1@", "--hasta", "1", "--pdf",
-                               "--base", str(self.base), "--salida", str(salida),
-                               "--fecha", "2026-12-25"])
-            self.assertEqual(rc, 0)                  # --pdf es opcional: sale 0 aunque no haya navegador
-            pdf = salida / "rama-i1.pdf"
-            if pdf.exists():
-                self.assertGreater(pdf.stat().st_size, 0)
+
+    def test_rama_cli_pdf_cuando_hay_navegador(self):
+        if not reporte._navegador():
+            self.skipTest("sin Edge/Chrome: el PDF es opcional y esta prueba no aplica")
+        salida = self.dir / "out_pdf"
+        rc = reporte.main(["rama", "--raiz", "@I1@", "--hasta", "1", "--pdf",
+                           "--base", str(self.base), "--salida", str(salida),
+                           "--fecha", "2026-12-25"])
+        self.assertEqual(rc, 0)
+        pdf = salida / "rama-i1.pdf"
+        self.assertTrue(pdf.exists(), "hay navegador pero no se generó el PDF")
+        self.assertGreater(pdf.stat().st_size, 0)
 
 
 class TestVivos(unittest.TestCase):
