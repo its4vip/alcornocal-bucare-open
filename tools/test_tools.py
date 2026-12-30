@@ -332,6 +332,76 @@ class TestReportePublico(Base):
                         res["fugas"])
 
 
+class TestSitioPrivacidad(Base):
+    """H-05: el sitio público no copia preguntas/búsquedas/ledger que nombren a una persona RESN."""
+
+    def _base(self):
+        base = self.dir / "base"
+        (base / "data").mkdir(parents=True)
+        (base / "investigacion").mkdir(parents=True)
+        (base / "data" / "arbol.ged").write_text(
+            "0 HEAD\n1 GEDC\n2 VERS 7.0\n1 CHAR UTF-8\n"
+            "0 @I1@ INDI\n1 NAME Ana /Privada/\n1 SEX F\n1 RESN privacy\n1 BIRT\n2 DATE 1980\n"
+            "0 @I2@ INDI\n1 NAME Luis /Publico/\n1 SEX M\n1 BIRT\n2 DATE 1900\n"
+            "1 DEAT\n2 DATE 1970\n0 TRLR\n", encoding="utf-8")
+        (base / "data" / "fuentes.json").write_text(
+            '{"tipos": [], "fuentes": {}}', encoding="utf-8")
+        (base / "data" / "grupos.json").write_text('{"grupos": []}', encoding="utf-8")
+        (base / "data" / "raiz.txt").write_text("@I1@", encoding="utf-8")
+        (base / "data" / "cobertura_busquedas.json").write_text(
+            '{"busquedas": ['
+            '{"id": "C01", "fecha": "2026-12-01", "personas": ["I1"], '
+            '"objetivo": "Hallar la partida de Ana Privada", "estado": "abierta"}, '
+            '{"id": "C02", "fecha": "2026-12-01", "personas": ["I2"], '
+            '"objetivo": "Hallar el acta de Luis", "control": "CONTROL-COB-42", '
+            '"estado": "abierta"}]}', encoding="utf-8")
+        (base / "data" / "homonimos.json").write_text(
+            '{"homonimos": ['
+            '{"id": "H01", "nombre": "Homónimo de @I1@", "nuestro_id": "@I2@", '
+            '"decision": "descartado", "evidencia_que_desempata": "x", "fecha": "2026-12-01"}, '
+            '{"id": "H02", "nombre": "Homónimo de Luis /Publico/", "nuestro_id": "@I2@", '
+            '"decision": "descartado", "evidencia_que_desempata": "CONTROL-HOM-7", '
+            '"fecha": "2026-12-01"}]}', encoding="utf-8")
+        (base / "investigacion" / "preguntas.md").write_text(
+            "## Q-01 · ¿Quién era @I1@? — `ABIERTA`\n"
+            "- **Siguiente paso**: preguntar por Ana Privada\n\n"
+            "## Q-02 · ¿Dónde nació Luis? — `ABIERTA`\n"
+            "- **Siguiente paso**: buscar en el archivo CONTROL-Q02\n", encoding="utf-8")
+        return base
+
+    def test_recolectar_publico_filtra_textos_que_nombran_resn(self):
+        import sitio
+        base = self._base()
+        pub = sitio.recolectar(base, publico=True, hoy="2026-12-27")
+        textos_q = " ".join(q["texto"] + " " + q["siguiente"] for q in pub["preguntas"])
+        self.assertNotIn("@I1@", textos_q)
+        self.assertNotIn("Ana", textos_q)
+        self.assertIn("CONTROL-Q02", textos_q)             # control: la búsqueda sí funciona
+        self.assertEqual([c["id"] for c in pub["cobertura"]], ["C02"])
+        self.assertIn("CONTROL-COB-42", str(pub["cobertura"]))
+        self.assertEqual([h["id"] for h in pub["homonimos"]], ["H02"])
+        self.assertIn("CONTROL-HOM-7", str(pub["homonimos"]))
+        # sin público, todo entra
+        priv = sitio.recolectar(base, publico=False, hoy="2026-12-27")
+        textos_priv = " ".join(q["texto"] + " " + q["siguiente"] for q in priv["preguntas"])
+        self.assertIn("@I1@", textos_priv)
+        self.assertEqual([c["id"] for c in priv["cobertura"]], ["C01", "C02"])
+        self.assertEqual([h["id"] for h in priv["homonimos"]], ["H01", "H02"])
+
+    def test_verify_workflow_genera_sitio_web_y_chequea_artefacto(self):
+        wf = (TOOLS.parent / ".github" / "workflows" / "verify.yml").read_text(encoding="utf-8")
+        self.assertIn("python tools/sitio.py --edicion web", wf)
+        self.assertIn("python tools/chequeo_artefacto.py sitio/web", wf)
+
+    def test_ejemplo_publico_pasa_chequeo_actual(self):
+        import sitio
+        import chequeo_artefacto
+        out = self.dir / "web" / "index.html"
+        sitio.generar_sitio(TOOLS.parent, hoy="2026-12-26", edicion="web",
+                            salida=out, datos_json=out.parent / "datos.json")
+        self.assertEqual(chequeo_artefacto.revisar(out.parent, TOOLS.parent), [])
+
+
 class TestNotasPrivadas(Base):
     """H-02: toda nota `privado:` (cualquier nivel, persona o familia) sale fuera del export."""
 

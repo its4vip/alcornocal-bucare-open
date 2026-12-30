@@ -399,6 +399,51 @@ def _relato(personas: dict, familias: dict, homonimos: list, preguntas: list, pi
     return paradas
 
 
+def _referencias_privadas(arbol, publico: bool) -> list[str]:
+    """Términos que delatan a una persona `RESN`: su id (con o sin @) y su nombre.
+
+    Para el nombre se usan el nombre completo sin barras y sus dos primeras palabras
+    (`Nombre Apellido`), no el apellido suelto: el apellido se comparte con personas
+    públicas y filtrar por él tiraría preguntas legítimas.
+    """
+    if not publico:
+        return []
+    terminos: list[str] = []
+    for pid, persona in arbol.personas.items():
+        if not privada(persona):
+            continue
+        num = pid.strip("@")
+        for v in (pid, num):
+            if v and v not in terminos:
+                terminos.append(v)
+        nombre = (persona.nombre or "").strip()
+        if nombre:
+            for v in (nombre, " ".join(nombre.split()[:2])):
+                if len(v) >= 4 and v not in terminos:
+                    terminos.append(v)
+    return terminos
+
+
+def _nombra_privado(valor, terminos: list[str]) -> bool:
+    """¿Algún texto de `valor` (str, lista o dict) menciona un término privado?"""
+    if not terminos:
+        return False
+    if isinstance(valor, dict):
+        return any(_nombra_privado(v, terminos) for v in valor.values())
+    if isinstance(valor, (list, tuple, set)):
+        return any(_nombra_privado(v, terminos) for v in valor)
+    texto = str(valor or "")
+    for term in terminos:
+        if term.startswith("@") or term.startswith("I") and term[1:].isdigit():
+            # id: como palabra (no confundir I1 con I10) con o sin @
+            patron = r"(?<![A-Za-z0-9])@?" + re.escape(term.strip("@")) + r"@?(?![A-Za-z0-9])"
+            if re.search(patron, texto):
+                return True
+        elif term.lower() in texto.lower():
+            return True
+    return False
+
+
 def recolectar(base: Path, publico: bool = True, hoy: str | None = None) -> dict:
     """Construye el diccionario de datos del sitio (personas, familias, fuentes, lugares,
     grupos, preguntas, cobertura, homónimos, pistas)."""
@@ -518,22 +563,34 @@ def recolectar(base: Path, publico: bool = True, hoy: str | None = None) -> dict
                      for pid, p in personas.items() for e in p["famc"]
                      if e["conf"] == "PROVISIONAL"]
 
-    # Preguntas, cobertura negativa y ledger de homónimos (visibles)
-    preguntas = leer_preguntas(base / "investigacion" / "preguntas.md")
-    cobertura = [{"id": b.get("id", ""), "fecha": b.get("fecha", ""),
-                  "personas": b.get("personas", []), "objetivo": b.get("objetivo", ""),
-                  "archivo": b.get("archivo", ""), "resultado": b.get("resultado", ""),
-                  "control": b.get("control", ""), "estado": b.get("estado", "")}
-                 for b in cob]
+    # Preguntas, cobertura negativa y ledger de homónimos (visibles). En modo público
+    # nada que nombre a una persona RESN (id o nombre) entra en el sitio.
+    privados_txt = _referencias_privadas(arbol, publico)
+    preguntas = [q for q in leer_preguntas(base / "investigacion" / "preguntas.md")
+                 if not (publico and (_nombra_privado(q.get("texto", ""), privados_txt)
+                                      or _nombra_privado(q.get("siguiente", ""), privados_txt)
+                                      or _nombra_privado(q.get("bloque", ""), privados_txt)))]
+    cobertura = []
+    for b in cob:
+        item = {"id": b.get("id", ""), "fecha": b.get("fecha", ""),
+                "personas": b.get("personas", []), "objetivo": b.get("objetivo", ""),
+                "archivo": b.get("archivo", ""), "resultado": b.get("resultado", ""),
+                "control": b.get("control", ""), "estado": b.get("estado", "")}
+        if publico and _nombra_privado(item, privados_txt):
+            continue
+        cobertura.append(item)
     homonimos = []
     for h in hom:
         nid = _norm_id(h.get("nuestro_id", ""))
         if nid and nid not in personas:
             continue
-        homonimos.append({"id": h.get("id", ""), "nombre": h.get("nombre", ""),
-                          "nuestro_id": nid, "decision": h.get("decision", ""),
-                          "evidencia_que_desempata": h.get("evidencia_que_desempata", ""),
-                          "fecha": h.get("fecha", ""), "homonimo": h.get("homonimo", {})})
+        item = {"id": h.get("id", ""), "nombre": h.get("nombre", ""),
+                "nuestro_id": nid, "decision": h.get("decision", ""),
+                "evidencia_que_desempata": h.get("evidencia_que_desempata", ""),
+                "fecha": h.get("fecha", ""), "homonimo": h.get("homonimo", {})}
+        if publico and _nombra_privado(item, privados_txt):
+            continue
+        homonimos.append(item)
 
     grupos_vis = []
     for g in grupos:

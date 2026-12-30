@@ -200,6 +200,12 @@ python tools/chequeo_artefacto.py sitio/web   # falla si el artefacto filtra pri
   Copia literales personas, familias y fuentes citadas (conserva `_CONF`, `_BASIS`,
   notas, eventos y `1 RESN privacy`: **no redacta**), escribe `arbol.ged` +
   `fuentes.json` + `INFORME.md` en `export/raiz/` y valida con `verify.py`.
+- **Sitio público y comprobación en CI**: el workflow `verify.yml` genera la edición web
+  (`python tools/sitio.py --edicion web`) y pasa `python tools/chequeo_artefacto.py sitio/web`
+  (busca ids/nombres de personas `RESN`, texto de transcripciones, tokens del canario, `fetch(` o
+  cargas remotas). La **edición archivo** (`python tools/sitio.py`) se genera a mano y no la
+  chequea la CI. En modo público, `recolectar()` no copia preguntas, cobertura negativa ni
+  filas del ledger que nombren a una persona `RESN` (id o nombre).
 
 - **`sitio.py`** (solo stdlib) lee `data/` y escribe el sitio. **Dos ediciones**:
   - `archivo` (defecto): un único `sitio/index.html` **autónomo** (CSS, datos y JS

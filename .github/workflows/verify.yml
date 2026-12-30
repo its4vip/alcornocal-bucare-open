@@ -26,5 +26,9 @@ jobs:
         run: |
           python tools/exportar_publico.py
           python tools/verify.py export/arbol.ged --fuentes export/fuentes.json
+      - name: Edición web pública y chequeo del artefacto (sin fugas)
+        run: |
+          python tools/sitio.py --edicion web
+          python tools/chequeo_artefacto.py sitio/web
       - name: Tabla de cobertura
         run: python tools/cobertura.py

@@ -6,6 +6,13 @@ entrada coincide con la etiqueta (`git tag`) y con la *release* de GitHub.
 
 ## [Unreleased]
 
+- **H-05 (auditoría) — sitio público sin preguntas/búsquedas que nombren a personas `RESN`
+  y chequeo del artefacto en `verify.yml`**: en modo público `recolectar()` omite preguntas
+  (texto, bloque, siguiente paso), búsquedas negativas y filas del ledger que contengan el
+  id o el nombre (`Nombre Apellido`) de una persona `RESN`; el modo `--privado` los conserva.
+  `.github/workflows/verify.yml` genera `sitio/web` y pasa `chequeo_artefacto.py` en cada
+  push/PR. `FLUJO` aclara que CI verifica la edición web (no la archivo). 3 pruebas
+  (`TestSitioPrivacidad` → 178) con token de control.
 - **H-04 (auditoría) — `pii_check.py --history` falla si no leyó la historia**:
   `escanear_historia()` lanza `HistoriaNoLeida` si `git log` no se puede ejecutar, da error o
   agota el tiempo; `main()` con `--history` devuelve **2** con un mensaje que dice que la
