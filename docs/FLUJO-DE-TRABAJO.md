@@ -202,7 +202,7 @@ python tools/chequeo_artefacto.py sitio/web   # falla si el artefacto filtra pri
   `fuentes.json` + `INFORME.md` en `export/raiz/` y valida con `verify.py`.
 - **Sitio público y comprobación en CI**: el workflow `verify.yml` genera la edición web
   (`python tools/sitio.py --edicion web`) y pasa `python tools/chequeo_artefacto.py sitio/web`
-  (busca ids/nombres de personas `RESN`, texto de transcripciones, tokens del canario, `fetch(` o
+  (busca ids/nombres de personas `RESN`, texto de transcripciones, tokens del canario, `fetch` o
   cargas remotas). La **edición archivo** (`python tools/sitio.py`) se genera a mano y no la
   chequea la CI. En modo público, `recolectar()` no copia preguntas, cobertura negativa ni
   filas del ledger que nombren a una persona `RESN` (id o nombre).
