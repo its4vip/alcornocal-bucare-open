@@ -1005,7 +1005,7 @@ class TestNotasYNombre(Base):
             "1 NOTE otra nota\n"
             "1 NOTE primera linea\n2 CONT continuacion\n2 CONC pegada\n",
             "0 @I2@ INDI\n1 NAME Sin /Muro/\n1 SEX F\n1 BIRT\n2 DATE 1850\n1 DEAT\n2 DATE 1920\n"
-            "1 NOTE MURO de piedra en la pared\n"
+            "1 NOTE Habla de un muro de piedra en la pared\n"
             "1 NOTE nota posterior\n",
             FUENTE,
         )
