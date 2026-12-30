@@ -8,7 +8,8 @@ Qué hace:
   - Excluye las personas con `1 RESN privacy` (o confidential/private) y todas las
     referencias a ellas en las familias (HUSB/WIFE/CHIL) y en las personas (FAMS/FAMC).
   - Conserva una familia si le queda algún miembro; elimina solo las que quedan vacías.
-  - Omite las notas de persona que empiezan por el marcador `privado:`.
+  - Omite cualquier nota (`NOTE` o `_NOTE`, en cualquier nivel, de persona o de familia)
+    cuyo texto empiece por el marcador `privado:`, junto con sus líneas `CONT`/`CONC`.
   - Del catálogo `fuentes.json` exporta solo las fuentes citadas por lo que queda y vacía
     las rutas locales (`imagen`, `transcripcion`).
   - Escribe `arbol.ged`, `fuentes.json`, `INFORME.md` (y `salida/informe.json`).
@@ -55,9 +56,33 @@ def _xid(registro: list[str]) -> tuple[str | None, str | None]:
     return (m.group(1), m.group(2)) if m else (None, None)
 
 
+RE_NOTA = re.compile(r"^\s*\d+\s+(?:NOTE|_NOTE)(?:\s(.*))?$")
+RE_NOTAS_CONT = re.compile(r"^\s*\d+\s+(?:CONT|CONC)(?:\s.*)?$")
+
+
 def _nota_privada(linea: str) -> bool:
-    m = re.match(r"^1\s+(?:NOTE|_NOTE)\s+(.*)$", linea)
+    m = re.match(r"^\d+\s+(?:NOTE|_NOTE)\s+(.*)$", linea)
     return bool(m) and m.group(1).strip().lower().startswith(MARCA_PRIVADA)
+
+
+def _sin_notas_privadas(registro: list[str]) -> list[str]:
+    """Quita las notas que empiezan por `privado:` (NOTE/_NOTE a cualquier nivel) y las
+    líneas CONT/CONC que las continúan. Deja intactas las demás notas y sus CONT/CONC."""
+    salida: list[str] = []
+    saltando = False
+    for linea in registro:
+        m = RE_NOTA.match(linea)
+        if m:
+            saltando = (m.group(1) or "").strip().lower().startswith(MARCA_PRIVADA)
+            if not saltando:
+                salida.append(linea)
+            continue
+        if saltando:
+            if RE_NOTAS_CONT.match(linea):
+                continue
+            saltando = False
+        salida.append(linea)
+    return salida
 
 
 def exportar(ged: Path, fuentes_json: Path, salida: Path, hoy: str | None = None) -> dict:
@@ -96,6 +121,7 @@ def exportar(ged: Path, fuentes_json: Path, salida: Path, hoy: str | None = None
             if m and m.group(2) in privadas:
                 continue
             nuevas.append(linea)
+        nuevas = _sin_notas_privadas(nuevas)
         if any(RE_FAM_MIEMBRO.match(x) for x in nuevas[1:]):
             fam_kept.append(nuevas)
         else:
@@ -116,15 +142,12 @@ def exportar(ged: Path, fuentes_json: Path, salida: Path, hoy: str | None = None
                 if m_fam and m_fam.group(2) in familias_eliminadas:
                     saltar = True
                     continue
-                if _nota_privada(linea):
-                    saltar = True
-                    continue
             elif saltar and linea.startswith("2 "):
                 continue
             elif not linea.startswith(" "):
                 saltar = False
             nuevas.append(linea)
-        indi_kept.append(nuevas)
+        indi_kept.append(_sin_notas_privadas(nuevas))
 
     # 3. Fuentes: solo las citadas por lo que queda
     referenciadas: set[str] = set()

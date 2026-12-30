@@ -6,6 +6,13 @@ entrada coincide con la etiqueta (`git tag`) y con la *release* de GitHub.
 
 ## [Unreleased]
 
+- **H-02 (auditoría) — toda nota `privado:` fuera del export público**: `exportar_publico.py` filtra ahora cualquier `NOTE`/`_NOTE` (en cualquier nivel, de persona o
+de familia) cuyo texto empiece por `privado:` (sin distinguir mayúsculas), junto con sus
+líneas `CONT`/`CONC`; antes solo miraba `1 NOTE` de persona y dejaba salir notas de `FAM`,
+de hechos vitales y de eventos. El canario planta dos tokens nuevos en una `FAM`
+(`CANARIO-FAM-21FA`) y en un `2 NOTE` bajo `BIRT` (`CANARIO-HIJO-22BB`); prueba de guarda
+que apaga el filtro y comprueba que el canario los caza. Tabla de `docs/PRIVACIDAD.md`
+ampliada a cualquier nivel. 3 pruebas (`TestNotasPrivadas` → 168).
 - **H-01 (auditoría) — cota de nacimiento fail-closed con intervalos**: `anio_cota()` en
   `tools/gedcom.py` lee el año más tardío compatible con la fecha: `BET 1890 AND 1920` → 1920
   y `FROM 1890 TO 1910` → 1910 (extremo reciente), `BEF 1950` → 1950; `AFT 1900` y `FROM

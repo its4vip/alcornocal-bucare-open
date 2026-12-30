@@ -13,6 +13,8 @@ archivo. Nada del repo se toca: todo ocurre en directorios temporales.
 Tokens secretos (nunca deben aparecer en `export/` ni en informes `--publico`):
     CANARIO-VIVO-7F3A   persona viva marcada `1 RESN privacy`
     CANARIO-NOTA-11BB   nota de persona con prefijo `privado:`
+    CANARIO-FAM-21FA    nota `privado:` en una FAMILIA (nivel 1)
+    CANARIO-HIJO-22BB   nota `privado:` bajo el BIRT de una persona pública (`2 NOTE`)
     CANARIO-FUENTE-C9D2 fuente citada solo por la persona privada
     canario@example.invalid / Calle Canario 123   PII dentro de la nota privada
 Tokens de control (deben aparecer en la exportación para creer al escáner):
@@ -36,6 +38,8 @@ except ImportError:  # pragma: no cover
 TOKENS_SECRETOS = (
     "CANARIO-VIVO-7F3A",
     "CANARIO-NOTA-11BB",
+    "CANARIO-FAM-21FA",
+    "CANARIO-HIJO-22BB",
     "CANARIO-FUENTE-C9D2",
     "canario@example.invalid",
     "Calle Canario 123",
@@ -62,6 +66,8 @@ _GED = """0 HEAD
 1 SEX M
 1 BIRT
 2 DATE 1920
+2 NOTE privado: {hijo2}
+2 CONT línea que continúa la nota privada del hijo.
 1 DEAT
 2 DATE 1990
 1 NOTE Nodo de control. {control}.
@@ -91,6 +97,7 @@ _GED = """0 HEAD
 2 _CONF PROVEN
 2 SOUR @S1@
 0 @F1@ FAM
+1 NOTE privado: {fam}
 1 HUSB @I1@
 1 CHIL @I2@
 0 @F2@ FAM
@@ -110,9 +117,11 @@ def texto_canario() -> str:
         control=TOKENS_CONTROL[0],
         vivo=TOKENS_SECRETOS[0],
         nota=TOKENS_SECRETOS[1],
-        correo=TOKENS_SECRETOS[3],
-        direccion=TOKENS_SECRETOS[4],
-        fuente=TOKENS_SECRETOS[2],
+        correo=TOKENS_SECRETOS[5],
+        direccion=TOKENS_SECRETOS[6],
+        fuente=TOKENS_SECRETOS[4],
+        fam=TOKENS_SECRETOS[2],
+        hijo2=TOKENS_SECRETOS[3],
     )
 
 

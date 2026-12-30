@@ -33,7 +33,7 @@ que no debe publicarse) lleva:
     —`None`— y se presume viva, salvo que un descendiente datado dé una cota segura.
     `ABT 1900` usa el año escrito.
 - **Canario de fuga** (`python tools/canario.py`): construye en un directorio temporal un
-  árbol con secretos ficticios (una persona viva `RESN`, una nota `privado:`, una fuente que
+  árbol con secretos ficticios (una persona viva `RESN`, notas `privado:` en persona, familia y evento, una fuente que
   solo ella cita, un correo y una dirección), exporta, genera los informes públicos y
   comprueba que **ninguno** aparece en `export/` ni en ellos. Además exige que aparezca el
   token de control: si no apareciera, la búsqueda estaría mal, no el archivo (regla 5).
@@ -56,7 +56,7 @@ python tools/verify.py export/arbol.ged --fuentes export/fuentes.json
 | `HUSB`/`WIFE`/`CHIL` que las citan | se eliminan de la familia |
 | `FAMS`/`FAMC` de personas públicas hacia familias eliminadas | se eliminan con su `_CONF`/`SOUR`/`NOTE` |
 | familias que quedan sin ningún miembro | se eliminan; una familia con solo un cónyuge o solo hijos **se conserva** (conserva el vínculo) |
-| `1 NOTE privado: …` en personas | se omite esa nota (marcador `privado:`, sin distinguir mayúsculas) |
+| `NOTE privado: …` (o `_NOTE`) en cualquier nivel de una persona o de una familia, con sus `CONT`/`CONC` | se omite la nota completa (marcador `privado:`, sin distinguir mayúsculas) |
 | `fuentes.json` | solo las fuentes citadas por lo que queda; se vacían `imagen` y `transcripcion` (rutas locales) y las notas que empiecen por `privado:` |
 | salida | `export/arbol.ged`, `export/fuentes.json`, `export/INFORME.md`, `export/informe.json` |
 

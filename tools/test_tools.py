@@ -250,6 +250,63 @@ class TestPrivacidad(Base):
         self.assertTrue(any("RESN privacy" in e for e in self.errores(texto)))
 
 
+class TestNotasPrivadas(Base):
+    """H-02: toda nota `privado:` (cualquier nivel, persona o familia) sale fuera del export."""
+
+    def _arbol(self):
+        return ged(
+            "0 @I1@ INDI\n1 NAME Padre /Uno/\n1 SEX M\n1 BIRT\n2 DATE 1910\n1 DEAT\n"
+            "2 DATE 1980\n1 FAMS @F1@\n",
+            "0 @I2@ INDI\n1 NAME Madre /Uno/\n1 SEX F\n1 BIRT\n2 DATE 1912\n1 DEAT\n"
+            "2 DATE 1990\n1 FAMS @F1@\n",
+            "0 @I3@ INDI\n1 NAME Hija /Uno/\n1 SEX F\n1 BIRT\n2 DATE 1940\n"
+            "2 NOTE privado: TEL-HIJO-2NOTE\n2 CONT TEL-CONT-888\n"
+            "1 DEAT\n2 DATE 2020\n1 OCCU Jornalera\n2 NOTE privado: TEL-EVENTO\n"
+            "1 NOTE Público: jornalera\n1 FAMC @F1@\n2 _CONF PROVISIONAL\n2 SOUR @S1@\n",
+            "0 @F1@ FAM\n1 NOTE privado: TEL-FAM-999\n1 HUSB @I1@\n1 WIFE @I2@\n"
+            "1 CHIL @I3@\n",
+            FUENTE,
+        )
+
+    def test_notas_privadas_familia_y_eventos_no_salen(self):
+        ruta = self.escribir(self._arbol())
+        out = self.dir / "exp"
+        exportar(ruta, self.fuentes, out, hoy="2026-12-27")
+        texto = (out / "arbol.ged").read_text(encoding="utf-8")
+        for tok in ("TEL-FAM-999", "TEL-CONT-888", "TEL-HIJO-2NOTE", "TEL-EVENTO"):
+            self.assertNotIn(tok, texto)
+        self.assertNotIn("privado:", texto.lower())
+        self.assertIn("1 NOTE Público: jornalera", texto)      # nota pública intacta
+        self.assertEqual(verificar(out / "arbol.ged", out / "fuentes.json"), [])
+
+    def test_nota_privada_con_conc_y_mayusculas(self):
+        ruta = self.escribir(ged(
+            "0 @I1@ INDI\n1 NAME Ana /Prueba/\n1 SEX F\n1 BIRT\n2 DATE 1850\n1 DEAT\n"
+            "2 DATE 1920\n1 NOTE PRIVADO: TEL-OTRO-1\n2 CONC TEL-OTRO-2\n"
+            "1 NOTE Visible\n2 CONT sigue\n",
+            FUENTE,
+        ))
+        out = self.dir / "exp2"
+        exportar(ruta, self.fuentes, out, hoy="2026-12-27")
+        texto = (out / "arbol.ged").read_text(encoding="utf-8")
+        self.assertNotIn("TEL-OTRO", texto)
+        self.assertIn("1 NOTE Visible", texto)
+        self.assertIn("2 CONT sigue", texto)
+
+    def test_guardia_canario_detecta_fam_y_2note(self):
+        import canario
+        import exportar_publico
+        orig = exportar_publico._sin_notas_privadas
+        exportar_publico._sin_notas_privadas = lambda r: list(r)   # filtro desactivado
+        try:
+            res = canario.auditar(self.dir / "base", self.dir / "exp_canario")
+        finally:
+            exportar_publico._sin_notas_privadas = orig
+        tokens = {tok for _, tok in res["fugas"]}
+        self.assertIn("CANARIO-FAM-21FA", tokens)
+        self.assertIn("CANARIO-HIJO-22BB", tokens)
+
+
 class TestExportarGedcom(Base):
     """exportar_gedcom.py: GEDCOM del componente familiar de la persona raíz."""
 
