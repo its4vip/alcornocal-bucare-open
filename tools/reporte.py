@@ -657,7 +657,8 @@ def generar_persona(base: Path, pid: str, ged: Path | None = None, fuentes: Path
         doc.p("Ninguno.")
 
     # Notas
-    notas = [n for n in [p.nota] if n and not (publico and n.strip().lower().startswith("privado:"))]
+    notas = [n for n in (p.notas or ([p.nota] if p.nota else []))
+             if n and not (publico and n.strip().lower().startswith("privado:"))]
     doc.h2("Notas")
     if notas:
         for n in notas:

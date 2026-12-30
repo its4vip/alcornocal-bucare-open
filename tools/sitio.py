@@ -499,7 +499,8 @@ def recolectar(base: Path, publico: bool = True, hoy: str | None = None) -> dict
             eventos.append({"tipo": ev.tipo, "etiqueta": ev.etiqueta, "fecha": ev.fecha,
                             "lugar": ev.lugar, "fuentes": ev_fuentes,
                             "nota": "" if (publico and _privado_txt(ev.nota)) else ev.nota})
-        nota = "" if (publico and _privado_txt(p.nota)) else p.nota
+        notas_p = p.notas or ([p.nota] if p.nota else [])
+        nota = "\n".join(n for n in notas_p if n and not (publico and _privado_txt(n)))
         personas[pid] = {
             "id": pid, "nombre": p.nombre, "sexo": p.sexo,
             "nac": p.nacimiento, "defun": p.defuncion,

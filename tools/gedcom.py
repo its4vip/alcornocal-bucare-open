@@ -105,6 +105,17 @@ TAGS_EVENTO: dict[str, str] = {
 }
 
 
+def _texto_nota(nodo: Nodo) -> str:
+    """Texto de una nota con sus `CONT` (línea nueva) y `CONC` (concatena) hijos."""
+    partes = [nodo.valor]
+    for h in nodo.hijos:
+        if h.tag == "CONT":
+            partes.append("\n" + h.valor)
+        elif h.tag == "CONC":
+            partes.append(h.valor)
+    return "".join(partes).strip()
+
+
 def _evento(h: Nodo) -> Evento:
     """Lee un evento: `DATE`, `PLAC`, `SOUR`, `NOTE` y, en `EVEN`, `TYPE` como etiqueta.
     En etiquetas con valor (`1 OCCU Jornalero`) la etiqueta queda «Oficio: Jornalero»."""
@@ -124,7 +135,7 @@ def _evento(h: Nodo) -> Evento:
         fecha=d.valor if d else "",
         lugar=pl.valor if pl else "",
         fuentes=[x.valor for x in h.hijos if x.tag == "SOUR" and x.valor],
-        nota=nota.valor if nota else "",
+        nota=_texto_nota(nota) if nota else "",
     )
 
 
@@ -138,7 +149,9 @@ class Persona:
     famc: list[Enlace] = field(default_factory=list)
     fams: list[str] = field(default_factory=list)
     fuentes: list[str] = field(default_factory=list)
-    nota: str = ""
+    nota: str = ""                      # todas las notas unidas por saltos de línea
+    notas: list[str] = field(default_factory=list)      # cada `1 NOTE` (con CONT/CONC)
+    nombres_alt: list[str] = field(default_factory=list)  # `1 NAME` posteriores (variantes)
     resn: list[str] = field(default_factory=list)
     lugar_nacimiento: str = ""
     lugar_defuncion: str = ""
@@ -195,7 +208,7 @@ def _enlace(nodo_famc: Nodo) -> Enlace:
         elif h.tag == "SOUR":
             e.fuentes.append(h.valor)
         elif h.tag in ("NOTE", "_NOTE"):
-            e.nota = (e.nota + " " + h.valor).strip()
+            e.nota = (e.nota + " " + _texto_nota(h)).strip()
     return e
 
 
@@ -207,7 +220,11 @@ def cargar(ruta: str | Path) -> Arbol:
             p = Persona(id=r.xref)
             for h in r.hijos:
                 if h.tag == "NAME":
-                    p.nombre = h.valor.replace("/", "").replace("  ", " ").strip()
+                    nombre = h.valor.replace("/", "").replace("  ", " ").strip()
+                    if not p.nombre:
+                        p.nombre = nombre      # el primer NAME es el nombre principal
+                    elif nombre and nombre not in p.nombres_alt:
+                        p.nombres_alt.append(nombre)   # los siguientes, variantes
                 elif h.tag == "SEX":
                     p.sexo = h.valor
                 elif h.tag == "BIRT":
@@ -227,7 +244,10 @@ def cargar(ruta: str | Path) -> Arbol:
                 elif h.tag == "SOUR":
                     p.fuentes.append(h.valor)
                 elif h.tag == "NOTE":
-                    p.nota = h.valor
+                    texto = _texto_nota(h)
+                    if texto:
+                        p.notas.append(texto)
+                        p.nota = "\n".join(p.notas)
                 elif h.tag == "RESN":
                     p.resn = [x.strip().lower() for x in h.valor.split(",") if x.strip()]
                 elif h.tag in TAGS_EVENTO:

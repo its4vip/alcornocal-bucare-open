@@ -994,6 +994,55 @@ class TestFase3Cobertura(unittest.TestCase):
         self.assertIn("[x] cobertura negativa registrada y válida", out.getvalue())
 
 
+class TestNotasYNombre(Base):
+    """H-07: primer NAME principal, variantes conservadas, todas las NOTE con CONT/CONC."""
+
+    def _arbol(self):
+        return ged(
+            "0 @I1@ INDI\n1 NAME Primero /Uno/\n1 NAME Segundo /Dos/\n1 SEX M\n"
+            "1 BIRT\n2 DATE 1850\n1 DEAT\n2 DATE 1920\n"
+            "1 NOTE MURO: sin registros anteriores\n"
+            "1 NOTE otra nota\n"
+            "1 NOTE primera linea\n2 CONT continuacion\n2 CONC pegada\n",
+            "0 @I2@ INDI\n1 NAME Sin /Muro/\n1 SEX F\n1 BIRT\n2 DATE 1850\n1 DEAT\n2 DATE 1920\n"
+            "1 NOTE MURO de piedra en la pared\n"
+            "1 NOTE nota posterior\n",
+            FUENTE,
+        )
+
+    def test_primer_name_y_variantes(self):
+        arbol = cargar(self.escribir(self._arbol()))
+        p = arbol.personas["@I1@"]
+        self.assertEqual(p.nombre, "Primero Uno")
+        self.assertEqual(p.nombres_alt, ["Segundo Dos"])
+        self.assertEqual(arbol.personas["@I2@"].nombre, "Sin Muro")
+
+    def test_todas_las_notas_con_cont_y_conc(self):
+        import puerta_fase as pf
+        arbol = cargar(self.escribir(self._arbol()))
+        p = arbol.personas["@I1@"]
+        self.assertEqual(len(p.notas), 3)
+        self.assertEqual(p.notas[0], "MURO: sin registros anteriores")
+        self.assertIn("otra nota", p.nota)
+        self.assertIn("primera linea\ncontinuacionpegada", p.notas[2])
+        self.assertTrue(pf.es_muro(p))                    # MURO seguido de otra nota
+        self.assertFalse(pf.es_muro(arbol.personas["@I2@"]))  # solo «MURO de piedra…» no
+
+    def test_puerta_fase_justifica_hueco_con_muro_y_nota_posterior(self):
+        import puerta_fase as pf
+        texto = arbol_binario(5, muros_nivel={5: True})
+        texto = texto.replace(
+            "1 NOTE MURO: sin registros anteriores; búsqueda de control hecha",
+            "1 NOTE MURO: sin registros anteriores; búsqueda de control hecha\n"
+            "1 NOTE nota posterior que no tapa el muro")
+        ruta = self.escribir(texto, "m.ged")
+        arbol = cargar(ruta)
+        gens = pf.generaciones(arbol, "@I0_0@")
+        crit = pf.evaluar(arbol, gens, 3, True)
+        txt = [t for ok, t in crit if "huecos de gen 6" in t][0]
+        self.assertIn("64 justificados, 0 sin justificar", txt)
+
+
 class TestReportes(unittest.TestCase):
     """reporte.py: estado y anexo de fuentes (Markdown + HTML autocontenido)."""
 

@@ -48,8 +48,12 @@ NOMBRE_FASE = {
 
 
 def es_muro(p: Persona) -> bool:
-    """La persona declara un muro en su nota: `1 NOTE MURO: motivo…`."""
-    return p.nota.strip().upper().startswith("MURO")
+    """La persona declara un muro en alguna de sus notas: `1 NOTE MURO: motivo…`.
+
+    Basta con que una nota empiece por `MURO`; una nota posterior no oculta el muro.
+    """
+    notas = getattr(p, "notas", None) or ([p.nota] if p.nota else [])
+    return any(str(n).strip().upper().startswith("MURO") for n in notas)
 
 
 def generaciones(arbol: Arbol, raiz_id: str, max_gen: int = MAX_GEN) -> list[dict[str, str]]:

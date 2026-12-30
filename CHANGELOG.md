@@ -6,6 +6,13 @@ entrada coincide con la etiqueta (`git tag`) y con la *release* de GitHub.
 
 ## [Unreleased]
 
+- **H-07 (auditoría) — notas, `CONT`/`CONC`, muro y primer nombre completos**:
+  `gedcom.py` guarda en `Persona` el primer `1 NAME` como nombre principal y los siguientes
+  en `nombres_alt` (antes cada `NAME` pisaba al anterior); conserva **todas** las `1 NOTE`
+  en `notas` (y `nota` como texto unido) con sus `CONT` (nueva línea) y `CONC` (concatena),
+  igual en notas de enlace y de evento; `puerta_fase.es_muro()` es verdadero si **alguna**
+  nota empieza por `MURO` (una nota posterior ya no oculta el muro). El sitio y los informes
+  públicos filtran las notas `privado:` una a una. 3 pruebas (`TestNotasYNombre` → 185).
 - **H-06 (auditoría) — la fase 3 exige cobertura negativa válida junto al `--ged`**:
   `puerta_fase.py` valida `cobertura_busquedas.json` de la carpeta del GEDCOM indicado con
   `cobertura_negativa.validar()` (mismo criterio que `verify.py`); ausente o inválida es un
