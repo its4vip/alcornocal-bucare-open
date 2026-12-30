@@ -6,6 +6,13 @@ entrada coincide con la etiqueta (`git tag`) y con la *release* de GitHub.
 
 ## [Unreleased]
 
+- **H-06 (auditoría) — la fase 3 exige cobertura negativa válida junto al `--ged`**:
+  `puerta_fase.py` valida `cobertura_busquedas.json` de la carpeta del GEDCOM indicado con
+  `cobertura_negativa.validar()` (mismo criterio que `verify.py`); ausente o inválida es un
+  criterio fallido que devuelve salida 1 y el mensaje «llega en v0.4.0» desaparece. El
+  criterio entra en `evaluar(..., ok_cobertura=...)` y se imprime como uno más. 4 pruebas
+  (`TestFase3Cobertura` → 182): sin archivo, inválida, válida junto al `--ged` (y no vale la
+  de `data/` del repo si `--ged` apunta a otro sitio) y el ejemplo sigue sin pasar fase 3.
 - **H-05 (auditoría) — sitio público sin preguntas/búsquedas que nombren a personas `RESN`
   y chequeo del artefacto en `verify.yml`**: en modo público `recolectar()` omite preguntas
   (texto, bloque, siguiente paso), búsquedas negativas y filas del ledger que contengan el

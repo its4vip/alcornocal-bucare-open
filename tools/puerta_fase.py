@@ -11,7 +11,8 @@ Fase 2 · Documentación publicable (4 generaciones)
 Fase 3 · Escalado y publicación (6 generaciones)
     gen 1–5 al 100 % PROVEN (frontera PROVEN ≥ 5) · gen 6 con ≥ 50 % de los 64 puestos
     hallados y ningún hueco sin justificar · cada línea de abuelo (gen 2) llega a 4
-    generaciones con ≥ 50 % PROVEN · verify.py en verde · cobertura negativa registrada
+    generaciones con ≥ 50 % PROVEN · verify.py en verde · cobertura negativa registrada y
+    válida junto al GEDCOM (`cobertura_busquedas.json` en la carpeta de `--ged`)
 
 Un hueco de la generación n es un puesto de padre/madre que falta a una persona de gen n-1.
 Se justifica declarando un muro en esa persona:  `1 NOTE MURO: <motivo; búsqueda de control>`
@@ -137,7 +138,11 @@ def _linea_abuelo(arbol: Arbol, g2: str) -> tuple[bool, str]:
     )
 
 
-def evaluar(arbol: Arbol, gens: list[dict[str, str]], fase: int, ok_verify: bool) -> list[tuple[bool, str]]:
+def evaluar(arbol: Arbol, gens: list[dict[str, str]], fase: int, ok_verify: bool,
+            ok_cobertura: bool | None = None,
+            detalle_cobertura: str = "") -> list[tuple[bool, str]]:
+    """Criterios de una fase. En fase 3, si se pasa `ok_cobertura`, se añade el criterio de
+    cobertura negativa validada junto al GEDCOM (`detalle_cobertura` explica el fallo)."""
     crit: list[tuple[bool, str]] = []
     if fase == 1:
         for n, minimo in ((1, 100), (2, 100), (3, 80)):
@@ -163,6 +168,11 @@ def evaluar(arbol: Arbol, gens: list[dict[str, str]], fase: int, ok_verify: bool
         ))
         for g2 in sorted(gens[2]) if len(gens) > 2 else []:
             crit.append(_linea_abuelo(arbol, g2))
+        if ok_cobertura is not None:
+            txt = "cobertura negativa registrada y válida junto al GEDCOM (cobertura_busquedas.json)"
+            if not ok_cobertura and detalle_cobertura:
+                txt += f": {detalle_cobertura}"
+            crit.append((ok_cobertura, txt))
     crit.append((ok_verify, "verify.py en verde"))
     return crit
 
@@ -184,14 +194,14 @@ def tabla(gens: list[dict[str, str]], arbol: Arbol) -> str:
     return "\n".join(lineas)
 
 
-def main() -> int:
+def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description="Puerta de fase del árbol")
     ap.add_argument("--fase", type=int, choices=(1, 2, 3), default=2)
     ap.add_argument("--todas", action="store_true", help="evalúa las tres fases y sale 0 si pasa la 3")
     ap.add_argument("--ged", default=str(RAIZ / "data" / "arbol.ged"))
     ap.add_argument("--fuentes", default=str(RAIZ / "data" / "fuentes.json"))
     ap.add_argument("--raiz", default=None)
-    a = ap.parse_args()
+    a = ap.parse_args(argv)
 
     ruta = Path(a.ged)
     arbol = cargar(ruta)
@@ -214,20 +224,26 @@ def main() -> int:
     print(tabla(gens, arbol))
     print()
 
+    # Cobertura negativa: se valida el archivo que está junto al GEDCOM de --ged
+    cob = ruta.parent / "cobertura_busquedas.json"
+    if not cob.exists():
+        ok_cob, detalle_cob = False, f"no existe {cob.name} en {cob.parent}"
+    else:
+        from cobertura_negativa import validar as _validar_cob
+        errs_cob = _validar_cob(cob, ruta)
+        ok_cob = not errs_cob
+        detalle_cob = ("; ".join(errs_cob[:3]) + ("…" if len(errs_cob) > 3 else "")) if errs_cob else ""
+
     fases = [1, 2, 3] if a.todas else [a.fase]
     resultado = 0
     for fase in fases:
-        crit = evaluar(arbol, gens, fase, ok_verify)
+        crit = evaluar(arbol, gens, fase, ok_verify,
+                       ok_cobertura=(ok_cob if fase == 3 else None),
+                       detalle_cobertura=detalle_cob)
         fallan = [t for ok, t in crit if not ok]
         print(f"Fase {fase} — {NOMBRE_FASE[fase]}")
         for ok, txt in crit:
             print(f"  [{'x' if ok else ' '}] {txt}")
-        if fase == 3:
-            cob = RAIZ / COBERTURA
-            if not cob.exists():
-                print(f"  · aviso: cobertura negativa aún no registrada ({COBERTURA}; llega en v0.4.0)")
-            else:
-                print(f"  [x] cobertura negativa registrada ({COBERTURA})")
         if fallan:
             print(f"  → NO PASA: {len(fallan)} criterio(s) sin cumplir")
             resultado = resultado or 1

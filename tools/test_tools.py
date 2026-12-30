@@ -922,6 +922,80 @@ class TestCoberturaNegativa(unittest.TestCase):
         self.assertTrue(any(e.startswith("cobertura:") for e in errores), errores)
 
 
+class TestFase3Cobertura(unittest.TestCase):
+    """H-06: la fase 3 exige cobertura negativa válida junto al GEDCOM de --ged."""
+
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self.dir = Path(self._tmp.name)
+        self.fuentes = self.dir / "fuentes.json"
+        self.fuentes.write_text(json.dumps({"tipos": TIPOS, "fuentes": {
+            "@S1@": dict(FICHA_S1), "@S2@": {"tipo": "arbol_ajeno", "titulo": "Árbol"}}},
+            ensure_ascii=False), encoding="utf-8")
+        self.ged = self.dir / "arbol.ged"
+        self.ged.write_text(arbol_binario(6), encoding="utf-8")
+
+    def tearDown(self):
+        self._tmp.cleanup()
+
+    def _run(self):
+        import contextlib
+        import io
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(out):
+            rc = pf.main(["--fase", "3", "--ged", str(self.ged),
+                          "--fuentes", str(self.fuentes), "--raiz", "@I0_0@"])
+        return rc, out.getvalue()
+
+    def _cob(self, texto):
+        (self.dir / "cobertura_busquedas.json").write_text(texto, encoding="utf-8")
+
+    def test_sin_archivo_la_fase_3_falla(self):
+        rc, salida = self._run()
+        self.assertEqual(rc, 1)
+        self.assertIn("cobertura negativa", salida)
+        self.assertIn("no existe cobertura_busquedas.json", salida)
+        self.assertNotIn("llega en v0.4.0", salida)
+
+    def test_cobertura_invalida_hace_fallar_la_fase_3(self):
+        self._cob(json.dumps({"busquedas": [{
+            "id": "C01", "fecha": "2026-12-01", "personas": ["I0_0"],
+            "objetivo": "buscar algo", "control": "", "estado": "abierta"}]}))
+        rc, salida = self._run()
+        self.assertEqual(rc, 1)
+        self.assertIn("control", salida)
+        self.assertIn("cobertura negativa", salida)
+
+    def test_cobertura_valida_junto_al_ged_deja_pasar_la_fase_3(self):
+        self._cob(json.dumps({"busquedas": [{
+            "id": "C01", "fecha": "2026-12-01", "personas": ["I0_0"],
+            "objetivo": "buscar algo", "control": "Sí: prueba de control con resultado",
+            "estado": "abierta"}]}))
+        rc, salida = self._run()
+        self.assertEqual(rc, 0, salida)
+        self.assertIn("[x] cobertura negativa registrada y válida", salida)
+        # un archivo válido solo en data/ del repo no cuenta para otro --ged
+        (self.dir / "data").mkdir()
+        (self.dir / "data" / "cobertura_busquedas.json").write_text(
+            json.dumps({"busquedas": [{
+                "id": "C01", "fecha": "2026-12-01", "personas": ["I0_0"],
+                "objetivo": "buscar algo", "control": "Sí: prueba", "estado": "abierta"}]}),
+            encoding="utf-8")
+        (self.dir / "cobertura_busquedas.json").unlink()
+        rc2, salida2 = self._run()
+        self.assertEqual(rc2, 1, salida2)
+        self.assertIn("no existe cobertura_busquedas.json", salida2)
+
+    def test_ejemplo_sigue_sin_pasar_fase_3_e_informa_cobertura(self):
+        import contextlib
+        import io
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            rc = pf.main(["--fase", "3", "--raiz", "@I1@"])
+        self.assertEqual(rc, 1)
+        self.assertIn("[x] cobertura negativa registrada y válida", out.getvalue())
+
+
 class TestReportes(unittest.TestCase):
     """reporte.py: estado y anexo de fuentes (Markdown + HTML autocontenido)."""
 

@@ -79,7 +79,7 @@ cuenta desde la persona raíz: gen 1 = padres, gen 2 = abuelos… Cada generaci�
 |---|---|---|
 | **1** | método, pipeline y semilla | gen 1–2 al 100 % `PROVEN` · gen 3 ≥ 80 % `PROVEN` · `verify.py` en verde |
 | **2** | documentación «publicable» (sitio familiar privado) | gen 1–3 al 100 % `PROVEN` · gen 4 ≥ 60 % `PROVEN` · toda persona de gen 1–3 con ambos padres en el árbol · `verify.py` en verde |
-| **3** | automatización, agentes en paralelo, publicación | gen 1–5 al 100 % `PROVEN` · gen 6 con ≥ 50 % de los 64 puestos hallados y **ningún hueco sin justificar** · cada una de las 4 líneas de abuelo (gen 2) llega 4 generaciones más arriba con ≥ 50 % `PROVEN` · cobertura negativa registrada · `verify.py` en verde |
+| **3** | automatización, agentes en paralelo, publicación | gen 1–5 al 100 % `PROVEN` · gen 6 con ≥ 50 % de los 64 puestos hallados y **ningún hueco sin justificar** · cada una de las 4 líneas de abuelo (gen 2) llega 4 generaciones más arriba con ≥ 50 % `PROVEN` · cobertura negativa registrada y **válida junto al GEDCOM** (`cobertura_busquedas.json`; la valida `puerta_fase.py`) · `verify.py` en verde |
 
 Se cumplen (equivalente a lo que hacía «3 generaciones / 4 / 6»): **3 generaciones** son 14
 puestos, **4** son 30, **6** son 63.
