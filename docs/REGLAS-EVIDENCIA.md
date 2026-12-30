@@ -23,8 +23,9 @@ Cada vínculo hijo→familia (`1 FAMC @Fx@`) lleva `2 _CONF` y, salvo `REFUTED`,
 | `DISPUTED` | hay evidencia documentada **en conflicto**, aún sin dirimir | se conservan las dos versiones: `2 NOTE` con «A dice X · B dice Y» y al menos un `2 SOUR` (dos fuentes si salen de dos documentos). No es `REFUTED`: aquí no hay veredicto todavía |
 | `REFUTED` | se investigó y no cuadra | se conserva el enlace y un `2 NOTE` con el motivo y la fuente que lo desmiente |
 
-La puerta rechaza un `DISPUTED` sin `2 NOTE` (y un `REFUTED` sin motivo) y un vínculo no
-`REFUTED` sin ninguna fuente. En cobertura, puerta de fase, export e informes, `DISPUTED`
+La puerta rechaza un `DISPUTED` sin `2 NOTE` o con una nota que no describa las dos versiones
+(«dos versiones» a secas no vale: hacen falta dos cláusulas, `A dice X · B dice Y`, o las dos
+fuentes citadas), un `REFUTED` sin motivo y un vínculo no `REFUTED` sin ninguna fuente. En cobertura, puerta de fase, export e informes, `DISPUTED`
 cuenta como **no-`PROVEN`** (ocupa el puesto, no suma como probado).
 
 ### `_BASIS`: de dónde sale la evidencia (opcional)

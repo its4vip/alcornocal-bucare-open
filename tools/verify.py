@@ -10,8 +10,9 @@ Comprueba:
      evento, y `2 SOUR` bajo BIRT/DEAT/MARR, no declaradas o sin ficha/tipo
   3. cada vínculo hijo→familia lleva _CONF válido y al menos una fuente declarada
      con tipo; PROVEN no puede sostenerse solo en árboles ajenos y exige que sus fuentes
-     tengan `cita` textual y `archivo`; REFUTED y DISPUTED llevan motivo (en DISPUTED, las
-     dos versiones en conflicto); `_BASIS`, si está, es uno de los valores admitidos
+     tengan `cita` textual y `archivo`; REFUTED y DISPUTED llevan motivo; en DISPUTED la
+     `2 NOTE` debe describir las dos versiones en conflicto (no vale «dos versiones» a
+     secas); `_BASIS`, si está, es uno de los valores admitidos
   3b. privacidad (fail-closed): toda persona sin fecha de defunción que no se pueda situar
      hace más de 110 años lleva `1 RESN privacy`. Cota de nacimiento: su fecha o, si falta,
      la del descendiente (hijo, nieto…) con fechas, menos 12 años por generación; sin datos
@@ -65,6 +66,29 @@ def _ids_duplicados(ruta: Path) -> list[str]:
             vistos.add(m.group(1))
     return dup
 
+
+
+def _nota_dos_versiones(nota: str, fuentes: list[str]) -> bool:
+    """¿La nota de un vínculo DISPUTED deja distinguibles las dos versiones en conflicto?
+
+    Acepta cualquiera de estas formas (sin exigir el carácter `·`):
+      - texto de al menos 25 caracteres con dos cláusulas de ≥12 separadas por `;`, `.`, `|`
+        o `·` (p. ej. «A dice X; B dice Y»);
+      - mención de dos fuentes distintas citadas por el vínculo (sus ids `S1`, `S2`…);
+      - separador explícito `·` o ` | `.
+    Una nota genérica como «dos versiones» no pasa.
+    """
+    n = (nota or "").strip()
+    if len(n) < 25:
+        return False
+    if "·" in n or " | " in n:
+        return True
+    ids = [re.sub(r"[^A-Za-z0-9]", "", s) for s in fuentes if s]
+    if sum(1 for i in ids if i and re.search(
+            r"(?<![A-Za-z0-9])" + re.escape(i) + r"(?![A-Za-z0-9])", n, re.I)) >= 2:
+        return True
+    partes = [x.strip() for x in re.split(r"[;.]", n)]
+    return sum(1 for x in partes if len(x) >= 12) >= 2
 
 def verificar(ruta: Path, fuentes_json: Path | None = None,
               avisos: list[str] | None = None) -> list[str]:
@@ -221,10 +245,16 @@ def verificar(ruta: Path, fuentes_json: Path | None = None,
                         )
             if e.confianza == "REFUTED" and not e.nota:
                 errores.append(f"{donde}: vínculo REFUTED sin motivo (falta 2 NOTE)")
-            if e.confianza == "DISPUTED" and not e.nota:
-                errores.append(
-                    f"{donde}: vínculo DISPUTED sin motivo (falta 2 NOTE con las dos versiones)"
-                )
+            if e.confianza == "DISPUTED":
+                if not e.nota:
+                    errores.append(
+                        f"{donde}: vínculo DISPUTED sin motivo (falta 2 NOTE con las dos versiones)"
+                    )
+                elif not _nota_dos_versiones(e.nota, e.fuentes):
+                    errores.append(
+                        f"{donde}: vínculo DISPUTED: la 2 NOTE debe describir las dos versiones "
+                        "en conflicto (p. ej. «A dice X · B dice Y»); una nota genérica no vale"
+                    )
 
     # 3b. Privacidad (fail-closed): sin defunción y sin poder situar el nacimiento hace más
     # de ANIOS_VIVOS años → `1 RESN privacy`. Cota: su fecha o, si falta, hijo más joven −12.

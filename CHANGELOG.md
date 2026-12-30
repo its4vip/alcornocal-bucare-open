@@ -6,6 +6,13 @@ entrada coincide con la etiqueta (`git tag`) y con la *release* de GitHub.
 
 ## [Unreleased]
 
+- **H-11 (auditoría) — `DISPUTED`: la puerta exige que la nota describa las dos versiones**:
+  `verify.py` añade `_nota_dos_versiones()`: la `2 NOTE` de un vínculo `DISPUTED` debe tener
+  ≥25 caracteres y dos cláusulas (separadas por `;`, `.`, `|` o `·`), o mencionar dos de las
+  fuentes citadas; «dos versiones» a secas falla. Sin exigir `·` (la nota del ejemplo pasa
+  tal cual). `REGLAS-EVIDENCIA.md` y el docstring de `verify.py` lo dicen igual que
+  `AGENTS.md`. Pruebas actualizadas (`dos versiones` ya no vale) y 2 nuevas (`TestEsquemaDisputedYBase`
+  → 201).
 - **H-10 (auditoría) — edad parental 71–80 y nacimiento el año siguiente a la defunción:
   aviso, no error**: `verify.py` mantiene error para edad <12 y >80 (`EDAD_MAXIMA_PADRE`),
   avisa entre 71 y 80 (`EDAD_AVISO_PADRE`), avisa si el hijo nace el año siguiente a la

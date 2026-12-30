@@ -689,7 +689,7 @@ class TestEsquemaDisputedYBase(Base):
         self.assertEqual(self.errores(texto), [])
 
     def test_disputed_minuscula_se_normaliza(self):
-        texto = ged(PADRES, HIJO + "2 _CONF disputed\n2 SOUR @S1@\n2 NOTE dos versiones\n", FUENTE)
+        texto = ged(PADRES, HIJO + "2 _CONF disputed\n2 SOUR @S1@\n2 NOTE Un registro dice X; otro dice Y y falta la imagen\n", FUENTE)
         self.assertEqual(self.errores(texto), [])
         e = cargar(self.escribir(texto)).personas["@I3@"].famc[0]
         self.assertEqual(e.confianza, "DISPUTED")
@@ -699,13 +699,26 @@ class TestEsquemaDisputedYBase(Base):
         errores = self.errores(texto)
         self.assertTrue(any("DISPUTED sin motivo" in e for e in errores), errores)
 
+    def test_disputed_con_nota_generica_falla(self):
+        for nota in ("dos versiones", "nota generica sin dos versiones"):
+            texto = ged(PADRES, HIJO + "2 _CONF DISPUTED\n2 SOUR @S1@\n2 NOTE " + nota + "\n",
+                        FUENTE)
+            errores = self.errores(texto)
+            self.assertTrue(any("dos versiones en conflicto" in e for e in errores),
+                            (nota, errores))
+
+    def test_disputed_nota_con_dos_fuentes_mencionadas_pasa(self):
+        texto = ged(PADRES, HIJO + "2 _CONF DISPUTED\n2 SOUR @S1@\n2 SOUR @S2@\n"
+                    "2 NOTE S1 dice una cosa y S2 dice otra; falta abrir la imagen.\n", FUENTE)
+        self.assertEqual(self.errores(texto), [])
+
     def test_disputed_sin_fuente_falla(self):
         texto = ged(PADRES, HIJO + "2 _CONF DISPUTED\n2 NOTE dos versiones\n", FUENTE)
         errores = self.errores(texto)
         self.assertTrue(any("sin ninguna fuente" in e for e in errores), errores)
 
     def test_disputed_no_es_proven(self):
-        texto = ged(PADRES, HIJO + "2 _CONF DISPUTED\n2 SOUR @S1@\n2 NOTE dos versiones\n", FUENTE)
+        texto = ged(PADRES, HIJO + "2 _CONF DISPUTED\n2 SOUR @S1@\n2 NOTE Un registro dice X; otro dice Y\n", FUENTE)
         ruta = self.escribir(texto)
         _, filas = cobertura(ruta, "@I3@")
         self.assertEqual(filas[1], (1, 2, 2, 0))       # hallados 2, PROVEN 0
