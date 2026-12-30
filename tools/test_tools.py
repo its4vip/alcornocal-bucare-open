@@ -950,6 +950,12 @@ class TestFase3Cobertura(unittest.TestCase):
     def _cob(self, texto):
         (self.dir / "cobertura_busquedas.json").write_text(texto, encoding="utf-8")
 
+    def _entrada(self, control="Sí: prueba de control con resultado"):
+        return {"id": "C01", "fecha": "2026-12-01", "personas": ["I0_0"],
+                "objetivo": "buscar algo", "archivo": "archivo de prueba",
+                "consultas": ["consulta de control"], "resultado": "sin resultado",
+                "control": control, "estado": "abierta"}
+
     def test_sin_archivo_la_fase_3_falla(self):
         rc, salida = self._run()
         self.assertEqual(rc, 1)
@@ -958,29 +964,21 @@ class TestFase3Cobertura(unittest.TestCase):
         self.assertNotIn("llega en v0.4.0", salida)
 
     def test_cobertura_invalida_hace_fallar_la_fase_3(self):
-        self._cob(json.dumps({"busquedas": [{
-            "id": "C01", "fecha": "2026-12-01", "personas": ["I0_0"],
-            "objetivo": "buscar algo", "control": "", "estado": "abierta"}]}))
+        self._cob(json.dumps({"busquedas": [self._entrada(control="")]}))
         rc, salida = self._run()
         self.assertEqual(rc, 1)
         self.assertIn("control", salida)
         self.assertIn("cobertura negativa", salida)
 
     def test_cobertura_valida_junto_al_ged_deja_pasar_la_fase_3(self):
-        self._cob(json.dumps({"busquedas": [{
-            "id": "C01", "fecha": "2026-12-01", "personas": ["I0_0"],
-            "objetivo": "buscar algo", "control": "Sí: prueba de control con resultado",
-            "estado": "abierta"}]}))
+        self._cob(json.dumps({"busquedas": [self._entrada()]}))
         rc, salida = self._run()
         self.assertEqual(rc, 0, salida)
         self.assertIn("[x] cobertura negativa registrada y válida", salida)
         # un archivo válido solo en data/ del repo no cuenta para otro --ged
         (self.dir / "data").mkdir()
         (self.dir / "data" / "cobertura_busquedas.json").write_text(
-            json.dumps({"busquedas": [{
-                "id": "C01", "fecha": "2026-12-01", "personas": ["I0_0"],
-                "objetivo": "buscar algo", "control": "Sí: prueba", "estado": "abierta"}]}),
-            encoding="utf-8")
+            json.dumps({"busquedas": [self._entrada()]}), encoding="utf-8")
         (self.dir / "cobertura_busquedas.json").unlink()
         rc2, salida2 = self._run()
         self.assertEqual(rc2, 1, salida2)
